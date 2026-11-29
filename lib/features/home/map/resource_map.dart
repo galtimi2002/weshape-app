@@ -49,8 +49,12 @@ class ResourceMap extends StatefulWidget {
     this.onPeekDrawn,
     this.onPeekRoads,
     this.onPeekBuildings,
+    this.onPeekTrees,
     this.onPeekTap,
     this.peekLabels,
+    this.peekNumbers,
+    this.peekHeights,
+    this.peekMarkedTrees = const [],
     this.peekSelected,
   });
 
@@ -95,11 +99,25 @@ class ResourceMap extends StatefulWidget {
   /// While [peek]: the buildings at the place and within 50 m, once read.
   final void Function(BuildingsAt found)? onPeekBuildings;
 
-  /// While [peek]: a single click (or tap) on the map, e.g. on a building.
-  final void Function(double lat, double lon)? onPeekTap;
+  /// While [peek]: the single trees mapped within 50 m, once read.
+  final void Function(List<MapTree> trees)? onPeekTrees;
+
+  /// While [peek]: a single click (or tap) on the map; [building]: the one seen there, if any.
+  final void Function(double lat, double lon, String? building)? onPeekTap;
 
   /// While [peek]: what is written on each building (its height), by id.
   final Map<String, String>? peekLabels;
+
+  /// While [peek]: each building's number in the list, written before its height.
+  final Map<String, int>? peekNumbers;
+
+  /// While [peek]: each building's height (m); they stand in 3D and the map tilts.
+  final Map<String, double>? peekHeights;
+
+  /// While [peek]: the trees the person marked, standing in 3D once their height is set.
+  final List<MapTree> peekMarkedTrees;
+
+  static String _treesKey(List<MapTree> trees) => [for (final t in trees) '${t.id}@${t.lat},${t.lon}:${t.heightM}'].join('|');
 
   /// While [peek]: the building picked, outlined more strongly.
   final String? peekSelected;
@@ -178,7 +196,7 @@ const String _buildingAttribution =
 
 class _ResourceMapState extends State<ResourceMap> {
   final MapBridge _map = MapBridge();
-  final Geocoder _geocoder = Geocoder();
+  late final Geocoder _geocoder = Geocoder(_api);
   late final ApiClient _api = context.read<ApiClient>();
 
   _Resource _resource = _Resource.solar;
@@ -238,7 +256,7 @@ class _ResourceMapState extends State<ResourceMap> {
         if (p.doubleClick) {
           widget.onPeekMark?.call(p.lat, p.lon);
         } else {
-          widget.onPeekTap?.call(p.lat, p.lon);
+          widget.onPeekTap?.call(p.lat, p.lon, p.building);
         }
         return;
       }
@@ -356,7 +374,11 @@ class _ResourceMapState extends State<ResourceMap> {
     if (widget.peek != null && widget.peekShape != oldWidget.peekShape) _showPeekShape();
     if (widget.peek != null && widget.peekDrawing != oldWidget.peekDrawing) _map.setDrawMode(widget.peekDrawing);
     if (widget.peek != null &&
-        (!mapEquals(widget.peekLabels, oldWidget.peekLabels) || widget.peekSelected != oldWidget.peekSelected)) {
+        (!mapEquals(widget.peekLabels, oldWidget.peekLabels) ||
+            !mapEquals(widget.peekNumbers, oldWidget.peekNumbers) ||
+            !mapEquals(widget.peekHeights, oldWidget.peekHeights) ||
+            ResourceMap._treesKey(widget.peekMarkedTrees) != ResourceMap._treesKey(oldWidget.peekMarkedTrees) ||
+            widget.peekSelected != oldWidget.peekSelected)) {
       _showPeekBuildings();
     }
     final peek = widget.peek, old = oldWidget.peek;
@@ -407,12 +429,30 @@ class _ResourceMapState extends State<ResourceMap> {
     _map.requestRoads(place.lat, place.lon, 250);
     _roadsAsked = (place.lat, place.lon, 250);
     _peekFound = null;
+    _peekTrees = const [];
+    _treeAttribution = '';
+    _peekBuildingAttribution = '';
+    _api.treesNear(place.lat, place.lon).then((found) {
+      if (!mounted || request != _peekRequest || widget.peek == null) return;
+      _peekTrees = found.trees;
+      _showPeekBuildings();
+      widget.onPeekTrees?.call(found.trees);
+      if (found.trees.isNotEmpty && found.attribution.isNotEmpty) {
+        _treeAttribution = found.attribution;
+        _map.setAttribution(_peekAttribution());
+      }
+    }, onError: (Object _) {
+      // No trees from the map: the person can still mark them.
+    });
     _api.buildingsAt(place.lat, place.lon).then((found) {
       if (!mounted || request != _peekRequest || widget.peek == null) return;
       _peekFound = found;
       _showPeekBuildings();
       widget.onPeekBuildings?.call(found);
-      if (found.attribution.isNotEmpty) _map.setAttribution(found.attribution);
+      if (found.attribution.isNotEmpty) {
+        _peekBuildingAttribution = found.attribution;
+        _map.setAttribution(_peekAttribution());
+      }
     }, onError: (Object _) {
       // No outlines: the base map still shows the buildings it has.
     });
@@ -421,12 +461,31 @@ class _ResourceMapState extends State<ResourceMap> {
   /// The buildings read for the peek place, if any.
   BuildingsAt? _peekFound;
 
+  /// The single trees around the assessment's place, drawn with the buildings.
+  List<MapTree> _peekTrees = const [];
+
+  /// What the assessment's map credits: the buildings', and the trees' when there are any.
+  String _peekBuildingAttribution = '';
+  String _treeAttribution = '';
+  String _peekAttribution() => [
+        _peekBuildingAttribution.isEmpty ? _buildingAttribution : _peekBuildingAttribution,
+        if (_treeAttribution.isNotEmpty) _treeAttribution,
+      ].join(' | ');
+
   /// The buildings on the assessment's map, with their heights written on them.
   void _showPeekBuildings() {
     final found = _peekFound, peek = widget.peek;
     if (found == null || peek == null) return;
     _map.setBuildings(
-        found.toGeoJson(pointLat: peek.lat, pointLon: peek.lon, labels: widget.peekLabels, selected: widget.peekSelected),
+        found.toGeoJson(
+          pointLat: peek.lat,
+          pointLon: peek.lon,
+          labels: widget.peekLabels,
+          numbers: widget.peekNumbers,
+          heights: widget.peekHeights,
+          selected: widget.peekSelected,
+          trees: [..._peekTrees, ...widget.peekMarkedTrees],
+        ),
         context.palette.primary);
   }
 
@@ -1154,6 +1213,9 @@ class _SearchBoxState extends State<_SearchBox> {
     _debounce = Timer(const Duration(milliseconds: 250), () => _search(text));
   }
 
+  /// The address search could not answer: a notice instead of the hint.
+  bool _down = false;
+
   Future<List<Place>> _search(String text) async {
     final query = ++_query;
     try {
@@ -1165,6 +1227,7 @@ class _SearchBoxState extends State<_SearchBox> {
       );
       if (mounted && query == _query) {
         setState(() {
+          _down = false;
           _results = results;
           _active = -1;
           _open = results.isNotEmpty && _focus.hasFocus;
@@ -1172,6 +1235,7 @@ class _SearchBoxState extends State<_SearchBox> {
       }
       return results;
     } catch (_) {
+      if (mounted && query == _query) setState(() => _down = true);
       return const [];
     }
   }
@@ -1277,7 +1341,12 @@ class _SearchBoxState extends State<_SearchBox> {
         else
           Padding(
             padding: const EdgeInsets.only(left: 32, top: 8),
-            child: Text(widget.hint, style: TextStyle(fontSize: phone ? 11.5 : 12.5, color: p.muted)),
+            child: Text(_down ? context.t.searchDown : widget.hint,
+                style: TextStyle(
+                  fontSize: phone ? 11.5 : 12.5,
+                  color: _down ? p.error : p.muted,
+                  fontWeight: _down ? FontWeight.w600 : FontWeight.w400,
+                )),
           ),
       ],
     );
@@ -1511,7 +1580,12 @@ class _ResultCard extends StatelessWidget {
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
-                      children: [Text(t.assessThisPlace), const SizedBox(width: 6), const Icon(Icons.arrow_forward_rounded, size: 16)],
+                      // Flexible: while the card opens it is narrow for a moment.
+                      children: [
+                        Flexible(child: Text(t.assessThisPlace, maxLines: 1, overflow: TextOverflow.ellipsis, softWrap: false)),
+                        const SizedBox(width: 6),
+                        const Icon(Icons.arrow_forward_rounded, size: 16),
+                      ],
                     ),
                   ),
                 ),

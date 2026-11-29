@@ -1044,11 +1044,14 @@ class _PlaceStep extends StatefulWidget {
 }
 
 class _PlaceStepState extends State<_PlaceStep> {
-  final _geocoder = Geocoder();
+  late final _geocoder = Geocoder(context.read<ApiClient>());
   final _controller = TextEditingController();
   Timer? _debounce;
   List<Place> _results = const [];
   int _request = 0;
+
+  /// The address search could not answer: say so, and point to the map.
+  bool _down = false;
 
   @override
   void initState() {
@@ -1095,9 +1098,17 @@ class _PlaceStepState extends State<_PlaceStep> {
     try {
       final found = await _geocoder.search(text, countryCode: widget.countryCode, language: language);
       if (!mounted || request != _request) return;
-      setState(() => _results = found);
+      setState(() {
+        _down = false;
+        _results = found;
+      });
     } catch (_) {
-      if (mounted && request == _request) setState(() => _results = const []);
+      if (mounted && request == _request) {
+        setState(() {
+          _down = true;
+          _results = const [];
+        });
+      }
     }
   }
 
@@ -1150,6 +1161,11 @@ class _PlaceStepState extends State<_PlaceStep> {
             ),
           ],
         ),
+        if (_down)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(t.searchDown, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: p.error)),
+          ),
         if (_results.isNotEmpty)
           Container(
             margin: const EdgeInsets.only(top: 6),
@@ -3316,6 +3332,9 @@ class _NewThingStepState extends State<_NewThingStep> {
           label: (k) => _kindLabel(t, k),
           selected: a.newKind,
           onSelect: (k) => a.update((x) {
+            // A single tree is a point: an outline drawn before goes.
+            if (k == NewThingKind.tree && x.drawingNew) x.endDrawing(keep: false);
+            if (k == NewThingKind.tree) x.newOutlineDrawn = false;
             x.newKind = k;
             x.squareNew();
           }),
@@ -3456,7 +3475,11 @@ class _NewThingStepState extends State<_NewThingStep> {
     const sizes = [AreaSize.small, AreaSize.medium, AreaSize.large];
     final drawnArea = a.newOutlineDrawn && a.newOutline.length >= 3 ? a.newAreaM2 : null;
     return [
-      if (kind == NewThingKind.tree) ...[
+      if (kind == NewThingKind.tree || kind == NewThingKind.treeRow) ...[
+        if (kind == NewThingKind.treeRow) ...[
+          Text(t.newTreeRowHintFor(t.newTree), style: TextStyle(fontSize: 13, color: p.muted)),
+          const SizedBox(height: 10),
+        ],
         FieldLabel(t.newHeightQ),
         ChoiceChips<TreeHeight>(
           values: TreeHeight.values,
@@ -3499,9 +3522,10 @@ class _NewThingStepState extends State<_NewThingStep> {
           ],
         ),
       ],
-      const SizedBox(height: 12),
       // Or drawn on the map: press and drag from one corner to the opposite one, as often as
-      // needed; "Done" keeps it.
+      // needed; "Done" keeps it. A single tree is only a point (Timi, 2026-11-29).
+      if (kind != NewThingKind.tree) ...[
+      const SizedBox(height: 12),
       Wrap(
         spacing: 8,
         runSpacing: 6,
@@ -3527,6 +3551,7 @@ class _NewThingStepState extends State<_NewThingStep> {
           ],
         ],
       ),
+      ],
       if (drawnArea != null) ...[
         const SizedBox(height: 8),
         Text(t.newDrawAreaFor(context.units.round(drawnArea, Measure.area)),
@@ -3594,13 +3619,36 @@ class _NewThingStepState extends State<_NewThingStep> {
     final p = context.palette;
     const few = 5;
     final picked = a.aroundPicked;
+    // The first few buildings and the first few trees, and the one picked.
+    var buildings = 0, trees = 0;
     final shown = <int>[
       for (var i = 0; i < a.around.length; i++)
-        if (_allAround || i < few || a.around[i]['id'] == picked) i,
+        if (_allAround ||
+            a.around[i]['id'] == picked ||
+            (a.around[i]['kind'] == 'tree' ? ++trees <= few : ++buildings <= few))
+          i,
     ];
     return [
       FieldLabel(t.aroundTitle),
       Text(t.aroundHint, style: TextStyle(fontSize: 13, color: p.muted)),
+      const SizedBox(height: 4),
+      Text(t.aroundFloorsHint, style: TextStyle(fontSize: 13, color: p.muted)),
+      // Until the person has given every height, say plainly that ours are estimates.
+      if (a.around.any((b) => b['from'] != 'person'))
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(Icons.warning_amber_rounded, size: 18, color: p.sunDeep),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(t.aroundEstimate,
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: p.text)),
+              ),
+            ],
+          ),
+        ),
       const SizedBox(height: 6),
       for (final i in shown)
         () {
@@ -3608,7 +3656,8 @@ class _NewThingStepState extends State<_NewThingStep> {
           final id = b['id'] as String;
           final sel = id == picked;
           final from = b['from'] as String?;
-          final number = a.around.sublist(0, i).where((x) => x['main'] != true).length + 1;
+          final number = a.aroundNumbers[id];
+          final tree = b['kind'] == 'tree';
           return InkWell(
             onTap: () => a.update((x) => x.aroundPicked = id),
             borderRadius: BorderRadius.circular(10),
@@ -3620,24 +3669,69 @@ class _NewThingStepState extends State<_NewThingStep> {
                 border: Border.all(color: sel ? p.primary : p.fieldBorder),
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: Row(
+              child: Wrap(
+                crossAxisAlignment: WrapCrossAlignment.center,
+                runSpacing: 6,
                 children: [
-                  Icon(b['main'] == true ? Icons.home_rounded : Icons.domain_rounded, size: 20, color: p.primary),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                  Icon(tree ? Icons.park_rounded : b['main'] == true ? Icons.home_rounded : Icons.domain_rounded,
+                      size: 20, color: tree ? p.green : p.primary),
                   const SizedBox(width: 10),
-                  Expanded(
+                  SizedBox(
+                    width: 150,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(b['main'] == true ? t.aroundHouse : t.aroundBuildingFor(number),
+                        Text(
+                            tree
+                                ? t.aroundTreeFor(number ?? 0)
+                                : number == null
+                                    ? t.aroundHouse
+                                    : t.aroundBuildingFor(number),
                             style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: p.text)),
                         Text(
-                          '${context.units.round((b['areaM2'] as num).toDouble(), Measure.area)}'
-                          '${from == 'person' ? '' : ' · ${from == 'map' ? t.heightFromMap : t.heightSuggested}'}',
+                          [
+                            if (!tree) context.units.round((b['areaM2'] as num).toDouble(), Measure.area),
+                            if (from != 'person')
+                              switch (from) {
+                                'map' => t.heightFromMap,
+                                'satellite' => t.heightFromSatellite,
+                                _ => t.heightSuggested,
+                              },
+                          ].join(' · '),
                           style: TextStyle(fontSize: 12, color: p.muted),
                         ),
                       ],
                     ),
                   ),
+                    ],
+                  ),
+                  // Levels (rows of windows) × 4 m, or the height itself.
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                  if (!tree) ...[
+                  Text(t.floorsLabel, style: TextStyle(fontSize: 12, color: p.muted)),
+                  const SizedBox(width: 6),
+                  NumberField(
+                    value: (b['floors'] as num?)?.toDouble(),
+                    width: 70,
+                    onChanged: (v) {
+                      if (v == null) return;
+                      final n = v.round();
+                      if (n < 1 || n > 200) return;
+                      a.update((x) {
+                        x.setAroundFloors(id, n);
+                        x.aroundPicked = id;
+                      });
+                    },
+                  ),
+                  const SizedBox(width: 12),
+                  ],
+                  Text(t.heightLabel, style: TextStyle(fontSize: 12, color: p.muted)),
+                  const SizedBox(width: 8),
                   MeasureField(
                     value: (b['heightM'] as num?)?.toDouble(),
                     measure: Measure.length,
@@ -3651,12 +3745,14 @@ class _NewThingStepState extends State<_NewThingStep> {
                       });
                     },
                   ),
+                    ],
+                  ),
                 ],
               ),
             ),
           );
         }(),
-      if (!_allAround && a.around.length > few)
+      if (!_allAround && shown.length < a.around.length)
         Align(
           alignment: Alignment.centerLeft,
           child: TextButton(
@@ -3690,6 +3786,7 @@ class _NewThingStepState extends State<_NewThingStep> {
           Icon(
             switch (kind) {
               NewThingKind.tree => Icons.park_outlined,
+              NewThingKind.treeRow => Icons.forest_outlined,
               NewThingKind.building => Icons.home_work_outlined,
               NewThingKind.pool => Icons.pool_outlined,
               _ => Icons.place_outlined,
@@ -3722,6 +3819,7 @@ class _NewThingStepState extends State<_NewThingStep> {
         NewThingKind.building => t.newBuilding,
         NewThingKind.pool => t.newPool,
         NewThingKind.tree => t.newTree,
+        NewThingKind.treeRow => t.newTreeRow,
         NewThingKind.other => t.newOther,
       };
 

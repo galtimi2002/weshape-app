@@ -1,7 +1,6 @@
-import 'dart:convert';
 import 'dart:math' as math;
 
-import 'package:http/http.dart' as http;
+import '../../../core/api/api_client.dart';
 
 /// A place found by the address search.
 class Place {
@@ -22,20 +21,13 @@ class Place {
   String get fullName => detail.isEmpty ? title : '$title, $detail';
 }
 
-/// Address search and place names, from OpenStreetMap data through Photon
-/// (photon.komoot.io).
-///
-/// The public Photon server is free and fine for development and testing. It
-/// has no guaranteed capacity, so before launch this should move to a hosted
-/// or self-run geocoder; only this class changes when it does.
+/// Address search and place names (OpenStreetMap data), asked of our backend, which asks
+/// Geoapify: its free plan allows commercial use (Timi, 2026-11-29). The answers keep the shape
+/// read below, so the provider can change on the backend alone.
 class Geocoder {
-  Geocoder({http.Client? client}) : _http = client ?? http.Client();
+  Geocoder(this._api);
 
-  final http.Client _http;
-  static const _base = 'https://photon.komoot.io';
-
-  /// Photon translates place names into these languages only.
-  static const _languages = {'en', 'de', 'fr', 'it'};
+  final ApiClient _api;
 
   /// Matches for [query], places in [countryCode] first, at most [limit].
   /// [near] is a (lat, lon) the results should lean towards.
@@ -48,18 +40,16 @@ class Geocoder {
   }) async {
     final q = query.trim();
     if (q.length < 2) return const [];
-    final params = <String, String>{
+    final features = await _get('/search', {
       'q': q,
-      'limit': '12',
-      if (_languages.contains(language)) 'lang': language,
+      'lang': language,
       if (near != null) 'lat': near.$1.toStringAsFixed(4),
       if (near != null) 'lon': near.$2.toStringAsFixed(4),
-    };
-    final features = await _get('/api/', params);
+    });
     final places = features.map(_place).whereType<Place>().toList();
     final code = countryCode?.toUpperCase();
     if (code != null) {
-      // Stable sort: the person's own country first, Photon's order otherwise.
+      // Stable sort: the person's own country first, the search's order otherwise.
       final mine = places.where((p) => p.countryCode == code);
       final others = places.where((p) => p.countryCode != code);
       return [...mine, ...others].take(limit).toList();
@@ -72,10 +62,9 @@ class Geocoder {
     final features = await _get('/reverse', {
       'lat': lat.toStringAsFixed(5),
       'lon': lon.toStringAsFixed(5),
-      'limit': '5',
-      if (_languages.contains(language)) 'lang': language,
+      'lang': language,
     });
-    // Photon answers with the nearest named things, which can be a church far off, or a
+    // The answer is the nearest named thing, which can be a church far off, or a
     // stream or road whose box covers half the valley. A name is used only when the point
     // is on that thing (or right by it); otherwise the place is named after the nearest
     // village or town.
@@ -91,24 +80,13 @@ class Geocoder {
     return Place(title: place.title, detail: place.detail, lat: lat, lon: lon, countryCode: place.countryCode);
   }
 
-  /// The villages, towns and cities nearest to a point (Photon's layers can repeat in
-  /// a query, which a map of parameters cannot hold).
-  Future<List<Map<String, dynamic>>> _settlements(double lat, double lon, String language) async {
-    final query = [
-      'lat=${lat.toStringAsFixed(5)}',
-      'lon=${lon.toStringAsFixed(5)}',
-      'radius=15',
-      'limit=1',
-      'layer=city',
-      'layer=district',
-      'layer=locality',
-      if (_languages.contains(language)) 'lang=$language',
-    ].join('&');
-    final response = await _http.get(Uri.parse('$_base/reverse?$query')).timeout(const Duration(seconds: 8));
-    if (response.statusCode != 200) throw http.ClientException('geocoder ${response.statusCode}');
-    final body = jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
-    return [for (final f in body['features'] as List? ?? const []) f as Map<String, dynamic>];
-  }
+  /// The village, town or city at a point.
+  Future<List<Map<String, dynamic>>> _settlements(double lat, double lon, String language) => _get('/reverse', {
+        'lat': lat.toStringAsFixed(5),
+        'lon': lon.toStringAsFixed(5),
+        'lang': language,
+        'settlement': 'true',
+      });
 
   /// Within about 40 m of the feature: inside its box when that is small (a building, a
   /// short street), otherwise near its point.
@@ -118,7 +96,7 @@ class Geocoder {
     final dLon = dLat / math.max(0.05, math.cos(lat * math.pi / 180));
     final extent = (feature['properties'] as Map<String, dynamic>?)?['extent'];
     if (extent is List && extent.length == 4) {
-      // Photon gives [minLon, maxLat, maxLon, minLat].
+      // The extent is [minLon, maxLat, maxLon, minLat].
       final e = [for (final v in extent) (v as num).toDouble()];
       final small = (e[1] - e[3]) < 8 * dLat && (e[2] - e[0]) < 8 * dLon;
       if (small) return lon >= e[0] - dLon && lon <= e[2] + dLon && lat >= e[3] - dLat && lat <= e[1] + dLat;
@@ -130,23 +108,17 @@ class Geocoder {
 
   /// A country's extent as west, south, east, north, looked up by name.
   Future<List<double>?> countryBounds(String countryName) async {
-    final features = await _get('/api/', {'q': countryName, 'osm_tag': 'place:country', 'limit': '1'});
+    final features = await _get('/country', {'name': countryName});
     if (features.isEmpty) return null;
     final extent = (features.first['properties'] as Map<String, dynamic>?)?['extent'];
     if (extent is! List || extent.length != 4) return null;
-    // Photon gives [minLon, maxLat, maxLon, minLat].
+    // The extent is [minLon, maxLat, maxLon, minLat].
     final e = [for (final v in extent) (v as num).toDouble()];
     return [e[0], e[3], e[2], e[1]];
   }
 
-  Future<List<Map<String, dynamic>>> _get(String path, Map<String, String> params) async {
-    final response = await _http.get(Uri.parse('$_base$path').replace(queryParameters: params)).timeout(
-          const Duration(seconds: 8),
-        );
-    if (response.statusCode != 200) throw http.ClientException('geocoder ${response.statusCode}');
-    final body = jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
-    return [for (final f in body['features'] as List? ?? const []) f as Map<String, dynamic>];
-  }
+  Future<List<Map<String, dynamic>>> _get(String path, Map<String, String> params) =>
+      _api.placeFeatures(path, params);
 
   static Place? _place(Map<String, dynamic> feature) {
     final coords = (feature['geometry'] as Map<String, dynamic>?)?['coordinates'];

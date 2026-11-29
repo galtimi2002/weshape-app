@@ -109,8 +109,8 @@ enum Zone { roofFront, roofBack, roofLeft, roofRight, roofWhole, frontYard, back
 const groundZones = [Zone.frontYard, Zone.backYard, Zone.sideLeft, Zone.sideRight];
 
 /// Something on the plot that the map does not show: each is marked on its own (one tree
-/// is one mark, with its own height; Timi, 2026-11-29).
-enum NewThingKind { building, pool, tree, other }
+/// is one mark, with its own height; a row of trees is drawn around; Timi, 2026-11-29).
+enum NewThingKind { building, pool, tree, treeRow, other }
 
 /// Whether something could go on the new thing (on a building's roof, say): [unsure] when
 /// it may not bear it (light, temporary).
@@ -407,7 +407,8 @@ class HomeAnswers extends ChangeNotifier {
 
   /// The buildings at the place and within 50 m, from the map, each with its height (m):
   /// `id`, `main` (the building at the place), `areaM2`, `outline` ([longitude, latitude]),
-  /// `heightM`, and `from`: `map` (the map data has it), `typical` (our estimate) or `person`.
+  /// `heightM`, `floors` (levels, when known: rows of windows) and `from`: `map` (the map data
+  /// has it), `typical` (our estimate) or `person`.
   List<Map<String, dynamic>> around = [];
 
   /// The building picked on the map or in the list. Not saved.
@@ -453,7 +454,7 @@ class HomeAnswers extends ChangeNotifier {
   static double? tooBigNewM2(NewThingKind? kind) => switch (kind) {
         NewThingKind.building => 2000,
         NewThingKind.pool => 1000,
-        NewThingKind.tree || null => null,
+        NewThingKind.tree || NewThingKind.treeRow || null => null,
         NewThingKind.other => 10000,
       };
 
@@ -500,7 +501,12 @@ class HomeAnswers extends ChangeNotifier {
   void squareNew() {
     if (newOutlineDrawn) return;
     final area = newAreaShown, lat = newLat, lon = newLon;
-    if (area == null || area <= 0 || lat == null || lon == null || newKind == NewThingKind.tree) {
+    if (area == null ||
+        area <= 0 ||
+        lat == null ||
+        lon == null ||
+        newKind == NewThingKind.tree ||
+        newKind == NewThingKind.treeRow) {
       newOutline = [];
       newCrossesRoad = false;
       return;
@@ -835,7 +841,8 @@ class HomeAnswers extends ChangeNotifier {
     _editPicked = false;
     _readEditor({
       if (before != null) 'newKind': before['newKind'],
-      if (before != null && before['newKind'] == NewThingKind.tree.name) 'newTreeHeight': before['newTreeHeight'],
+      if (before != null && (before['newKind'] == NewThingKind.tree.name || before['newKind'] == NewThingKind.treeRow.name))
+        'newTreeHeight': before['newTreeHeight'],
       if (lat != null) 'newLat': lat,
       if (lon != null) 'newLon': lon,
     });
@@ -884,6 +891,10 @@ class HomeAnswers extends ChangeNotifier {
     final kind = j['newKind'] == 'trees' ? NewThingKind.tree : _enum(NewThingKind.values, j['newKind']);
     if (kind == null) return false;
     if (kind == NewThingKind.tree) return j['newTreeHeight'] != null;
+    // A row of trees: its height and the outline drawn around it.
+    if (kind == NewThingKind.treeRow) {
+      return j['newTreeHeight'] != null && j['newOutlineDrawn'] == true && j['newOutline'] is List && (j['newOutline'] as List).length >= 3;
+    }
     final sized = j['newSize'] != null || ((j['newAreaM2'] as num?) ?? 0) > 0;
     if (!sized) return false;
     if (kind == NewThingKind.building && ((j['newHeightM'] as num?) ?? 0) <= 0) return false;
@@ -892,10 +903,10 @@ class HomeAnswers extends ChangeNotifier {
   }
 
   /// A building's height when the person has not given one: the map data's, else from its
-  /// floors (3 m each, plus the roof), else typical for its size [our estimate].
+  /// floors (4 m each, Timi 2026-11-29), else typical for its size [our estimate].
   static (double, String) suggestedHeight({double? heightM, int? floors, required double areaM2}) {
     if (heightM != null && heightM > 0) return (heightM, 'map');
-    if (floors != null && floors > 0) return (floors * 3.0 + 1.5, 'map');
+    if (floors != null && floors > 0) return (floors * levelM, 'map');
     return (areaM2 < 30 ? 3.0 : areaM2 < 250 ? 7.0 : 10.0, 'typical');
   }
 
@@ -903,6 +914,7 @@ class HomeAnswers extends ChangeNotifier {
   /// one before (kept by its id).
   void setAround(BuildingsAt found) {
     final before = {for (final b in around) b['id']: b};
+    final trees = [for (final b in around) if (b['kind'] == 'tree') b];
     final all = [
       if (found.building != null) (found.building!, true),
       for (final b in found.nearby) (b, false),
@@ -915,11 +927,59 @@ class HomeAnswers extends ChangeNotifier {
           final (h, from) = suggestedHeight(heightM: b.heightM, floors: b.floors, areaM2: b.areaM2);
           return <String, dynamic>{
             'id': b.id,
+            'kind': 'building',
             'main': main,
             'areaM2': b.areaM2,
             'outline': b.outline,
+            if (b.floors != null && b.floors! > 0) 'floors': b.floors,
             'heightM': h,
             'from': from,
+          };
+        }(),
+      ...trees,
+    ];
+  }
+
+  /// Height of one level, m: what a counted row of windows adds (Timi, 2026-11-29).
+  static const levelM = 4.0;
+
+  /// The person counted a building's levels (rows of windows): its height is levels × 4 m.
+  void setAroundFloors(String id, int? n) {
+    for (final b in around) {
+      if (b['id'] != id) continue;
+      if (n == null || n <= 0) {
+        b.remove('floors');
+        continue;
+      }
+      b['floors'] = n;
+      b['heightM'] = n * levelM;
+      b['from'] = 'person';
+    }
+  }
+
+  /// A tree's height when the person has not given one, m [our estimate].
+  static const typicalTreeM = 8.0;
+
+  /// The single trees from the map, after the buildings; a height the person gave stays.
+  void setAroundTrees(List<MapTree> found) {
+    final before = {for (final b in around) b['id']: b};
+    around = [
+      for (final b in around)
+        if (b['kind'] != 'tree') b,
+      for (final t in found)
+        () {
+          final old = before[t.id];
+          if (old != null && old['from'] == 'person') return {...old, 'outline': t.outline};
+          return <String, dynamic>{
+            'id': t.id,
+            'kind': 'tree',
+            'main': false,
+            'areaM2': MapTree.crownM * MapTree.crownM * math.pi / 4,
+            'lat': t.lat,
+            'lon': t.lon,
+            'outline': t.outline,
+            'heightM': t.heightM ?? typicalTreeM,
+            'from': t.heightM == null ? 'typical' : (t.source == 'satellite' ? 'satellite' : 'map'),
           };
         }(),
     ];
@@ -930,14 +990,32 @@ class HomeAnswers extends ChangeNotifier {
     for (final b in around) {
       if (b['id'] != id) continue;
       if (m == null || m <= 0) {
-        final (h, from) = suggestedHeight(areaM2: (b['areaM2'] as num).toDouble());
+        final (h, from) = b['kind'] == 'tree'
+            ? (typicalTreeM, 'typical')
+            : suggestedHeight(areaM2: (b['areaM2'] as num).toDouble());
         b['heightM'] = h;
         b['from'] = from;
       } else {
         b['heightM'] = m;
         b['from'] = 'person';
+        // Typed metres that no longer match the levels counted: the levels go.
+        final f = b['floors'];
+        if (f is num && (f * levelM - m).abs() > 0.05) b.remove('floors');
       }
     }
+  }
+
+  /// Each building's number in the list (1, 2, …), and each tree's (1, 2, … of its own);
+  /// the building at the place has none.
+  Map<String, int> get aroundNumbers {
+    var n = 0, trees = 0;
+    return {
+      for (final b in around)
+        if (b['kind'] == 'tree')
+          b['id'] as String: ++trees
+        else if (b['main'] != true)
+          b['id'] as String: ++n,
+    };
   }
 
   /// The building under a point, if any.
@@ -966,6 +1044,97 @@ class HomeAnswers extends ChangeNotifier {
 
   /// Every thing marked as GeoJSON for the map: outlines, and a point for each tree. The
   /// thing being worked on is drawn by [newOutlineGeoJson] instead.
+  /// A tree's height for drawing, m: the middle of its band (the top band: 22 m).
+  static double treeBandM(TreeHeight h) => switch (h) {
+        TreeHeight.low => 4,
+        TreeHeight.medium => 7.5,
+        TreeHeight.tall => 15,
+        TreeHeight.veryTall => 22,
+      };
+
+  /// Space between the trees of a row, m, when it is drawn in 3D.
+  static const rowSpacingM = 5.0;
+
+  /// The trees the person marked, to stand in 3D on the map once their height is set: each
+  /// single tree, and a row's trees every 5 m along the middle of the outline drawn around it.
+  List<MapTree> get markedTrees {
+    final out = <MapTree>[];
+    for (var i = 0; i < things.length; i++) {
+      final t = i == editing ? _editorJson() : things[i];
+      final band = _enum(TreeHeight.values, t['newTreeHeight']);
+      if (band == null) continue;
+      final h = treeBandM(band);
+      final kind = t['newKind'] == 'trees' ? 'tree' : t['newKind'];
+      if (kind == NewThingKind.tree.name) {
+        final lat = (t['newLat'] as num?)?.toDouble(), lon = (t['newLon'] as num?)?.toDouble();
+        if (lat != null && lon != null) out.add(MapTree(id: 'thing-$i', lat: lat, lon: lon, heightM: h));
+      } else if (kind == NewThingKind.treeRow.name) {
+        final outline = [
+          if (t['newOutline'] is List)
+            for (final c in t['newOutline'] as List)
+              if (c is List && c.length == 2) [(c[0] as num).toDouble(), (c[1] as num).toDouble()],
+        ];
+        if (outline.length < 3) continue;
+        final shift = t['newShift'] is List && (t['newShift'] as List).length == 2
+            ? [for (final v in t['newShift'] as List) (v as num).toDouble()]
+            : const [0.0, 0.0];
+        // [lat, lon] corners as drawn (turned and moved).
+        final ring = [
+          for (final c in turned(outline, (t['newRotation'] as num?)?.toDouble() ?? 0)) [c[0] + shift[0], c[1] + shift[1]],
+        ];
+        final points = rowPoints(ring);
+        for (var k = 0; k < points.length; k++) {
+          out.add(MapTree(id: 'thing-$i-$k', lat: points[k][0], lon: points[k][1], heightM: h));
+        }
+      }
+    }
+    return out;
+  }
+
+  /// Points every [rowSpacingM] along the middle of a drawn outline ([lat, lon] corners),
+  /// along its longer side; at least one.
+  static List<List<double>> rowPoints(List<List<double>> ring) {
+    final n = ring.length;
+    var cLat = 0.0, cLon = 0.0;
+    for (final c in ring) {
+      cLat += c[0];
+      cLon += c[1];
+    }
+    cLat /= n;
+    cLon /= n;
+    final k = math.cos(cLat * math.pi / 180);
+    const m = 111320.0;
+    // The longest side gives the direction of the row.
+    var best = 0.0, dirX = 1.0, dirY = 0.0;
+    for (var i = 0; i < n; i++) {
+      final a = ring[i], b = ring[(i + 1) % n];
+      final x = (b[1] - a[1]) * m * k, y = (b[0] - a[0]) * m;
+      final len = math.sqrt(x * x + y * y);
+      if (len > best) {
+        best = len;
+        dirX = x / len;
+        dirY = y / len;
+      }
+    }
+    // How far the outline reaches along that direction, from its centre.
+    var lo = 0.0, hi = 0.0;
+    for (final c in ring) {
+      final d = (c[1] - cLon) * m * k * dirX + (c[0] - cLat) * m * dirY;
+      lo = math.min(lo, d);
+      hi = math.max(hi, d);
+    }
+    final length = hi - lo;
+    final count = math.max(1, (length / rowSpacingM).round());
+    final step = length / count;
+    return [
+      for (var i = 0; i < count; i++)
+        () {
+          final d = lo + step * (i + 0.5);
+          return [cLat + d * dirY / m, cLon + d * dirX / (m * k)];
+        }(),
+    ];
+  }
+
   String? get thingsGeoJson {
     final features = <Map<String, Object?>>[];
     for (var i = 0; i < things.length; i++) {

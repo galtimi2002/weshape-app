@@ -112,12 +112,29 @@ class BuildingsAt {
 
   /// GeoJSON for the map: the building with `main: 1`, the others with `main: 0`, and
   /// the place itself as a point when given. [labels] (by id) are written on the buildings
-  /// (their heights); [selected] is outlined more strongly.
-  String toGeoJson({double? pointLat, double? pointLon, Map<String, String>? labels, String? selected}) => jsonEncode({
+  /// (their heights), after their [numbers] in the list; [heights] (m) raise them in 3D;
+  /// [selected] is outlined more strongly.
+  String toGeoJson({
+    double? pointLat,
+    double? pointLon,
+    Map<String, String>? labels,
+    Map<String, int>? numbers,
+    Map<String, double>? heights,
+    String? selected,
+    List<MapTree> trees = const [],
+  }) =>
+      jsonEncode({
         'type': 'FeatureCollection',
         'features': [
-          if (building != null) _feature(building!, 1, labels, selected),
-          for (final b in nearby) _feature(b, 0, labels, selected),
+          if (building != null) _feature(building!, 1, labels, numbers, heights, selected),
+          for (final b in nearby) _feature(b, 0, labels, numbers, heights, selected),
+          for (final t in trees)
+            ...t.features(
+              heightM: heights?[t.id] ?? t.heightM ?? 8,
+              label: labels?[t.id],
+              number: numbers?[t.id],
+              selected: t.id == selected,
+            ),
           if (pointLat != null && pointLon != null) pointFeature(pointLat, pointLon),
         ],
       });
@@ -137,12 +154,16 @@ class BuildingsAt {
         },
       };
 
-  static Map<String, Object?> _feature(BuildingShape b, int main, Map<String, String>? labels, String? selected) => {
+  static Map<String, Object?> _feature(BuildingShape b, int main, Map<String, String>? labels,
+          Map<String, int>? numbers, Map<String, double>? heights, String? selected) =>
+      {
         'type': 'Feature',
         'properties': {
           'main': main,
           'id': b.id,
           if (labels?[b.id] != null) 'label': labels![b.id],
+          if (numbers?[b.id] != null) 'num': '${numbers![b.id]} · ',
+          if (heights?[b.id] != null) 'h': heights![b.id],
           'sel': b.id == selected ? 1 : 0,
         },
         'geometry': {
@@ -150,4 +171,102 @@ class BuildingsAt {
           'coordinates': [b.outline],
         },
       };
+}
+
+/// A single tree mapped around a place (OpenStreetMap): it casts shade like a building.
+class MapTree {
+  const MapTree({required this.id, required this.lat, required this.lon, this.heightM, this.source = 'osm'});
+
+  /// "osm" (mapped by someone) or "satellite" (a tree top seen in the canopy height map).
+  final String source;
+
+  final String id;
+  final double lat;
+  final double lon;
+
+  /// From the map, when the mapper gave one.
+  final double? heightM;
+
+  /// How wide a tree is drawn, m (its crown, roughly).
+  static const crownM = 5.0;
+
+  /// A small octagon around the tree, [longitude, latitude], closed: drawn and tapped like a building.
+  List<List<double>> get outline {
+    const r = crownM / 2;
+    const dLat = r / 111320.0;
+    final dLon = r / (111320.0 * math.cos(lat * math.pi / 180));
+    return [
+      for (var i = 0; i <= 8; i++)
+        [lon + dLon * math.cos(i % 8 * math.pi / 4), lat + dLat * math.sin(i % 8 * math.pi / 4)],
+    ];
+  }
+
+  /// The tree in 3D, as the map draws it (Timi chose a round crown, 2026-11-29): a trunk,
+  /// and a round crown built from thin round slices stacked on each other. Each slice is a
+  /// feature with its base `b` and top `h` (m) and its colour `col`; all carry the tree's id,
+  /// and the trunk its label.
+  List<Map<String, Object?>> features({
+    required double heightM,
+    String? label,
+    int? number,
+    bool selected = false,
+  }) {
+    final h = heightM.clamp(1.0, 60.0);
+    // The crown takes the upper two thirds; it is about as wide as it is tall, up to 12 m.
+    final a = h * 0.34;
+    final centre = h - a;
+    final radius = (h * 0.3).clamp(1.0, 6.0);
+    const slices = 8;
+    Map<String, Object?> part(double r, double base, double top, String colour, {bool trunk = false}) => {
+          'type': 'Feature',
+          'properties': {
+            'main': 0,
+            'id': id,
+            'tree': 1,
+            if (trunk) 'trunk': 1,
+            if (trunk && label != null) 'label': label,
+            if (trunk && number != null) 'num': '$number · ',
+            'b': base,
+            'h': top,
+            'col': colour,
+            'sel': selected ? 1 : 0,
+          },
+          'geometry': {
+            'type': 'Polygon',
+            'coordinates': [_circle(r, trunk ? 8 : 16)],
+          },
+        };
+    const leaves = ['#3F7A3A', '#467F40', '#4E8C46', '#559450', '#5E9E58', '#67A660', '#71AF68', '#7BB870'];
+    return [
+      part(math.max(0.25, radius * 0.12), 0, centre - a * 0.6, '#7A5230', trunk: true),
+      for (var i = 0; i < slices; i++)
+        () {
+          final z0 = -a + 2 * a * i / slices, z1 = -a + 2 * a * (i + 1) / slices;
+          final mid = (z0 + z1) / 2;
+          final r = radius * math.sqrt(math.max(0.08, 1 - (mid / a) * (mid / a)));
+          return part(r, centre + z0, centre + z1, selected ? '#7FA6F2' : leaves[i]);
+        }(),
+    ];
+  }
+
+  /// A circle of [r] m around the tree with [sides] corners, [longitude, latitude], closed.
+  List<List<double>> _circle(double r, int sides) {
+    final dLat = r / 111320.0;
+    final dLon = r / (111320.0 * math.cos(lat * math.pi / 180));
+    return [
+      for (var i = 0; i <= sides; i++)
+        [lon + dLon * math.cos(i % sides * 2 * math.pi / sides), lat + dLat * math.sin(i % sides * 2 * math.pi / sides)],
+    ];
+  }
+
+  factory MapTree.fromJson(Map<String, dynamic> j) => MapTree(
+        id: j['id'] as String,
+        lat: (j['lat'] as num).toDouble(),
+        lon: (j['lon'] as num).toDouble(),
+        heightM: (j['heightM'] as num?)?.toDouble(),
+        source: j['source'] as String? ?? 'osm',
+      );
+
+  static List<MapTree> listFromJson(Map<String, dynamic> j) =>
+      [for (final t in (j['trees'] as List?) ?? const []) MapTree.fromJson(t as Map<String, dynamic>)];
 }

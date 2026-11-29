@@ -83,6 +83,7 @@ class AppStrings {
     required this.perYear,
     required this.searchAddress,
     required this.mapCountryHint,
+    required this.searchDown,
     required this.mapClickHint,
     required this.selectedPoint,
     required this.exampleValuesNote,
@@ -168,6 +169,8 @@ class AppStrings {
     required this.reportOpen,
     required this.reportMaking,
     required this.newTree,
+    required this.newTreeRow,
+    required this.newTreeRowHint,
     required this.newHeightQ,
     required this.treeTallRange,
     required this.treeVeryTall,
@@ -180,9 +183,13 @@ class AppStrings {
     required this.aroundHint,
     required this.aroundHouse,
     required this.aroundBuilding,
+    required this.aroundTree,
     required this.heightFromMap,
     required this.heightSuggested,
+    required this.heightFromSatellite,
     required this.showAllFor,
+    required this.aroundEstimate,
+    required this.aroundFloorsHint,
     required this.placeTitle,
     required this.placeHint,
     required this.placePickOnMap,
@@ -638,6 +645,10 @@ class AppStrings {
   final String searchAddress;
   /// Use {country} where the country name goes.
   final String mapCountryHint;
+
+  /// The address search cannot answer (its daily limit reached, or down): the team is told by
+  /// email; the place can still be clicked on the map (Timi, 2026-11-29).
+  final String searchDown;
   final String mapClickHint;
   final String selectedPoint;
   final String exampleValuesNote;
@@ -746,6 +757,13 @@ class AppStrings {
 
   /// Things at the place the map does not show, several of them (Timi, 2026-11-29).
   final String newTree;
+
+  /// A row of trees: drawn around on the map (Timi, 2026-11-29).
+  final String newTreeRow;
+
+  /// {tree}: the "A tree" choice.
+  final String newTreeRowHint;
+  String newTreeRowHintFor(String tree) => newTreeRowHint.replaceAll('{tree}', tree);
   /// The height of a tree or a building, asked in bands.
   final String newHeightQ;
   /// A tree 10–20 m: {size} is the range.
@@ -767,11 +785,24 @@ class AppStrings {
   /// {n}: its number in the list.
   final String aroundBuilding;
   String aroundBuildingFor(int n) => aroundBuilding.replaceAll('{n}', '$n');
+
+  /// A tree from the map around the place. {n}: its number among the trees.
+  final String aroundTree;
+  String aroundTreeFor(int n) => aroundTree.replaceAll('{n}', '$n');
   final String heightFromMap;
   final String heightSuggested;
+
+  /// A tree's height read from the canopy height map (satellite).
+  final String heightFromSatellite;
   /// {n}: how many there are.
   final String showAllFor;
   String showAllForCount(int n) => showAllFor.replaceAll('{n}', '$n');
+
+  /// Under the buildings around: their heights are our estimates, to check (Timi, 2026-11-29).
+  final String aroundEstimate;
+
+  /// How to count a building's levels: rows of windows, 4 m each (Timi, 2026-11-29).
+  final String aroundFloorsHint;
   final String placeTitle;
   final String placeHint;
   final String placePickOnMap;

@@ -9,7 +9,7 @@
   'use strict';
   // Must match _bridgeVersion in map_bridge_web.dart. A newer copy replaces an older one
   // (after a hot restart the page still holds the previous script).
-  var VERSION = 26;
+  var VERSION = 30;
   if (window.WeShapeMap && window.WeShapeMap.version === VERSION) return;
   if (window.WeShapeMap && window.WeShapeMap.destroy) {
     try { window.WeShapeMap.destroy(); } catch (e) { /* already gone */ }
@@ -222,7 +222,10 @@
   // The data credits are always shown in full: no "i" button to open them (and so no
   // "Toggle attribution" tooltip). In the dark look they turn dark too.
   function newAttribution() {
-    return new maplibregl.AttributionControl({ compact: false, customAttribution: state.attribution });
+    // The address search's credit (Geoapify's free plan asks for it), always shown.
+    var search = 'Search: <a href="https://www.geoapify.com/" target="_blank" rel="noopener">Powered by Geoapify</a>';
+    return new maplibregl.AttributionControl({ compact: false,
+      customAttribution: state.attribution ? [state.attribution, search] : search });
   }
 
   function addAttributionStyle() {
@@ -357,12 +360,63 @@
     map.setPaintProperty('ws-buildings-line', 'line-color',
       ['case', ['any', ['==', ['get', 'main'], 1], ['==', ['get', 'sel'], 1]], accent, buildingGrey()]);
     map.setPaintProperty('ws-buildings-place', 'circle-stroke-color', accent);
+    map.setPaintProperty('ws-buildings-3d', 'fill-extrusion-color',
+      ['case', ['has', 'col'], ['get', 'col'], ['==', ['get', 'main'], 1], accent, ['==', ['get', 'sel'], 1], '#7FA6F2',
+        state.dark ? '#8A95A8' : '#C9CFD8']);
+  }
+
+  // A small up-and-down arrow drawn before each height on the map: it says "how tall".
+  function addHeightArrow() {
+    if (map.hasImage('ws-height')) return;
+    var r = 2, w = 10 * r, h = 16 * r, c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    var g = c.getContext('2d');
+    function arrow(stroke, width) {
+      g.strokeStyle = stroke; g.lineWidth = width; g.lineCap = 'round'; g.lineJoin = 'round';
+      g.beginPath();
+      g.moveTo(w / 2, 2 * r); g.lineTo(w / 2, h - 2 * r);
+      g.moveTo(2 * r, 5 * r); g.lineTo(w / 2, 2 * r); g.lineTo(w - 2 * r, 5 * r);
+      g.moveTo(2 * r, h - 5 * r); g.lineTo(w / 2, h - 2 * r); g.lineTo(w - 2 * r, h - 5 * r);
+      g.stroke();
+    }
+    arrow('#FFFFFF', 4.5 * r);
+    arrow('#1E2A3A', 1.8 * r);
+    map.addImage('ws-height', g.getImageData(0, 0, w, h), { pixelRatio: r });
+  }
+
+  // A small tree drawn before a tree's number on the map.
+  function addTreeIcon() {
+    if (map.hasImage('ws-tree')) return;
+    var r = 2, w = 14 * r, h = 16 * r, c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    var g = c.getContext('2d');
+    g.fillStyle = '#FFFFFF';
+    g.beginPath(); g.arc(w / 2, 6 * r, 6.5 * r, 0, Math.PI * 2); g.fill();
+    g.fillRect(w / 2 - 2.5 * r, 10 * r, 5 * r, 6 * r);
+    g.fillStyle = '#7A5230'; g.fillRect(w / 2 - 1.2 * r, 10 * r, 2.4 * r, 5.5 * r);
+    g.fillStyle = '#3F8A3C'; g.beginPath(); g.arc(w / 2, 6 * r, 5.2 * r, 0, Math.PI * 2); g.fill();
+    map.addImage('ws-tree', g.getImageData(0, 0, w, h), { pixelRatio: r });
+  }
+
+  /** True when the buildings carry heights: they then stand in 3D and the map tilts. */
+  function buildingsIn3d() {
+    var b = state.buildings;
+    return !!(b && b.geojson && b.geojson.features && b.geojson.features.some(function (f) {
+      return f.properties && typeof f.properties.h === 'number';
+    }));
+  }
+
+  function tiltFor3d() {
+    var want = buildingsIn3d() ? 50 : 0;
+    if (Math.abs(map.getPitch() - want) > 1) map.easeTo({ pitch: want, duration: 600 });
   }
 
   function applyBuildings() {
     var b = state.buildings;
     var empty = { type: 'FeatureCollection', features: [] };
     var data = b ? b.geojson : empty;
+    addHeightArrow();
+    addTreeIcon();
     var source = map.getSource('ws-buildings');
     if (source) {
       source.setData(data);
@@ -370,8 +424,16 @@
       map.addSource('ws-buildings', { type: 'geojson', data: data });
       map.addLayer({
         id: 'ws-buildings-fill', type: 'fill', source: 'ws-buildings',
-        filter: ['==', ['geometry-type'], 'Polygon'],
+        filter: ['all', ['==', ['geometry-type'], 'Polygon'], ['!', ['has', 'h']]],
         paint: { 'fill-color': buildingGrey(), 'fill-opacity': ['case', ['==', ['get', 'main'], 1], 0.38, 0.10] }
+      });
+      // With heights the buildings stand up, as tall as they are (the shade question).
+      map.addLayer({
+        id: 'ws-buildings-3d', type: 'fill-extrusion', source: 'ws-buildings',
+        filter: ['all', ['==', ['geometry-type'], 'Polygon'], ['has', 'h']],
+        paint: { 'fill-extrusion-color': '#C9CFD8', 'fill-extrusion-height': ['get', 'h'],
+          // Trees: each slice of the crown starts at its own height.
+          'fill-extrusion-base': ['coalesce', ['get', 'b'], 0], 'fill-extrusion-opacity': 0.85, 'fill-extrusion-vertical-gradient': true }
       });
       map.addLayer({
         id: 'ws-buildings-place', type: 'circle', source: 'ws-buildings',
@@ -380,7 +442,7 @@
       });
       map.addLayer({
         id: 'ws-buildings-line', type: 'line', source: 'ws-buildings',
-        filter: ['==', ['geometry-type'], 'Polygon'],
+        filter: ['all', ['==', ['geometry-type'], 'Polygon'], ['!', ['has', 'tree']]],
         paint: { 'line-color': buildingGrey(),
           'line-width': ['case', ['==', ['get', 'sel'], 1], 3.5, ['==', ['get', 'main'], 1], 3, 1.2],
           'line-opacity': ['case', ['any', ['==', ['get', 'main'], 1], ['==', ['get', 'sel'], 1]], 1, 0.55] }
@@ -388,18 +450,39 @@
       // Each building's height, written on it (the assessment's question about shade).
       map.addLayer({
         id: 'ws-buildings-label', type: 'symbol', source: 'ws-buildings',
-        filter: ['all', ['==', ['geometry-type'], 'Polygon'], ['has', 'label']],
-        layout: { 'text-field': ['get', 'label'], 'text-font': ['Noto Sans Bold'], 'text-size': 12,
+        filter: ['all', ['==', ['geometry-type'], 'Polygon'], ['has', 'label'], ['!', ['has', 'tree']]],
+        layout: { 'text-field': ['format',
+            ['coalesce', ['get', 'num'], ''], {},
+            ['image', 'ws-height'], {},
+            ' ', {},
+            ['get', 'label'], {}],
+          'text-font': ['Noto Sans Bold'], 'text-size': 12,
           'text-allow-overlap': false },
+        paint: { 'text-color': '#1E2A3A', 'text-halo-color': '#FFFFFF', 'text-halo-width': 1.6 }
+      });
+      // Each tree: a little tree, its number among the trees, and its height.
+      map.addLayer({
+        id: 'ws-trees-label', type: 'symbol', source: 'ws-buildings',
+        filter: ['all', ['has', 'label'], ['has', 'trunk']],
+        layout: { 'text-field': ['format',
+            ['image', 'ws-tree'], {},
+            ['coalesce', ['get', 'num'], ''], {},
+            ['image', 'ws-height'], {},
+            ' ', {},
+            ['get', 'label'], {}],
+          'text-font': ['Noto Sans Bold'], 'text-size': 11, 'text-allow-overlap': false },
         paint: { 'text-color': '#1E2A3A', 'text-halo-color': '#FFFFFF', 'text-halo-width': 1.6 }
       });
     }
     // Keep them above an overlay added later.
     if (map.getLayer('ws-buildings-fill')) map.moveLayer('ws-buildings-fill');
+    if (map.getLayer('ws-buildings-3d')) map.moveLayer('ws-buildings-3d');
     if (map.getLayer('ws-buildings-line')) map.moveLayer('ws-buildings-line');
     if (map.getLayer('ws-buildings-place')) map.moveLayer('ws-buildings-place');
     if (map.getLayer('ws-buildings-label')) map.moveLayer('ws-buildings-label');
+    if (map.getLayer('ws-trees-label')) map.moveLayer('ws-trees-label');
     applyBuildingColors();
+    tiltFor3d();
   }
 
   // Place names in the app's language where OpenStreetMap has them.
@@ -819,7 +902,16 @@
           } else {
             state.lastClick = { t: now, x: e.point.x, y: e.point.y };
           }
-          state.onClick(e.lngLat.lng, e.lngLat.lat, map.getZoom(), isDouble);
+          // In 3D the ground under the pointer is not the building seen there: name that one.
+          var building = null;
+          try {
+            if (buildingsIn3d() && map.getLayer('ws-buildings-3d')) {
+              var hit = map.queryRenderedFeatures(e.point, { layers: ['ws-buildings-3d'] });
+              if (hit.length && hit[0].properties && hit[0].properties.id) building = String(hit[0].properties.id);
+            }
+          } catch (err) { log('3d pick failed', err); }
+          if (building) state.onClick(e.lngLat.lng, e.lngLat.lat, map.getZoom(), isDouble, building);
+          else state.onClick(e.lngLat.lng, e.lngLat.lat, map.getZoom(), isDouble);
         });
         map.getCanvas().style.cursor = 'crosshair';
         map.on('dragstart', function () { map.getCanvas().style.cursor = 'grabbing'; });

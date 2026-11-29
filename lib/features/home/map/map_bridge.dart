@@ -6,7 +6,7 @@ import 'map_bridge_stub.dart' if (dart.library.js_interop) 'map_bridge_web.dart'
 /// A point on the map.
 @immutable
 class MapPoint {
-  const MapPoint(this.lat, this.lon, {this.zoom, this.doubleClick = false});
+  const MapPoint(this.lat, this.lon, {this.zoom, this.doubleClick = false, this.building});
 
   final double lat;
   final double lon;
@@ -16,6 +16,10 @@ class MapPoint {
 
   /// The second click of a double click (or tap).
   final bool doubleClick;
+
+  /// The building clicked on, by id, when the buildings stand in 3D (where the ground under
+  /// the pointer is not the building seen there).
+  final String? building;
 }
 
 /// The interactive map, drawn by MapLibre GL JS in the browser.

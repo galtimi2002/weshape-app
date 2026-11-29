@@ -80,6 +80,21 @@ class ApiClient {
       await _send('GET', '/api/v1/buildings/at?lat=${lat.toStringAsFixed(6)}&lon=${lon.toStringAsFixed(6)}')
           as Map<String, dynamic>);
 
+  /// Address search and place names (see Geocoder): GeoJSON features at /api/v1/places[path].
+  Future<List<Map<String, dynamic>>> placeFeatures(String path, Map<String, String> params) async {
+    final query = Uri(queryParameters: params).query;
+    final j = await _send('GET', '/api/v1/places$path?$query') as Map<String, dynamic>;
+    return [for (final f in j['features'] as List? ?? const []) f as Map<String, dynamic>];
+  }
+
+  /// Single trees within 50 m of a place: mapped ones (OpenStreetMap) and tree tops seen in the
+  /// satellite-based canopy height map; with what the map must credit.
+  Future<({List<MapTree> trees, String attribution})> treesNear(double lat, double lon) async {
+    final j = await _send('GET', '/api/v1/trees/near?lat=${lat.toStringAsFixed(6)}&lon=${lon.toStringAsFixed(6)}')
+        as Map<String, dynamic>;
+    return (trees: MapTree.listFromJson(j), attribution: j['attribution'] as String? ?? '');
+  }
+
   /// Ground temperature, heat flow and the estimated temperature at depth for one place.
   Future<GeoPoint> geoPoint(double lat, double lon) async => GeoPoint.fromJson(
       await _send('GET', '/api/v1/geo/point?lat=${lat.toStringAsFixed(5)}&lon=${lon.toStringAsFixed(5)}')

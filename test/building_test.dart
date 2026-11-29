@@ -259,7 +259,7 @@ void main() {
       expect(a.around[0]['main'], isTrue);
       expect(a.around[0]['heightM'], 8.4);
       expect(a.around[0]['from'], 'map');
-      expect(a.around[1]['heightM'], 10.5);
+      expect(a.around[1]['heightM'], 12.0);
       expect(a.around[2]['heightM'], 3.0);
       expect(a.around[2]['from'], 'typical');
     });
@@ -282,6 +282,93 @@ void main() {
       expect(back.around[1]['from'], 'person');
     });
 
+    test('levels counted (rows of windows) give 4 m each; typed metres replace them', () {
+      final a = HomeAnswers();
+      a.setAround(BuildingsAt.fromJson({
+        'building': shape('home', 23.0).toJson(),
+        'nearby': [shape('n1', 23.001).toJson()],
+        'attribution': '',
+      }));
+      a.update((x) => x.setAroundFloors('n1', 4));
+      expect(a.around[1]['heightM'], 16.0);
+      expect(a.around[1]['floors'], 4);
+      expect(a.around[1]['from'], 'person');
+      a.update((x) => x.setAroundHeight('n1', 16));
+      expect(a.around[1]['floors'], 4, reason: 'the same height keeps the levels');
+      a.update((x) => x.setAroundHeight('n1', 13));
+      expect(a.around[1].containsKey('floors'), isFalse);
+    });
+
+    test('trees from the map join the list after the buildings, numbered on their own', () {
+      final a = HomeAnswers();
+      final found = BuildingsAt.fromJson({
+        'building': shape('home', 23.0).toJson(),
+        'nearby': [shape('n1', 23.001).toJson()],
+        'attribution': '',
+      });
+      a.setAround(found);
+      a.setAroundTrees([
+        const MapTree(id: 'osm-n1', lat: 46.0003, lon: 23.0005),
+        const MapTree(id: 'osm-n2', lat: 46.0004, lon: 23.0006, heightM: 14),
+        const MapTree(id: 'sat-1', lat: 46.0005, lon: 23.0007, heightM: 9, source: 'satellite'),
+      ]);
+      expect(a.around.last['from'], 'satellite');
+      a.setAroundTrees([
+        const MapTree(id: 'osm-n1', lat: 46.0003, lon: 23.0005),
+        const MapTree(id: 'osm-n2', lat: 46.0004, lon: 23.0006, heightM: 14),
+      ]);
+      expect(a.around.map((b) => b['id']), ['home', 'n1', 'osm-n1', 'osm-n2']);
+      expect(a.around[2]['heightM'], HomeAnswers.typicalTreeM);
+      expect(a.around[2]['from'], 'typical');
+      expect(a.around[3]['heightM'], 14);
+      expect(a.around[3]['from'], 'map');
+      expect(a.aroundNumbers, {'n1': 1, 'osm-n1': 1, 'osm-n2': 2});
+      // A tap on the crown picks the tree.
+      expect(a.aroundAt(46.0003, 23.0005), 'osm-n1');
+      // Buildings read again keep the trees, and the other way round.
+      a.update((x) => x.setAroundHeight('osm-n1', 11));
+      a.setAround(found);
+      expect(a.around, hasLength(4));
+      a.setAroundTrees(const [MapTree(id: 'osm-n1', lat: 46.0003, lon: 23.0005)]);
+      expect(a.around.map((b) => b['id']), ['home', 'n1', 'osm-n1']);
+      expect(a.around[2]['heightM'], 11);
+    });
+
+    test('a tree stands in 3D: a trunk and a round crown of slices, label on the trunk', () {
+      const tree = MapTree(id: 't', lat: 46.0, lon: 23.0);
+      final parts = tree.features(heightM: 10, label: '10 m', number: 2);
+      expect(parts, hasLength(9));
+      final props = [for (final f in parts) f['properties'] as Map];
+      expect(props.first['trunk'], 1);
+      expect(props.first['label'], '10 m');
+      expect(props.first['num'], '2 · ');
+      expect(props.skip(1).every((p) => !p.containsKey('label')), isTrue);
+      expect(props.last['h'], closeTo(10, 0.001));
+      expect((props[1]['b'] as double) < (props[1]['h'] as double), isTrue);
+    });
+
+    test('marked trees stand in 3D: a single tree, and a drawn row every 5 m', () {
+      final a = HomeAnswers();
+      a.update((x) => x.newThing = true);
+      a.update((x) => x.addThing());
+      a.update((x) {
+        x.markAt(46.0, 23.0);
+        x.newKind = NewThingKind.tree;
+        x.newTreeHeight = TreeHeight.tall;
+      });
+      expect(a.markedTrees.single.heightM, 15);
+      // A row 20 m long and 3 m wide, east–west: four trees along its middle.
+      final ring = [
+        [46.0, 23.0],
+        [46.0, 23.0 + 20 / (111320 * 0.6947)],
+        [46.0 + 3 / 111320, 23.0 + 20 / (111320 * 0.6947)],
+        [46.0 + 3 / 111320, 23.0],
+      ];
+      final points = HomeAnswers.rowPoints(ring);
+      expect(points, hasLength(4));
+      expect(points.first[0], closeTo(46.0 + 1.5 / 111320, 1e-7));
+    });
+
     test('a tap on the map picks the building under it', () {
       final a = HomeAnswers();
       a.setAround(BuildingsAt.fromJson({
@@ -292,6 +379,28 @@ void main() {
       expect(a.aroundAt(46.0001, 23.0011), 'n1');
       expect(a.aroundAt(46.0001, 23.0001), 'home');
       expect(a.aroundAt(46.01, 23.01), isNull);
+    });
+
+    test('the map numbers them like the list and raises them by their heights', () {
+      final a = HomeAnswers();
+      final found = BuildingsAt.fromJson({
+        'building': shape('home', 23.0, h: 8.4).toJson(),
+        'nearby': [shape('n1', 23.001).toJson(), shape('n2', 23.002).toJson()],
+        'attribution': '',
+      });
+      a.setAround(found);
+      expect(a.aroundNumbers, {'n1': 1, 'n2': 2});
+      final geo = jsonDecode(found.toGeoJson(
+        labels: {'home': '8.4 m', 'n1': '7 m'},
+        numbers: a.aroundNumbers,
+        heights: {'home': 8.4, 'n1': 7.0},
+      )) as Map<String, dynamic>;
+      final props = [for (final f in geo['features'] as List) (f as Map)['properties'] as Map];
+      expect(props[0]['h'], 8.4);
+      expect(props[0].containsKey('num'), isFalse);
+      expect(props[1]['num'], '1 · ');
+      expect(props[1]['label'], '7 m');
+      expect(props[2].containsKey('h'), isFalse);
     });
   });
 }

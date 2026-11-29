@@ -48,7 +48,7 @@ extension type _WeShapeMapJs._(JSObject _) implements JSObject {
 }
 
 /// Raise together with VERSION in assets/map/weshape_map.js whenever that file changes.
-const _bridgeVersion = 26;
+const _bridgeVersion = 30;
 
 Future<void>? _scriptLoading;
 
@@ -135,10 +135,12 @@ class _WebMapBridge implements MapBridge {
         _run((map) => map.mount(
               element,
               options,
-              ((JSNumber lon, JSNumber lat, JSNumber? zoom, JSBoolean? doubleClick) {
+              ((JSNumber lon, JSNumber lat, [JSNumber? zoom, JSBoolean? doubleClick, JSString? building]) {
                 if (!_clicks.isClosed) {
                   _clicks.add(MapPoint(lat.toDartDouble, lon.toDartDouble,
-                      zoom: zoom?.toDartDouble, doubleClick: doubleClick?.toDart ?? false));
+                      zoom: zoom?.toDartDouble,
+                      doubleClick: doubleClick?.toDart ?? false,
+                      building: building?.toDart));
                 }
               }).toJS,
               ((JSString message) {

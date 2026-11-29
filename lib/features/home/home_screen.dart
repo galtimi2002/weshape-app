@@ -201,14 +201,26 @@ class _HomeScreenState extends State<HomeScreen> {
                         onPeekRoads: (roads) => _answers.update((x) => x.setRoads(roads)),
                         // The buildings around, with their heights written on them; a tap picks one.
                         onPeekBuildings: (found) => _answers.update((x) => x.setAround(found)),
-                        onPeekTap: (lat, lon) {
-                          final id = _answers.aroundAt(lat, lon);
+                        onPeekTrees: (trees) => _answers.update((x) => x.setAroundTrees(trees)),
+                        onPeekTap: (lat, lon, building) {
+                          // A tree the person marked: open it again.
+                          final mark = building == null ? null : RegExp(r'^thing-(\d+)').firstMatch(building);
+                          if (mark != null) {
+                            _answers.update((x) => x.editThing(int.parse(mark.group(1)!)));
+                            return;
+                          }
+                          final id = building ?? _answers.aroundAt(lat, lon);
                           if (id != null) _answers.update((x) => x.aroundPicked = id);
                         },
                         peekLabels: {
                           for (final b in _answers.around)
                             b['id'] as String: context.units.round((b['heightM'] as num).toDouble(), Measure.length),
                         },
+                        peekNumbers: _answers.aroundNumbers,
+                        peekHeights: {
+                          for (final b in _answers.around) b['id'] as String: (b['heightM'] as num).toDouble(),
+                        },
+                        peekMarkedTrees: _answers.markedTrees,
                         peekSelected: _answers.aroundPicked,
                       ),
                     ),
