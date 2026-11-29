@@ -28,7 +28,7 @@ void main() {
     final geo = jsonDecode(at.toGeoJson()) as Map<String, dynamic>;
     final features = geo['features'] as List;
     expect(features, hasLength(2));
-    expect((features.first as Map)['properties'], {'main': 1});
+    expect((features.first as Map)['properties'], {'main': 1, 'id': 'a119', 'sel': 0});
   });
 
   test('a tap on the map under the question turns into the point there, and back', () {
@@ -191,8 +191,8 @@ void main() {
         x.setNewSize(AreaSize.small);
         x.newUsable = NewUse.yes;
       });
-      expect(a.thingsComplete, isFalse, reason: 'the building needs its floors');
-      a.update((x) => x.newFloors = BuildingFloors.two);
+      expect(a.thingsComplete, isFalse, reason: 'the building needs its height');
+      a.update((x) => x.newHeightM = 6.5);
       expect(a.things, hasLength(7));
       expect(a.thingsComplete, isTrue);
       // The map shows every thing: five tree points, the pool, the building.
@@ -202,7 +202,7 @@ void main() {
       // Kept with the answers and read back the same.
       final back = HomeAnswers.fromJsonForTest(a.toJson());
       expect(back.things, hasLength(7));
-      expect(back.things[6]['newFloors'], 'two');
+      expect(back.things[6]['newHeightM'], 6.5);
       expect(back.thingsComplete, isTrue);
 
       // "Change" picks one again; "Remove" takes it off.
@@ -229,6 +229,69 @@ void main() {
       expect(a.newKind, NewThingKind.tree);
       expect(a.thingsComplete, isTrue);
       a.dispose();
+    });
+  });
+
+  group('the buildings around, with their heights', () {
+    BuildingShape shape(String id, double x, {double? h, int? floors, double size = 0.0002}) => BuildingShape.fromJson({
+          'id': id,
+          'outline': [
+            [x, 46.0],
+            [x + size, 46.0],
+            [x + size, 46.0 + size],
+            [x, 46.0 + size],
+            [x, 46.0],
+          ],
+          'areaM2': size == 0.0002 ? 120.0 : 12.0,
+          'heightM': h,
+          'floors': floors,
+          'walls': [],
+        });
+
+    test('each gets a height: the map data, its floors, or typical for its size', () {
+      final a = HomeAnswers();
+      a.setAround(BuildingsAt.fromJson({
+        'building': shape('home', 23.0, h: 8.4).toJson(),
+        'nearby': [shape('n1', 23.001, floors: 3).toJson(), shape('shed', 23.002, size: 0.00004).toJson()],
+        'attribution': '',
+      }));
+      expect(a.around, hasLength(3));
+      expect(a.around[0]['main'], isTrue);
+      expect(a.around[0]['heightM'], 8.4);
+      expect(a.around[0]['from'], 'map');
+      expect(a.around[1]['heightM'], 10.5);
+      expect(a.around[2]['heightM'], 3.0);
+      expect(a.around[2]['from'], 'typical');
+    });
+
+    test('the person corrects one; kept when the map is read again and saved', () {
+      final a = HomeAnswers();
+      final found = BuildingsAt.fromJson({
+        'building': shape('home', 23.0).toJson(),
+        'nearby': [shape('n1', 23.001).toJson()],
+        'attribution': '',
+      });
+      a.setAround(found);
+      expect(a.around[1]['from'], 'typical');
+      a.update((x) => x.setAroundHeight('n1', 14));
+      a.setAround(found);
+      expect(a.around[1]['heightM'], 14);
+      expect(a.around[1]['from'], 'person');
+      final back = HomeAnswers.fromJsonForTest(a.toJson());
+      expect(back.around[1]['heightM'], 14);
+      expect(back.around[1]['from'], 'person');
+    });
+
+    test('a tap on the map picks the building under it', () {
+      final a = HomeAnswers();
+      a.setAround(BuildingsAt.fromJson({
+        'building': shape('home', 23.0).toJson(),
+        'nearby': [shape('n1', 23.001).toJson()],
+        'attribution': '',
+      }));
+      expect(a.aroundAt(46.0001, 23.0011), 'n1');
+      expect(a.aroundAt(46.0001, 23.0001), 'home');
+      expect(a.aroundAt(46.01, 23.01), isNull);
     });
   });
 }

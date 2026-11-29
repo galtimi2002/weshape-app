@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show mapEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -47,6 +48,10 @@ class ResourceMap extends StatefulWidget {
     this.onPeekMark,
     this.onPeekDrawn,
     this.onPeekRoads,
+    this.onPeekBuildings,
+    this.onPeekTap,
+    this.peekLabels,
+    this.peekSelected,
   });
 
   /// From the profile; the map opens on this country.
@@ -86,6 +91,18 @@ class ResourceMap extends StatefulWidget {
 
   /// While [peek]: a double click (or double tap) on the map marks a point.
   final void Function(double lat, double lon)? onPeekMark;
+
+  /// While [peek]: the buildings at the place and within 50 m, once read.
+  final void Function(BuildingsAt found)? onPeekBuildings;
+
+  /// While [peek]: a single click (or tap) on the map, e.g. on a building.
+  final void Function(double lat, double lon)? onPeekTap;
+
+  /// While [peek]: what is written on each building (its height), by id.
+  final Map<String, String>? peekLabels;
+
+  /// While [peek]: the building picked, outlined more strongly.
+  final String? peekSelected;
 
   @override
   State<ResourceMap> createState() => _ResourceMapState();
@@ -217,8 +234,12 @@ class _ResourceMapState extends State<ResourceMap> {
     _country = CountryBounds.of(widget.countryCode) ?? CountryBounds.europe;
     _clicks = _map.clicks.listen((p) {
       if (widget.peek != null) {
-        // The assessment's map: a double click marks, a single one does nothing.
-        if (p.doubleClick) widget.onPeekMark?.call(p.lat, p.lon);
+        // The assessment's map: a double click marks, a single one picks a building.
+        if (p.doubleClick) {
+          widget.onPeekMark?.call(p.lat, p.lon);
+        } else {
+          widget.onPeekTap?.call(p.lat, p.lon);
+        }
         return;
       }
       _select(p.lat, p.lon, zoom: p.zoom);
@@ -334,6 +355,10 @@ class _ResourceMapState extends State<ResourceMap> {
     if (widget.peek != null && widget.peekMark != oldWidget.peekMark) _showPeekMark();
     if (widget.peek != null && widget.peekShape != oldWidget.peekShape) _showPeekShape();
     if (widget.peek != null && widget.peekDrawing != oldWidget.peekDrawing) _map.setDrawMode(widget.peekDrawing);
+    if (widget.peek != null &&
+        (!mapEquals(widget.peekLabels, oldWidget.peekLabels) || widget.peekSelected != oldWidget.peekSelected)) {
+      _showPeekBuildings();
+    }
     final peek = widget.peek, old = oldWidget.peek;
     if (peek?.lat != old?.lat || peek?.lon != old?.lon) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -381,13 +406,28 @@ class _ResourceMapState extends State<ResourceMap> {
     // The roads, so nothing drawn reaches onto them (read once the tiles are there).
     _map.requestRoads(place.lat, place.lon, 250);
     _roadsAsked = (place.lat, place.lon, 250);
+    _peekFound = null;
     _api.buildingsAt(place.lat, place.lon).then((found) {
       if (!mounted || request != _peekRequest || widget.peek == null) return;
-      _map.setBuildings(found.toGeoJson(pointLat: place.lat, pointLon: place.lon), context.palette.primary);
+      _peekFound = found;
+      _showPeekBuildings();
+      widget.onPeekBuildings?.call(found);
       if (found.attribution.isNotEmpty) _map.setAttribution(found.attribution);
     }, onError: (Object _) {
       // No outlines: the base map still shows the buildings it has.
     });
+  }
+
+  /// The buildings read for the peek place, if any.
+  BuildingsAt? _peekFound;
+
+  /// The buildings on the assessment's map, with their heights written on them.
+  void _showPeekBuildings() {
+    final found = _peekFound, peek = widget.peek;
+    if (found == null || peek == null) return;
+    _map.setBuildings(
+        found.toGeoJson(pointLat: peek.lat, pointLon: peek.lon, labels: widget.peekLabels, selected: widget.peekSelected),
+        context.palette.primary);
   }
 
   /// The outline being drawn on the assessment's map, if any.

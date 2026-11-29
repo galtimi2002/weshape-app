@@ -3262,7 +3262,12 @@ class _NewThingStepState extends State<_NewThingStep> {
       ],
       const SizedBox(height: 10),
       _NoteLine(t.noteNew),
+      if (a.around.isNotEmpty) ...[
+        SizedBox(height: phone ? 12 : 18),
+        ..._around(context, a),
+      ],
       SizedBox(height: phone ? 12 : 18),
+      FieldLabel(t.newOtherQ),
       _Options<bool>(
         values: const [false, true],
         title: (v) => v ? t.newYes : t.newNo,
@@ -3322,16 +3327,11 @@ class _NewThingStepState extends State<_NewThingStep> {
         if (a.newKind == NewThingKind.building) ...[
           const SizedBox(height: 14),
           FieldLabel(t.newHeightQ),
-          ChoiceChips<BuildingFloors>(
-            values: BuildingFloors.values,
-            label: (f) => switch (f) {
-              BuildingFloors.one => '1',
-              BuildingFloors.two => '2',
-              BuildingFloors.threePlus => '3+',
-            },
-            sublabel: (_) => t.floorsLabel,
-            selected: a.newFloors,
-            onSelect: (f) => a.update((x) => x.newFloors = f),
+          MeasureField(
+            value: a.newHeightM,
+            measure: Measure.length,
+            width: 130,
+            onChanged: (v) => a.update((x) => x.newHeightM = v),
           ),
         ],
         if (a.asksNewUse) ...[
@@ -3581,6 +3581,89 @@ class _NewThingStepState extends State<_NewThingStep> {
           onChanged: (v) => a.update((x) => x.setNewRotation(v)),
         ),
       ],
+    ];
+  }
+
+  /// Show every building around, not only the first few.
+  bool _allAround = false;
+
+  /// The buildings at the place and around it, each with its height: picked on the map or
+  /// here, and corrected when it is not right.
+  List<Widget> _around(BuildContext context, HomeAnswers a) {
+    final t = context.t;
+    final p = context.palette;
+    const few = 5;
+    final picked = a.aroundPicked;
+    final shown = <int>[
+      for (var i = 0; i < a.around.length; i++)
+        if (_allAround || i < few || a.around[i]['id'] == picked) i,
+    ];
+    return [
+      FieldLabel(t.aroundTitle),
+      Text(t.aroundHint, style: TextStyle(fontSize: 13, color: p.muted)),
+      const SizedBox(height: 6),
+      for (final i in shown)
+        () {
+          final b = a.around[i];
+          final id = b['id'] as String;
+          final sel = id == picked;
+          final from = b['from'] as String?;
+          final number = a.around.sublist(0, i).where((x) => x['main'] != true).length + 1;
+          return InkWell(
+            onTap: () => a.update((x) => x.aroundPicked = id),
+            borderRadius: BorderRadius.circular(10),
+            child: Container(
+              margin: const EdgeInsets.only(top: 6),
+              padding: const EdgeInsets.fromLTRB(12, 6, 8, 6),
+              decoration: BoxDecoration(
+                color: sel ? p.selected : p.fieldFill,
+                border: Border.all(color: sel ? p.primary : p.fieldBorder),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Row(
+                children: [
+                  Icon(b['main'] == true ? Icons.home_rounded : Icons.domain_rounded, size: 20, color: p.primary),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(b['main'] == true ? t.aroundHouse : t.aroundBuildingFor(number),
+                            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: p.text)),
+                        Text(
+                          '${context.units.round((b['areaM2'] as num).toDouble(), Measure.area)}'
+                          '${from == 'person' ? '' : ' · ${from == 'map' ? t.heightFromMap : t.heightSuggested}'}',
+                          style: TextStyle(fontSize: 12, color: p.muted),
+                        ),
+                      ],
+                    ),
+                  ),
+                  MeasureField(
+                    value: (b['heightM'] as num?)?.toDouble(),
+                    measure: Measure.length,
+                    width: 110,
+                    // An emptied field keeps the height until a new one is typed.
+                    onChanged: (v) {
+                      if (v == null) return;
+                      a.update((x) {
+                        x.setAroundHeight(id, v);
+                        x.aroundPicked = id;
+                      });
+                    },
+                  ),
+                ],
+              ),
+            ),
+          );
+        }(),
+      if (!_allAround && a.around.length > few)
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton(
+            onPressed: () => setState(() => _allAround = true),
+            child: Text(t.showAllForCount(a.around.length)),
+          ),
+        ),
     ];
   }
 

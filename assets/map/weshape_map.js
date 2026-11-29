@@ -354,7 +354,8 @@
     if (!map || !map.getLayer('ws-buildings-fill')) return;
     var b = state.buildings, accent = (b && b.color) || '#2F6FED';
     map.setPaintProperty('ws-buildings-fill', 'fill-color', ['case', ['==', ['get', 'main'], 1], accent, buildingGrey()]);
-    map.setPaintProperty('ws-buildings-line', 'line-color', ['case', ['==', ['get', 'main'], 1], accent, buildingGrey()]);
+    map.setPaintProperty('ws-buildings-line', 'line-color',
+      ['case', ['any', ['==', ['get', 'main'], 1], ['==', ['get', 'sel'], 1]], accent, buildingGrey()]);
     map.setPaintProperty('ws-buildings-place', 'circle-stroke-color', accent);
   }
 
@@ -380,14 +381,24 @@
       map.addLayer({
         id: 'ws-buildings-line', type: 'line', source: 'ws-buildings',
         filter: ['==', ['geometry-type'], 'Polygon'],
-        paint: { 'line-color': buildingGrey(), 'line-width': ['case', ['==', ['get', 'main'], 1], 3, 1.2],
-          'line-opacity': ['case', ['==', ['get', 'main'], 1], 1, 0.55] }
+        paint: { 'line-color': buildingGrey(),
+          'line-width': ['case', ['==', ['get', 'sel'], 1], 3.5, ['==', ['get', 'main'], 1], 3, 1.2],
+          'line-opacity': ['case', ['any', ['==', ['get', 'main'], 1], ['==', ['get', 'sel'], 1]], 1, 0.55] }
+      });
+      // Each building's height, written on it (the assessment's question about shade).
+      map.addLayer({
+        id: 'ws-buildings-label', type: 'symbol', source: 'ws-buildings',
+        filter: ['all', ['==', ['geometry-type'], 'Polygon'], ['has', 'label']],
+        layout: { 'text-field': ['get', 'label'], 'text-font': ['Noto Sans Bold'], 'text-size': 12,
+          'text-allow-overlap': false },
+        paint: { 'text-color': '#1E2A3A', 'text-halo-color': '#FFFFFF', 'text-halo-width': 1.6 }
       });
     }
     // Keep them above an overlay added later.
     if (map.getLayer('ws-buildings-fill')) map.moveLayer('ws-buildings-fill');
     if (map.getLayer('ws-buildings-line')) map.moveLayer('ws-buildings-line');
     if (map.getLayer('ws-buildings-place')) map.moveLayer('ws-buildings-place');
+    if (map.getLayer('ws-buildings-label')) map.moveLayer('ws-buildings-label');
     applyBuildingColors();
   }
 

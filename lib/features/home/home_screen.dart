@@ -199,6 +199,17 @@ class _HomeScreenState extends State<HomeScreen> {
                         // Its outline, drawn as a rectangle by dragging.
                         onPeekDrawn: (corners) => _answers.update((x) => x.setNewOutline(corners)),
                         onPeekRoads: (roads) => _answers.update((x) => x.setRoads(roads)),
+                        // The buildings around, with their heights written on them; a tap picks one.
+                        onPeekBuildings: (found) => _answers.update((x) => x.setAround(found)),
+                        onPeekTap: (lat, lon) {
+                          final id = _answers.aroundAt(lat, lon);
+                          if (id != null) _answers.update((x) => x.aroundPicked = id);
+                        },
+                        peekLabels: {
+                          for (final b in _answers.around)
+                            b['id'] as String: context.units.round((b['heightM'] as num).toDouble(), Measure.length),
+                        },
+                        peekSelected: _answers.aroundPicked,
                       ),
                     ),
                   ),

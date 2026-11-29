@@ -175,6 +175,14 @@ class AppStrings {
     required this.newListTitle,
     required this.newEdit,
     required this.newRemove,
+    required this.newOtherQ,
+    required this.aroundTitle,
+    required this.aroundHint,
+    required this.aroundHouse,
+    required this.aroundBuilding,
+    required this.heightFromMap,
+    required this.heightSuggested,
+    required this.showAllFor,
     required this.placeTitle,
     required this.placeHint,
     required this.placePickOnMap,
@@ -750,6 +758,20 @@ class AppStrings {
   final String newListTitle;
   final String newEdit;
   final String newRemove;
+
+  /// The buildings at the place and around it, each with its height (Timi, 2026-11-29).
+  final String newOtherQ;
+  final String aroundTitle;
+  final String aroundHint;
+  final String aroundHouse;
+  /// {n}: its number in the list.
+  final String aroundBuilding;
+  String aroundBuildingFor(int n) => aroundBuilding.replaceAll('{n}', '$n');
+  final String heightFromMap;
+  final String heightSuggested;
+  /// {n}: how many there are.
+  final String showAllFor;
+  String showAllForCount(int n) => showAllFor.replaceAll('{n}', '$n');
   final String placeTitle;
   final String placeHint;
   final String placePickOnMap;

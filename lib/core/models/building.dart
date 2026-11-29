@@ -111,12 +111,13 @@ class BuildingsAt {
       );
 
   /// GeoJSON for the map: the building with `main: 1`, the others with `main: 0`, and
-  /// the place itself as a point when given.
-  String toGeoJson({double? pointLat, double? pointLon}) => jsonEncode({
+  /// the place itself as a point when given. [labels] (by id) are written on the buildings
+  /// (their heights); [selected] is outlined more strongly.
+  String toGeoJson({double? pointLat, double? pointLon, Map<String, String>? labels, String? selected}) => jsonEncode({
         'type': 'FeatureCollection',
         'features': [
-          if (building != null) _feature(building!, 1),
-          for (final b in nearby) _feature(b, 0),
+          if (building != null) _feature(building!, 1, labels, selected),
+          for (final b in nearby) _feature(b, 0, labels, selected),
           if (pointLat != null && pointLon != null) pointFeature(pointLat, pointLon),
         ],
       });
@@ -136,9 +137,14 @@ class BuildingsAt {
         },
       };
 
-  static Map<String, Object?> _feature(BuildingShape b, int main) => {
+  static Map<String, Object?> _feature(BuildingShape b, int main, Map<String, String>? labels, String? selected) => {
         'type': 'Feature',
-        'properties': {'main': main},
+        'properties': {
+          'main': main,
+          'id': b.id,
+          if (labels?[b.id] != null) 'label': labels![b.id],
+          'sel': b.id == selected ? 1 : 0,
+        },
         'geometry': {
           'type': 'Polygon',
           'coordinates': [b.outline],

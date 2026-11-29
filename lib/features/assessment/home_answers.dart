@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../core/models/building.dart';
 import '../../core/units/units.dart';
 
 /// Who the assessment is for (question 1). Only [home] is open for now.
@@ -118,9 +119,6 @@ enum NewUse { yes, no, unsure }
 /// How tall a tree is, in bands: under 5 m, 5–10 m, 10–20 m, over 20 m. What matters for its
 /// shade, and for a wind turbine near it.
 enum TreeHeight { low, medium, tall, veryTall }
-
-/// How tall a building is, in floors (about 3 m each): one, two, three or more.
-enum BuildingFloors { one, two, threePlus }
 
 /// The roof's shape, as picked over the 3D drawing of question 13.
 enum RoofShape { gable, hip, flat }
@@ -404,8 +402,16 @@ class HomeAnswers extends ChangeNotifier {
   /// even when it is complete. Not saved.
   bool _editPicked = false;
 
-  /// How tall a new building is.
-  BuildingFloors? newFloors;
+  /// How tall a new building is, m (to its ridge: what casts shade).
+  double? newHeightM;
+
+  /// The buildings at the place and within 50 m, from the map, each with its height (m):
+  /// `id`, `main` (the building at the place), `areaM2`, `outline` ([longitude, latitude]),
+  /// `heightM`, and `from`: `map` (the map data has it), `typical` (our estimate) or `person`.
+  List<Map<String, dynamic>> around = [];
+
+  /// The building picked on the map or in the list. Not saved.
+  String? aroundPicked;
   NewThingKind? newKind;
   /// Where the new thing is, tapped on the map: latitude, longitude.
   double? newLat;
@@ -793,7 +799,7 @@ class HomeAnswers extends ChangeNotifier {
     newShift = j['newShift'] is List && (j['newShift'] as List).length == 2
         ? [for (final v in j['newShift'] as List) (v as num).toDouble()]
         : const [0, 0];
-    newFloors = _enum(BuildingFloors.values, j['newFloors']);
+    newHeightM = (j['newHeightM'] as num?)?.toDouble();
   }
 
   /// The thing being worked on, as JSON (while drawing, what was there before: a drawing
@@ -810,7 +816,7 @@ class HomeAnswers extends ChangeNotifier {
         'newRotation': _beforeDrawing?.rotation ?? newRotation,
         'newShift': _beforeDrawing?.shift ?? newShift,
         'newTreeHeight': newTreeHeight?.name,
-        'newFloors': newFloors?.name,
+        'newHeightM': newHeightM,
       };
 
   /// The thing being worked on is kept in [things] after every change.
@@ -880,9 +886,75 @@ class HomeAnswers extends ChangeNotifier {
     if (kind == NewThingKind.tree) return j['newTreeHeight'] != null;
     final sized = j['newSize'] != null || ((j['newAreaM2'] as num?) ?? 0) > 0;
     if (!sized) return false;
-    if (kind == NewThingKind.building && j['newFloors'] == null) return false;
+    if (kind == NewThingKind.building && ((j['newHeightM'] as num?) ?? 0) <= 0) return false;
     if ((kind == NewThingKind.building || kind == NewThingKind.other) && j['newUsable'] == null) return false;
     return true;
+  }
+
+  /// A building's height when the person has not given one: the map data's, else from its
+  /// floors (3 m each, plus the roof), else typical for its size [our estimate].
+  static (double, String) suggestedHeight({double? heightM, int? floors, required double areaM2}) {
+    if (heightM != null && heightM > 0) return (heightM, 'map');
+    if (floors != null && floors > 0) return (floors * 3.0 + 1.5, 'map');
+    return (areaM2 < 30 ? 3.0 : areaM2 < 250 ? 7.0 : 10.0, 'typical');
+  }
+
+  /// The buildings read from the map: each gets its suggested height, unless the person gave
+  /// one before (kept by its id).
+  void setAround(BuildingsAt found) {
+    final before = {for (final b in around) b['id']: b};
+    final all = [
+      if (found.building != null) (found.building!, true),
+      for (final b in found.nearby) (b, false),
+    ];
+    around = [
+      for (final (b, main) in all)
+        () {
+          final old = before[b.id];
+          if (old != null && old['from'] == 'person') return {...old, 'main': main, 'outline': b.outline};
+          final (h, from) = suggestedHeight(heightM: b.heightM, floors: b.floors, areaM2: b.areaM2);
+          return <String, dynamic>{
+            'id': b.id,
+            'main': main,
+            'areaM2': b.areaM2,
+            'outline': b.outline,
+            'heightM': h,
+            'from': from,
+          };
+        }(),
+    ];
+  }
+
+  /// The person's own height for a building; none: back to the suggested one.
+  void setAroundHeight(String id, double? m) {
+    for (final b in around) {
+      if (b['id'] != id) continue;
+      if (m == null || m <= 0) {
+        final (h, from) = suggestedHeight(areaM2: (b['areaM2'] as num).toDouble());
+        b['heightM'] = h;
+        b['from'] = from;
+      } else {
+        b['heightM'] = m;
+        b['from'] = 'person';
+      }
+    }
+  }
+
+  /// The building under a point, if any.
+  String? aroundAt(double lat, double lon) {
+    for (final b in around) {
+      final ring = [
+        for (final p in (b['outline'] as List?) ?? const [])
+          if (p is List && p.length >= 2) [(p[0] as num).toDouble(), (p[1] as num).toDouble()],
+      ];
+      var inside = false;
+      for (var i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+        final xi = ring[i][0], yi = ring[i][1], xj = ring[j][0], yj = ring[j][1];
+        if ((yi > lat) != (yj > lat) && lon < (xj - xi) * (lat - yi) / (yj - yi) + xi) inside = !inside;
+      }
+      if (inside) return b['id'] as String;
+    }
+    return null;
   }
 
   /// The thing being worked on has all it needs.
@@ -1193,6 +1265,7 @@ class HomeAnswers extends ChangeNotifier {
         'missing': [for (final z in missing) z.name],
         'newThing': newThing,
         'things': [for (var i = 0; i < things.length; i++) i == editing ? _editorJson() : things[i]],
+        'around': around,
         'editing': editing,
         'keeps': {for (final e in keeps.entries) e.key.name: e.value.toJson()},
       };
@@ -1302,6 +1375,11 @@ class HomeAnswers extends ChangeNotifier {
       if (j['things'] is List)
         for (final t in j['things'] as List)
           if (t is Map) Map<String, dynamic>.from(t),
+    ];
+    around = [
+      if (j['around'] is List)
+        for (final b in j['around'] as List)
+          if (b is Map) Map<String, dynamic>.from(b),
     ];
     // Saved before several things could be marked: the one thing becomes the first.
     if (j['things'] == null && j['newKind'] != null) things = [Map<String, dynamic>.from(j)];
