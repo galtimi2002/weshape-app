@@ -9,7 +9,7 @@
   'use strict';
   // Must match _bridgeVersion in map_bridge_web.dart. A newer copy replaces an older one
   // (after a hot restart the page still holds the previous script).
-  var VERSION = 30;
+  var VERSION = 31;
   if (window.WeShapeMap && window.WeShapeMap.version === VERSION) return;
   if (window.WeShapeMap && window.WeShapeMap.destroy) {
     try { window.WeShapeMap.destroy(); } catch (e) { /* already gone */ }
@@ -291,6 +291,22 @@
     });
   }
 
+  // A line from where the press started to where the pointer is: [[lon, lat], [lon, lat]].
+  function drawLine(a, b) {
+    return [a, b].map(function (p) {
+      var ll = map.unproject(p);
+      return [ll.lng, ll.lat];
+    });
+  }
+
+  function showLine(ends) {
+    var color = (state.drawing && state.drawing.color) || '#2E9D5B';
+    var features = [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: ends } }]
+      .concat(ends.map(function (c) { return { type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: c } }; }));
+    state.drawing = { geojson: { type: 'FeatureCollection', features: features }, color: color };
+    applyDrawing();
+  }
+
   function showRing(ring) {
     var color = (state.drawing && state.drawing.color) || '#2E9D5B';
     var features = [{ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [ring.concat([ring[0]])] } }]
@@ -327,7 +343,7 @@
     if (ev.cancelable) ev.preventDefault();
     ev.stopPropagation();
     drag.last = canvasPoint(ev);
-    showRing(drawRing(drag.start, drag.last));
+    if (state.drawLine) showLine(drawLine(drag.start, drag.last)); else showRing(drawRing(drag.start, drag.last));
   }
 
   function drawEnd(ev) {
@@ -341,6 +357,13 @@
     drag = null;
     state.drawnAt = Date.now();
     if (ev && ev.type === 'mouseup') d.last = canvasPoint(ev);
+    if (state.drawLine) {
+      // A press without a drag draws nothing.
+      if (Math.hypot(d.last[0] - d.start[0], d.last[1] - d.start[1]) < 6) return;
+      var ends = drawLine(d.start, d.last);
+      if (state.onDraw) state.onDraw(JSON.stringify(ends.map(function (c) { return [c[1], c[0]]; })));
+      return;
+    }
     // A press without a drag draws nothing.
     if (Math.abs(d.last[0] - d.start[0]) < 6 || Math.abs(d.last[1] - d.start[1]) < 6) return;
     var ring = drawRing(d.start, d.last);
@@ -998,8 +1021,10 @@
     },
 
     /** On: pressing and dragging on the map draws a rectangle instead of moving the map. */
-    setDrawMode: function (on) {
+    /** [line]: a straight line from where the press starts to where it ends (a row of trees). */
+    setDrawMode: function (on, line) {
       state.drawMode = !!on;
+      state.drawLine = !!line;
       if (drag) drawEnd();
       drag = null;
       whenLoaded(function () {

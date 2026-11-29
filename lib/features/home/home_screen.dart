@@ -190,6 +190,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         // Every thing marked; the one being worked on with its outline.
                         peekShape: _answers.newThing == true ? _answers.thingsGeoJson : null,
                         peekDrawing: _answers.newThing == true && _answers.drawingNew,
+                        peekDrawLine: _answers.newKind == NewThingKind.treeRow,
                         // A double click marks where a thing is, once the answer is "yes": it moves
                         // the one being worked on, or starts the next one.
                         onPeekMark: (lat, lon) {
@@ -202,7 +203,16 @@ class _HomeScreenState extends State<HomeScreen> {
                         // The buildings around, with their heights written on them; a tap picks one.
                         onPeekBuildings: (found) => _answers.update((x) => x.setAround(found)),
                         onPeekTrees: (trees) => _answers.update((x) => x.setAroundTrees(trees)),
+                        onPeekLoad: ({bool started = false, bool buildings = false, bool trees = false, bool failed = false}) {
+                          if (started) {
+                            _answers.aroundLoadStarted();
+                          } else {
+                            _answers.aroundLoadDone(buildings: buildings, trees: trees, failed: failed);
+                          }
+                        },
                         onPeekTap: (lat, lon, building) {
+                          // Nothing while the surroundings load.
+                          if (_answers.aroundLoading) return;
                           // A tree the person marked: open it again.
                           final mark = building == null ? null : RegExp(r'^thing-(\d+)').firstMatch(building);
                           if (mark != null) {
@@ -210,6 +220,14 @@ class _HomeScreenState extends State<HomeScreen> {
                             return;
                           }
                           final id = building ?? _answers.aroundAt(lat, lon);
+                          // Choosing their own building: the one tapped becomes theirs.
+                          final isBuilding = _answers.around.any((b) => b['id'] == id && b['kind'] != 'tree');
+                          if (_answers.aroundChoosing) {
+                            // One of the buildings listed, or any other spot on the map (the
+                            // base map shows buildings farther than the list): theirs is there.
+                            _answers.update((x) => id != null && isBuilding ? x.makeMine(id) : x.choosePlaceAt(lat, lon));
+                            return;
+                          }
                           if (id != null) _answers.update((x) => x.aroundPicked = id);
                         },
                         peekLabels: {

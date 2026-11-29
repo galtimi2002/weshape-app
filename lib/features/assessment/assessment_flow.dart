@@ -1053,6 +1053,9 @@ class _PlaceStepState extends State<_PlaceStep> {
   /// The address search could not answer: say so, and point to the map.
   bool _down = false;
 
+  /// The search answered, but nothing matches what was typed.
+  bool _none = false;
+
   @override
   void initState() {
     super.initState();
@@ -1100,12 +1103,16 @@ class _PlaceStepState extends State<_PlaceStep> {
       if (!mounted || request != _request) return;
       setState(() {
         _down = false;
+        _none = found.isEmpty;
         _results = found;
       });
-    } catch (_) {
+    } catch (e) {
+      // Only an unavailable search (or no connection) is "not available"; else: no match.
+      final down = e is! ApiException || e.statusCode == 503 || e.isNetwork;
       if (mounted && request == _request) {
         setState(() {
-          _down = true;
+          _down = down;
+          _none = !down;
           _results = const [];
         });
       }
@@ -1164,7 +1171,13 @@ class _PlaceStepState extends State<_PlaceStep> {
         if (_down)
           Padding(
             padding: const EdgeInsets.only(top: 8),
-            child: Text(t.searchDown, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: p.error)),
+            child: Text(MediaQuery.sizeOf(context).width < 700 ? t.searchDownTouch : t.searchDown,
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: p.error)),
+          )
+        else if (_none && _controller.text.trim().length >= 2)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(t.noPlaceFound, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: p.muted)),
           ),
         if (_results.isNotEmpty)
           Container(
@@ -3278,17 +3291,34 @@ class _NewThingStepState extends State<_NewThingStep> {
       ],
       const SizedBox(height: 10),
       _NoteLine(t.noteNew),
-      if (a.around.isNotEmpty) ...[
+      if (a.aroundLoading) ...[
         SizedBox(height: phone ? 12 : 18),
-        ..._around(context, a),
+        ..._aroundLoadingRows(context),
+      ] else ...[
+        if (a.aroundState == 'failed') ...[
+          SizedBox(height: phone ? 12 : 18),
+          _Unsure(t.aroundLoadFailed),
+        ],
+        if (a.around.isNotEmpty) ...[
+          SizedBox(height: phone ? 12 : 18),
+          ..._around(context, a),
+        ],
       ],
       SizedBox(height: phone ? 12 : 18),
       FieldLabel(t.newOtherQ),
-      _Options<bool>(
-        values: const [false, true],
-        title: (v) => v ? t.newYes : t.newNo,
-        selected: a.newThing,
-        onSelect: (v) => a.update((x) => x.newThing = v),
+      // Answered once the surroundings are in, so the heights are seen first.
+      IgnorePointer(
+        ignoring: a.aroundLoading,
+        child: AnimatedOpacity(
+          opacity: a.aroundLoading ? 0.45 : 1,
+          duration: const Duration(milliseconds: 200),
+          child: _Options<bool>(
+            values: const [false, true],
+            title: (v) => v ? t.newYes : t.newNo,
+            selected: a.newThing,
+            onSelect: (v) => a.update((x) => x.newThing = v),
+          ),
+        ),
       ),
       if (yes && a.things.isNotEmpty) ...[
         const SizedBox(height: 16),
@@ -3318,7 +3348,10 @@ class _NewThingStepState extends State<_NewThingStep> {
             ),
             const SizedBox(width: 8),
             Expanded(
-              child: Text(a.drawingNew ? t.newDrawHint : (marked ? t.newMarked : t.newWhereHint),
+              child: Text(
+                  a.drawingNew
+                      ? (a.newKind == NewThingKind.treeRow ? t.newDrawLineHint : (phone ? t.newDrawHintTouch : t.newDrawHint))
+                      : (marked ? (phone ? t.newMarkedTouch : t.newMarked) : (phone ? t.newWhereHintTouch : t.newWhereHint)),
                   style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: p.text)),
             ),
           ],
@@ -3332,9 +3365,14 @@ class _NewThingStepState extends State<_NewThingStep> {
           label: (k) => _kindLabel(t, k),
           selected: a.newKind,
           onSelect: (k) => a.update((x) {
-            // A single tree is a point: an outline drawn before goes.
-            if (k == NewThingKind.tree && x.drawingNew) x.endDrawing(keep: false);
-            if (k == NewThingKind.tree) x.newOutlineDrawn = false;
+            // A single tree is a point, a row a line, the rest an outline: what was drawn for
+            // another kind goes.
+            int shape(NewThingKind? n) => n == NewThingKind.tree ? 0 : n == NewThingKind.treeRow ? 1 : 2;
+            if (shape(k) != shape(x.newKind)) {
+              if (x.drawingNew) x.endDrawing(keep: false);
+              x.newOutlineDrawn = false;
+              x.newOutline = [];
+            }
             x.newKind = k;
             x.squareNew();
           }),
@@ -3369,9 +3407,26 @@ class _NewThingStepState extends State<_NewThingStep> {
         ],
       ],
     ];
+    // Continue while still drawing keeps the drawing ("Done" is only needed to add more).
+    final drawingNav = _Nav(
+      index: nav.index,
+      total: nav.total,
+      onBack: nav.onBack,
+      onNext: nav.onNext == null
+          ? null
+          : () {
+              if (a.drawingNew) a.update((x) => x.endDrawing(keep: true));
+              nav.onNext!();
+            },
+      onFirst: nav.onFirst,
+      onReset: nav.onReset,
+      onToMap: nav.onToMap,
+      onFinish: nav.onFinish,
+    );
     final buttons = _StepButtons(
-      nav: nav,
-      canContinue: a.newThing == false || (yes && a.thingsComplete),
+      nav: drawingNav,
+      // Waits for the buildings and trees around (at most 20 s, then goes on without them).
+      canContinue: !a.aroundLoading && (a.newThing == false || (yes && a.thingsComplete)),
     );
 
     Widget panel(Key key, List<Widget> children, EdgeInsets padding, {double maxWidth = 680}) => DecoratedBox(
@@ -3476,10 +3531,6 @@ class _NewThingStepState extends State<_NewThingStep> {
     final drawnArea = a.newOutlineDrawn && a.newOutline.length >= 3 ? a.newAreaM2 : null;
     return [
       if (kind == NewThingKind.tree || kind == NewThingKind.treeRow) ...[
-        if (kind == NewThingKind.treeRow) ...[
-          Text(t.newTreeRowHintFor(t.newTree), style: TextStyle(fontSize: 13, color: p.muted)),
-          const SizedBox(height: 10),
-        ],
         FieldLabel(t.newHeightQ),
         ChoiceChips<TreeHeight>(
           values: TreeHeight.values,
@@ -3534,8 +3585,8 @@ class _NewThingStepState extends State<_NewThingStep> {
           if (!a.drawingNew)
             OutlinedButton.icon(
               onPressed: () => a.update((x) => x.startDrawing()),
-              icon: const Icon(Icons.crop_square_rounded, size: 18),
-              label: Text(t.newDraw),
+              icon: Icon(kind == NewThingKind.treeRow ? Icons.timeline_rounded : Icons.crop_square_rounded, size: 18),
+              label: Text(kind == NewThingKind.treeRow ? t.newDrawLine : t.newDraw),
             )
           else ...[
             FilledButton.icon(
@@ -3551,6 +3602,11 @@ class _NewThingStepState extends State<_NewThingStep> {
           ],
         ],
       ),
+      ],
+      if (kind == NewThingKind.treeRow && a.newOutlineDrawn && a.newLineLengthM != null) ...[
+        const SizedBox(height: 8),
+        Text(t.newRowLengthFor(context.units.round(a.newLineLengthM!, Measure.length)),
+            style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: p.text)),
       ],
       if (drawnArea != null) ...[
         const SizedBox(height: 8),
@@ -3609,8 +3665,40 @@ class _NewThingStepState extends State<_NewThingStep> {
     ];
   }
 
+  /// While the buildings and trees around load: a line saying so, and grey rows in their place.
+  List<Widget> _aroundLoadingRows(BuildContext context) {
+    final t = context.t;
+    final p = context.palette;
+    return [
+      FieldLabel(t.aroundTitle),
+      Row(
+        children: [
+          SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: p.primary)),
+          const SizedBox(width: 10),
+          Expanded(child: Text(t.aroundLoading, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: p.text))),
+        ],
+      ),
+      for (var i = 0; i < 4; i++)
+        _Pulse(
+          delay: Duration(milliseconds: 150 * i),
+          child: Container(
+            margin: const EdgeInsets.only(top: 8),
+            height: 50,
+            decoration: BoxDecoration(
+              color: p.fieldFill,
+              border: Border.all(color: p.fieldBorder),
+              borderRadius: BorderRadius.circular(10),
+            ),
+          ),
+        ),
+    ];
+  }
+
   /// Show every building around, not only the first few.
   bool _allAround = false;
+
+  /// The trees around, shown one by one (otherwise one line for all of them).
+  bool _treesOpen = false;
 
   /// The buildings at the place and around it, each with its height: picked on the map or
   /// here, and corrected when it is not right.
@@ -3619,39 +3707,25 @@ class _NewThingStepState extends State<_NewThingStep> {
     final p = context.palette;
     const few = 5;
     final picked = a.aroundPicked;
-    // The first few buildings and the first few trees, and the one picked.
-    var buildings = 0, trees = 0;
-    final shown = <int>[
+    final pickedTree = a.around.any((b) => b['id'] == picked && b['kind'] == 'tree');
+    // The buildings: the first few and the one picked. The trees: one group, opened on demand
+    // (Timi, 2026-11-29: one row per tree was too long a list).
+    final buildingRows = <int>[
       for (var i = 0; i < a.around.length; i++)
-        if (_allAround ||
-            a.around[i]['id'] == picked ||
-            (a.around[i]['kind'] == 'tree' ? ++trees <= few : ++buildings <= few))
-          i,
+        if (a.around[i]['kind'] != 'tree') i,
     ];
-    return [
-      FieldLabel(t.aroundTitle),
-      Text(t.aroundHint, style: TextStyle(fontSize: 13, color: p.muted)),
-      const SizedBox(height: 4),
-      Text(t.aroundFloorsHint, style: TextStyle(fontSize: 13, color: p.muted)),
-      // Until the person has given every height, say plainly that ours are estimates.
-      if (a.around.any((b) => b['from'] != 'person'))
-        Padding(
-          padding: const EdgeInsets.only(top: 8),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(Icons.warning_amber_rounded, size: 18, color: p.sunDeep),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(t.aroundEstimate,
-                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: p.text)),
-              ),
-            ],
-          ),
-        ),
-      const SizedBox(height: 6),
-      for (final i in shown)
-        () {
+    final treeRows = <int>[
+      for (var i = 0; i < a.around.length; i++)
+        if (a.around[i]['kind'] == 'tree') i,
+    ];
+    final shownBuildings = [
+      for (var k = 0; k < buildingRows.length; k++)
+        if (_allAround || k < few || a.around[buildingRows[k]]['id'] == picked) buildingRows[k],
+    ];
+    final treesOpen = _treesOpen || pickedTree;
+    final treeHeights = [for (final i in treeRows) (a.around[i]['heightM'] as num).toDouble()]..sort();
+
+    Widget row(int i) {
           final b = a.around[i];
           final id = b['id'] as String;
           final sel = id == picked;
@@ -3659,7 +3733,13 @@ class _NewThingStepState extends State<_NewThingStep> {
           final number = a.aroundNumbers[id];
           final tree = b['kind'] == 'tree';
           return InkWell(
-            onTap: () => a.update((x) => x.aroundPicked = id),
+            onTap: () => a.update((x) {
+              if (x.aroundChoosing && !tree) {
+                x.makeMine(id);
+              } else {
+                x.aroundPicked = id;
+              }
+            }),
             borderRadius: BorderRadius.circular(10),
             child: Container(
               margin: const EdgeInsets.only(top: 6),
@@ -3751,15 +3831,116 @@ class _NewThingStepState extends State<_NewThingStep> {
               ),
             ),
           );
-        }(),
-      if (!_allAround && shown.length < a.around.length)
+    }
+
+    return [
+      FieldLabel(t.aroundTitle),
+      Text(t.aroundHint, style: TextStyle(fontSize: 13, color: p.muted)),
+      const SizedBox(height: 4),
+      Text(t.aroundFloorsHint, style: TextStyle(fontSize: 13, color: p.muted)),
+      // Until the person has given every height, say plainly that ours are estimates.
+      if (a.around.any((b) => b['from'] != 'person'))
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(Icons.warning_amber_rounded, size: 18, color: p.sunDeep),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(t.aroundEstimate,
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: p.text)),
+              ),
+            ],
+          ),
+        ),
+      const SizedBox(height: 6),
+      // Their own building, as guessed from the place: one button to choose another (then a tap).
+      const SizedBox(height: 4),
+      if (a.aroundChoosing)
+        Container(
+          margin: const EdgeInsets.only(top: 6),
+          padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),
+          decoration: BoxDecoration(
+            color: p.selected,
+            border: Border.all(color: p.primary),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Row(
+            children: [
+              Icon(Icons.touch_app_rounded, size: 20, color: p.primary),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(t.aroundChooseHint,
+                    style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: p.text)),
+              ),
+              TextButton(
+                onPressed: () => a.update((x) => x.aroundChoosing = false),
+                child: Text(t.cancel),
+              ),
+            ],
+          ),
+        )
+      else if (buildingRows.isNotEmpty)
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            onPressed: () => a.update((x) {
+              x.aroundChoosing = true;
+              _allAround = true;
+            }),
+            icon: const Icon(Icons.home_work_outlined, size: 18),
+            label: Text(a.around.any((b) => b['main'] == true) ? t.aroundNotMine : t.aroundPickMine),
+          ),
+        ),
+      for (final i in shownBuildings) row(i),
+      if (shownBuildings.length < buildingRows.length)
         Align(
           alignment: Alignment.centerLeft,
           child: TextButton(
             onPressed: () => setState(() => _allAround = true),
-            child: Text(t.showAllForCount(a.around.length)),
+            child: Text(t.showAllForCount(buildingRows.length)),
           ),
         ),
+      if (treeRows.isNotEmpty) ...[
+        const SizedBox(height: 6),
+        InkWell(
+          onTap: () => setState(() => _treesOpen = !treesOpen),
+          borderRadius: BorderRadius.circular(10),
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
+            decoration: BoxDecoration(
+              color: p.fieldFill,
+              border: Border.all(color: treesOpen ? p.primary : p.fieldBorder),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Row(
+              children: [
+                Icon(Icons.park_rounded, size: 20, color: p.green),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text.rich(
+                    TextSpan(children: [
+                      TextSpan(
+                          text: t.aroundTreesFor(treeRows.length),
+                          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: p.text)),
+                      TextSpan(
+                          text: '  ·  ${treeHeights.first == treeHeights.last ? context.units.round(treeHeights.first, Measure.length) : context.units.range(treeHeights.first, treeHeights.last, Measure.length)}',
+                          style: TextStyle(fontSize: 12.5, color: p.muted)),
+                    ]),
+                  ),
+                ),
+                Icon(treesOpen ? Icons.expand_less_rounded : Icons.expand_more_rounded, color: p.muted),
+              ],
+            ),
+          ),
+        ),
+        if (treesOpen)
+          Padding(
+            padding: const EdgeInsets.only(left: 14),
+            child: Column(children: [for (final i in treeRows) row(i)]),
+          ),
+      ],
     ];
   }
 
@@ -4426,4 +4607,38 @@ class _HousePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_HousePainter old) => true;
+}
+
+
+/// Fades its child gently in and out: a row still loading.
+class _Pulse extends StatefulWidget {
+  const _Pulse({required this.child, this.delay = Duration.zero});
+
+  final Widget child;
+  final Duration delay;
+
+  @override
+  State<_Pulse> createState() => _PulseState();
+}
+
+class _PulseState extends State<_Pulse> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 900));
+
+  @override
+  void initState() {
+    super.initState();
+    Future.delayed(widget.delay, () {
+      if (mounted) _c.repeat(reverse: true);
+    });
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      FadeTransition(opacity: Tween(begin: 0.45, end: 1.0).animate(_c), child: widget.child);
 }

@@ -83,8 +83,11 @@ class AppStrings {
     required this.perYear,
     required this.searchAddress,
     required this.mapCountryHint,
+    required this.mapCountryHintTouch,
     required this.searchDown,
+    required this.searchDownTouch,
     required this.mapClickHint,
+    required this.mapClickHintTouch,
     required this.selectedPoint,
     required this.exampleValuesNote,
     required this.south,
@@ -117,6 +120,7 @@ class AppStrings {
     required this.averageFlow,
     required this.wettestMonth,
     required this.noHydroDataHere,
+    required this.noHydroDataHereTouch,
     required this.ecologicalFlowNote,
     required this.flatReachNote,
     required this.layerGroundTemp,
@@ -181,9 +185,17 @@ class AppStrings {
     required this.newOtherQ,
     required this.aroundTitle,
     required this.aroundHint,
+    required this.aroundLoading,
+    required this.map3dLoading,
+    required this.aroundLoadFailed,
     required this.aroundHouse,
+    required this.aroundMakeMine,
+    required this.aroundNotMine,
+    required this.aroundPickMine,
+    required this.aroundChooseHint,
     required this.aroundBuilding,
     required this.aroundTree,
+    required this.aroundTrees,
     required this.heightFromMap,
     required this.heightSuggested,
     required this.heightFromSatellite,
@@ -219,6 +231,7 @@ class AppStrings {
     required this.faceEastWest,
     required this.faceNorth,
     required this.pickOnMapHint,
+    required this.pickOnMapHintTouch,
     required this.pickConfirm,
     required this.stepNumber,
     required this.toFirst,
@@ -483,8 +496,10 @@ class AppStrings {
     required this.newNo,
     required this.newYes,
     required this.newWhereHint,
+    required this.newWhereHintTouch,
     required this.newMapNote,
     required this.newMarked,
+    required this.newMarkedTouch,
     required this.newSizeQ,
     required this.newSizeSmall,
     required this.newSizeMedium,
@@ -495,6 +510,10 @@ class AppStrings {
     required this.treeTall,
     required this.newDraw,
     required this.newDrawHint,
+    required this.newDrawHintTouch,
+    required this.newDrawLine,
+    required this.newDrawLineHint,
+    required this.newRowLength,
     required this.newDrawDone,
     required this.newRotate,
     required this.newRoadPushed,
@@ -645,11 +664,17 @@ class AppStrings {
   final String searchAddress;
   /// Use {country} where the country name goes.
   final String mapCountryHint;
+  /// The same on a phone-sized screen: tap instead of click (Timi, 2026-11-29).
+  final String mapCountryHintTouch;
 
   /// The address search cannot answer (its daily limit reached, or down): the team is told by
   /// email; the place can still be clicked on the map (Timi, 2026-11-29).
   final String searchDown;
+  /// The same on a phone-sized screen: tap instead of click (Timi, 2026-11-29).
+  final String searchDownTouch;
   final String mapClickHint;
+  /// The same on a phone-sized screen: tap instead of click (Timi, 2026-11-29).
+  final String mapClickHintTouch;
   final String selectedPoint;
   final String exampleValuesNote;
   final String south;
@@ -686,6 +711,8 @@ class AppStrings {
   final String averageFlow;
   final String wettestMonth;
   final String noHydroDataHere;
+  /// The same on a phone-sized screen: tap instead of click (Timi, 2026-11-29).
+  final String noHydroDataHereTouch;
   final String ecologicalFlowNote;
   final String flatReachNote;
   final String layerGroundTemp;
@@ -781,7 +808,20 @@ class AppStrings {
   final String newOtherQ;
   final String aroundTitle;
   final String aroundHint;
+
+  /// While the buildings and trees around load; the step waits (Timi, 2026-11-29).
+  final String aroundLoading;
+  final String map3dLoading;
+  final String aroundLoadFailed;
   final String aroundHouse;
+
+  /// Another building around is the person's own: it becomes the one at the place (Timi, 2026-11-29).
+  final String aroundMakeMine;
+
+  /// Choosing another building as theirs: one button, then a tap on the building (Timi, 2026-11-29).
+  final String aroundNotMine;
+  final String aroundPickMine;
+  final String aroundChooseHint;
   /// {n}: its number in the list.
   final String aroundBuilding;
   String aroundBuildingFor(int n) => aroundBuilding.replaceAll('{n}', '$n');
@@ -789,6 +829,10 @@ class AppStrings {
   /// A tree from the map around the place. {n}: its number among the trees.
   final String aroundTree;
   String aroundTreeFor(int n) => aroundTree.replaceAll('{n}', '$n');
+
+  /// The trees around as one group, opened to see them one by one. {n}: how many.
+  final String aroundTrees;
+  String aroundTreesFor(int n) => aroundTrees.replaceAll('{n}', '$n');
   final String heightFromMap;
   final String heightSuggested;
 
@@ -834,6 +878,8 @@ class AppStrings {
 
   /// Banner on the map while a place is being chosen for the assessment.
   final String pickOnMapHint;
+  /// The same on a phone-sized screen: tap instead of click (Timi, 2026-11-29).
+  final String pickOnMapHintTouch;
   final String pickConfirm;
   final String stepNumber;
   final String toFirst;
@@ -1120,8 +1166,12 @@ class AppStrings {
   final String newNo;
   final String newYes;
   final String newWhereHint;
+  /// The same on a phone-sized screen: tap instead of click (Timi, 2026-11-29).
+  final String newWhereHintTouch;
   final String newMapNote;
   final String newMarked;
+  /// The same on a phone-sized screen: tap instead of click (Timi, 2026-11-29).
+  final String newMarkedTouch;
   final String newSizeQ;
   final String newSizeSmall;
   final String newSizeMedium;
@@ -1132,6 +1182,16 @@ class AppStrings {
   final String treeTall;
   final String newDraw;
   final String newDrawHint;
+  /// The same on a phone-sized screen: tap instead of click (Timi, 2026-11-29).
+  final String newDrawHintTouch;
+
+  /// A row of trees is drawn as a line, and its length shown (Timi, 2026-11-29).
+  final String newDrawLine;
+  final String newDrawLineHint;
+
+  /// {length}: the line drawn.
+  final String newRowLength;
+  String newRowLengthFor(String length) => newRowLength.replaceAll('{length}', length);
   final String newDrawDone;
   final String newRotate;
   final String newRoadPushed;
@@ -1266,13 +1326,15 @@ class AppStrings {
       windFound.replaceAll('{speed}', speed).replaceAll('{height}', height);
 
   /// "No river within 2 km of this spot. …"
-  String noHydroDataHereFor(String distance) => noHydroDataHere.replaceAll('{dist}', distance);
+  String noHydroDataHereFor(String distance, {bool touch = false}) =>
+      (touch ? noHydroDataHereTouch : noHydroDataHere).replaceAll('{dist}', distance);
 
   /// "Wind is coming soon."
   String comingSoonFor(String resource) => comingSoonMessage.replaceAll('{resource}', resource);
 
   /// "Showing Romania from your profile. …"
-  String mapCountryHintFor(String country) => mapCountryHint.replaceAll('{country}', country);
+  String mapCountryHintFor(String country, {bool touch = false}) =>
+      (touch ? mapCountryHintTouch : mapCountryHint).replaceAll('{country}', country);
 
   /// "at 100 m"
   String atHeightFor(String height) => atHeight.replaceAll('{height}', height);

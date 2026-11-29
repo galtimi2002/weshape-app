@@ -311,7 +311,9 @@ void main() {
         const MapTree(id: 'osm-n1', lat: 46.0003, lon: 23.0005),
         const MapTree(id: 'osm-n2', lat: 46.0004, lon: 23.0006, heightM: 14),
         const MapTree(id: 'sat-1', lat: 46.0005, lon: 23.0007, heightM: 9, source: 'satellite'),
+        const MapTree(id: 'bush', lat: 46.0006, lon: 23.0008, heightM: 3, source: 'satellite'),
       ]);
+      expect(a.around.any((b) => b['id'] == 'bush'), isFalse, reason: 'only trees taller than 3 m count');
       expect(a.around.last['from'], 'satellite');
       a.setAroundTrees([
         const MapTree(id: 'osm-n1', lat: 46.0003, lon: 23.0005),
@@ -364,9 +366,77 @@ void main() {
         [46.0 + 3 / 111320, 23.0 + 20 / (111320 * 0.6947)],
         [46.0 + 3 / 111320, 23.0],
       ];
+      // A row drawn as a line, 21 m long east–west: four trees along it, the length shown.
+      final a2 = HomeAnswers();
+      a2.update((x) => x.newThing = true);
+      a2.update((x) => x.addThing());
+      a2.update((x) {
+        x.markAt(46.0, 23.0);
+        x.newKind = NewThingKind.treeRow;
+        x.newTreeHeight = TreeHeight.medium;
+        x.setNewOutline([
+          [46.0, 23.0],
+          [46.0, 23.0 + 21 / (111320 * 0.6947)],
+        ]);
+      });
+      expect(a2.newLineLengthM, closeTo(21, 0.1));
+      expect(a2.editingComplete, isTrue);
+      expect(a2.markedTrees, hasLength(4));
+      expect(a2.markedTrees.first.heightM, 7.5);
+
       final points = HomeAnswers.rowPoints(ring);
       expect(points, hasLength(4));
       expect(points.first[0], closeTo(46.0 + 1.5 / 111320, 1e-7));
+    });
+
+    test('another building can become the person\'s own: the place moves into it', () {
+      final a = HomeAnswers();
+      a.place = const AssessmentPlace(lat: 46.0001, lon: 23.0001, title: 'Strada X 1');
+      a.setAround(BuildingsAt.fromJson({
+        'building': shape('home', 23.0).toJson(),
+        'nearby': [shape('n1', 23.001).toJson()],
+        'attribution': '',
+      }));
+      a.update((x) => x.makeMine('n1'));
+      expect(a.aroundAt(a.place!.lat, a.place!.lon), 'n1');
+      expect(a.place!.title, 'Strada X 1');
+      expect(a.around.firstWhere((b) => b['id'] == 'n1')['main'], isTrue);
+      expect(a.around.firstWhere((b) => b['id'] == 'home')['main'], isFalse);
+      // The map read again still names "home" as nearest: the choice stands, and can change back.
+      a.setAround(BuildingsAt.fromJson({
+        'building': shape('home', 23.0).toJson(),
+        'nearby': [shape('n1', 23.001).toJson()],
+        'attribution': '',
+      }));
+      expect(a.around.firstWhere((b) => b['id'] == 'n1')['main'], isTrue);
+      expect(a.around.firstWhere((b) => b['id'] == 'home')['main'], isFalse);
+      a.update((x) => x.makeMine('home'));
+      expect(a.around.firstWhere((b) => b['id'] == 'home')['main'], isTrue);
+      expect(HomeAnswers.fromJsonForTest(a.toJson()).aroundMine, 'home');
+      // A spot with none of the listed buildings: the place moves there, the choice is open again.
+      a.update((x) {
+        x.aroundChoosing = true;
+        x.choosePlaceAt(46.01, 23.01);
+      });
+      expect(a.place!.lat, 46.01);
+      expect(a.aroundMine, isNull);
+      expect(a.aroundChoosing, isFalse);
+    });
+
+    test('the step waits for the buildings and the trees; a failed read lets it go on', () {
+      final a = HomeAnswers();
+      expect(a.aroundLoading, isFalse);
+      a.aroundLoadStarted();
+      expect(a.aroundLoading, isTrue);
+      a.aroundLoadDone(trees: true);
+      expect(a.aroundLoading, isTrue, reason: 'the buildings are not in yet');
+      a.aroundLoadDone(buildings: true);
+      expect(a.aroundState, 'ready');
+
+      a.aroundLoadStarted();
+      a.aroundLoadDone(buildings: true, failed: true);
+      expect(a.aroundState, 'failed');
+      expect(a.aroundLoading, isFalse);
     });
 
     test('a tap on the map picks the building under it', () {

@@ -413,6 +413,53 @@ class HomeAnswers extends ChangeNotifier {
 
   /// The building picked on the map or in the list. Not saved.
   String? aroundPicked;
+
+  /// The building the person said is theirs ("This is my building"), by id; it stays theirs
+  /// when the map is read again, whichever building is nearest the place.
+  String? aroundMine;
+
+  /// "This is not my building" was pressed: the next building tapped becomes theirs. Not saved.
+  bool aroundChoosing = false;
+
+  /// Reading the buildings and trees around: "loading", "ready" or "failed" (or slow: after
+  /// [aroundWaitLimit] the step goes on without them). Not saved.
+  String aroundState = 'ready';
+  bool _buildingsIn = true, _treesIn = true;
+  Timer? _aroundTimer;
+  static const aroundWaitLimit = Duration(seconds: 20);
+
+  bool get aroundLoading => aroundState == 'loading';
+
+  /// The map starts reading the buildings and trees around the place.
+  void aroundLoadStarted() {
+    _buildingsIn = false;
+    _treesIn = false;
+    aroundState = 'loading';
+    _aroundTimer?.cancel();
+    _aroundTimer = Timer(aroundWaitLimit, () {
+      if (aroundState != 'loading') return;
+      aroundState = 'failed';
+      notifyListeners();
+    });
+    notifyListeners();
+  }
+
+  /// One of the two reads is done ([failed]: the buildings could not be read; trees that
+  /// cannot be read simply leave none).
+  void aroundLoadDone({bool buildings = false, bool trees = false, bool failed = false}) {
+    if (buildings) _buildingsIn = true;
+    if (trees) _treesIn = true;
+    if (aroundState != 'loading') return;
+    if (failed) {
+      aroundState = 'failed';
+    } else if (_buildingsIn && _treesIn) {
+      aroundState = 'ready';
+    } else {
+      return;
+    }
+    _aroundTimer?.cancel();
+    notifyListeners();
+  }
   NewThingKind? newKind;
   /// Where the new thing is, tapped on the map: latitude, longitude.
   double? newLat;
@@ -572,7 +619,8 @@ class HomeAnswers extends ChangeNotifier {
   /// picked before. Drawing goes on until "Done".
   void setNewOutline(List<List<double>> corners) {
     newOutline = [for (final c in corners) List.of(c)];
-    newAreaM2 = outlineArea(newOutline).roundToDouble();
+    // Two points: a line (a row of trees), with a length and no area.
+    newAreaM2 = newOutline.length >= 3 ? outlineArea(newOutline).roundToDouble() : null;
     newSize = null;
     newOutlineDrawn = true;
     newRotation = 0;
@@ -815,12 +863,14 @@ class HomeAnswers extends ChangeNotifier {
         'newUsable': newUsable?.name,
         'newLat': newLat,
         'newLon': newLon,
-        'newSize': (_beforeDrawing == null ? newSize : _beforeDrawing!.size)?.name,
-        'newAreaM2': _beforeDrawing == null ? newAreaM2 : _beforeDrawing!.area,
-        'newOutline': _beforeDrawing?.outline ?? newOutline,
-        'newOutlineDrawn': _beforeDrawing?.drawn ?? newOutlineDrawn,
-        'newRotation': _beforeDrawing?.rotation ?? newRotation,
-        'newShift': _beforeDrawing?.shift ?? newShift,
+        // What is drawn counts at once, before "Done" (Timi, 2026-11-29: Continue need not wait
+        // for it); "Cancel" brings the earlier shape back.
+        'newSize': newSize?.name,
+        'newAreaM2': newAreaM2,
+        'newOutline': newOutline,
+        'newOutlineDrawn': newOutlineDrawn,
+        'newRotation': newRotation,
+        'newShift': newShift,
         'newTreeHeight': newTreeHeight?.name,
         'newHeightM': newHeightM,
       };
@@ -891,9 +941,9 @@ class HomeAnswers extends ChangeNotifier {
     final kind = j['newKind'] == 'trees' ? NewThingKind.tree : _enum(NewThingKind.values, j['newKind']);
     if (kind == null) return false;
     if (kind == NewThingKind.tree) return j['newTreeHeight'] != null;
-    // A row of trees: its height and the outline drawn around it.
+    // A row of trees: its height and the line drawn along it.
     if (kind == NewThingKind.treeRow) {
-      return j['newTreeHeight'] != null && j['newOutlineDrawn'] == true && j['newOutline'] is List && (j['newOutline'] as List).length >= 3;
+      return j['newTreeHeight'] != null && j['newOutlineDrawn'] == true && j['newOutline'] is List && (j['newOutline'] as List).length >= 2;
     }
     final sized = j['newSize'] != null || ((j['newAreaM2'] as num?) ?? 0) > 0;
     if (!sized) return false;
@@ -915,9 +965,13 @@ class HomeAnswers extends ChangeNotifier {
   void setAround(BuildingsAt found) {
     final before = {for (final b in around) b['id']: b};
     final trees = [for (final b in around) if (b['kind'] == 'tree') b];
+    // A building chosen as theirs that is not around any more (another place): forgotten.
+    final ids = {if (found.building != null) found.building!.id, for (final b in found.nearby) b.id};
+    if (aroundMine != null && !ids.contains(aroundMine)) aroundMine = null;
+    final mine = aroundMine;
     final all = [
-      if (found.building != null) (found.building!, true),
-      for (final b in found.nearby) (b, false),
+      if (found.building != null) (found.building!, mine == null || found.building!.id == mine),
+      for (final b in found.nearby) (b, b.id == mine),
     ];
     around = [
       for (final (b, main) in all)
@@ -960,8 +1014,12 @@ class HomeAnswers extends ChangeNotifier {
   /// A tree's height when the person has not given one, m [our estimate].
   static const typicalTreeM = 8.0;
 
+  /// Trees at most this tall do not count for shade (Timi, 2026-11-29: only taller than 3 m).
+  static const minTreeM = 3.0;
+
   /// The single trees from the map, after the buildings; a height the person gave stays.
   void setAroundTrees(List<MapTree> found) {
+    found = [for (final t in found) if ((t.heightM ?? typicalTreeM) > minTreeM) t];
     final before = {for (final b in around) b['id']: b};
     around = [
       for (final b in around)
@@ -1016,6 +1074,52 @@ class HomeAnswers extends ChangeNotifier {
         else if (b['main'] != true)
           b['id'] as String: ++n,
     };
+  }
+
+  /// The person says another building around is theirs: the place moves into it, so the map
+  /// reads the buildings again with that one as theirs. Heights given stay (kept by id).
+  void makeMine(String id) {
+    final b = around.where((x) => x['id'] == id && x['kind'] != 'tree').firstOrNull;
+    final before = place;
+    if (b == null || before == null) return;
+    final ring = [
+      for (final p in (b['outline'] as List?) ?? const [])
+        if (p is List && p.length >= 2) [(p[0] as num).toDouble(), (p[1] as num).toDouble()],
+    ];
+    if (ring.length < 3) return;
+    var cLon = 0.0, cLat = 0.0;
+    final corners = ring.first[0] == ring.last[0] && ring.first[1] == ring.last[1] ? ring.sublist(0, ring.length - 1) : ring;
+    for (final p in corners) {
+      cLon += p[0];
+      cLat += p[1];
+    }
+    cLon /= corners.length;
+    cLat /= corners.length;
+    // The middle, or (an L-shaped building) a point halfway to a corner that is inside.
+    final candidates = [
+      [cLat, cLon],
+      for (final p in corners) [(cLat + p[1]) / 2, (cLon + p[0]) / 2],
+    ];
+    final inside = candidates.firstWhere((c) => aroundAt(c[0], c[1]) == id, orElse: () => [cLat, cLon]);
+    place = AssessmentPlace(lat: inside[0], lon: inside[1], title: before.title, detail: before.detail);
+    for (final x in around) {
+      if (x['kind'] != 'tree') x['main'] = x['id'] == id;
+    }
+    aroundMine = id;
+    aroundPicked = null;
+    aroundChoosing = false;
+  }
+
+  /// Choosing their own building, the person tapped a spot with none of the buildings listed
+  /// (the map shows more buildings than are near the place): the place moves there, and the map
+  /// reads the buildings again with the one at that spot as theirs.
+  void choosePlaceAt(double lat, double lon) {
+    final before = place;
+    if (before == null) return;
+    place = AssessmentPlace(lat: lat, lon: lon, title: before.title, detail: before.detail);
+    aroundMine = null;
+    aroundPicked = null;
+    aroundChoosing = false;
   }
 
   /// The building under a point, if any.
@@ -1074,6 +1178,14 @@ class HomeAnswers extends ChangeNotifier {
             for (final c in t['newOutline'] as List)
               if (c is List && c.length == 2) [(c[0] as num).toDouble(), (c[1] as num).toDouble()],
         ];
+        if (outline.length == 2) {
+          // A line: a tree every 5 m along it.
+          final points = linePoints(outline[0], outline[1]);
+          for (var k = 0; k < points.length; k++) {
+            out.add(MapTree(id: 'thing-$i-$k', lat: points[k][0], lon: points[k][1], heightM: h));
+          }
+          continue;
+        }
         if (outline.length < 3) continue;
         final shift = t['newShift'] is List && (t['newShift'] as List).length == 2
             ? [for (final v in t['newShift'] as List) (v as num).toDouble()]
@@ -1089,6 +1201,25 @@ class HomeAnswers extends ChangeNotifier {
       }
     }
     return out;
+  }
+
+  /// A line's length, m ([latitude, longitude] ends).
+  static double lineLengthM(List<double> a, List<double> b) {
+    final k = math.cos((a[0] + b[0]) / 2 * math.pi / 180);
+    final x = (b[1] - a[1]) * 111320.0 * k, y = (b[0] - a[0]) * 111320.0;
+    return math.sqrt(x * x + y * y);
+  }
+
+  /// The row drawn as a line: its length, m; none for anything else.
+  double? get newLineLengthM => newOutline.length == 2 ? lineLengthM(newOutline[0], newOutline[1]) : null;
+
+  /// Points every [rowSpacingM] along a line ([latitude, longitude] ends); at least one.
+  static List<List<double>> linePoints(List<double> a, List<double> b) {
+    final count = math.max(1, (lineLengthM(a, b) / rowSpacingM).round());
+    return [
+      for (var i = 0; i < count; i++)
+        [a[0] + (b[0] - a[0]) * (i + 0.5) / count, a[1] + (b[1] - a[1]) * (i + 0.5) / count],
+    ];
   }
 
   /// Points every [rowSpacingM] along the middle of a drawn outline ([lat, lon] corners),
@@ -1162,6 +1293,12 @@ class HomeAnswers extends ChangeNotifier {
               [...ring, ring.first],
             ],
           },
+        });
+      } else if (ring.length == 2) {
+        features.add({
+          'type': 'Feature',
+          'properties': <String, Object?>{},
+          'geometry': {'type': 'LineString', 'coordinates': ring},
         });
       } else if (lat != null && lon != null) {
         features.add({
@@ -1435,6 +1572,7 @@ class HomeAnswers extends ChangeNotifier {
         'newThing': newThing,
         'things': [for (var i = 0; i < things.length; i++) i == editing ? _editorJson() : things[i]],
         'around': around,
+        'aroundMine': aroundMine,
         'editing': editing,
         'keeps': {for (final e in keeps.entries) e.key.name: e.value.toJson()},
       };
@@ -1545,6 +1683,7 @@ class HomeAnswers extends ChangeNotifier {
         for (final t in j['things'] as List)
           if (t is Map) Map<String, dynamic>.from(t),
     ];
+    aroundMine = j['aroundMine'] as String?;
     around = [
       if (j['around'] is List)
         for (final b in j['around'] as List)

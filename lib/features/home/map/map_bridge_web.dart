@@ -34,7 +34,7 @@ extension type _WeShapeMapJs._(JSObject _) implements JSObject {
   external void setBuildings(String geojson, String color);
   external void setOverlayVisible(bool visible);
   external void setDrawing(String geojson, String color);
-  external void setDrawMode(bool on);
+  external void setDrawMode(bool on, bool line);
   external void setOnDraw(JSFunction fn);
   external void setOnRoads(JSFunction fn);
   external void requestRoads(double lon, double lat, double metres);
@@ -48,7 +48,7 @@ extension type _WeShapeMapJs._(JSObject _) implements JSObject {
 }
 
 /// Raise together with VERSION in assets/map/weshape_map.js whenever that file changes.
-const _bridgeVersion = 30;
+const _bridgeVersion = 31;
 
 Future<void>? _scriptLoading;
 
@@ -206,7 +206,7 @@ class _WebMapBridge implements MapBridge {
   void setBuildings(String geoJson, Color color) => _run((m) => m.setBuildings(geoJson, cssColor(color)));
 
   @override
-  void setDrawMode(bool on) => _run((m) => m.setDrawMode(on));
+  void setDrawMode(bool on, {bool line = false}) => _run((m) => m.setDrawMode(on, line));
 
   @override
   Stream<List<List<double>>> get drawn => _drawn.stream;

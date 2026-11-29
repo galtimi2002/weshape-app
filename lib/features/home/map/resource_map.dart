@@ -45,11 +45,13 @@ class ResourceMap extends StatefulWidget {
     this.peekMark,
     this.peekShape,
     this.peekDrawing = false,
+    this.peekDrawLine = false,
     this.onPeekMark,
     this.onPeekDrawn,
     this.onPeekRoads,
     this.onPeekBuildings,
     this.onPeekTrees,
+    this.onPeekLoad,
     this.onPeekTap,
     this.peekLabels,
     this.peekNumbers,
@@ -87,6 +89,9 @@ class ResourceMap extends StatefulWidget {
   /// While [peek]: pressing and dragging draws a rectangle (reported to [onPeekDrawn]).
   final bool peekDrawing;
 
+  /// While [peekDrawing]: a straight line instead of a rectangle (a row of trees).
+  final bool peekDrawLine;
+
   /// While [peek] and [peekDrawing]: the corners [latitude, longitude] of the rectangle drawn.
   final void Function(List<List<double>> corners)? onPeekDrawn;
 
@@ -101,6 +106,10 @@ class ResourceMap extends StatefulWidget {
 
   /// While [peek]: the single trees mapped within 50 m, once read.
   final void Function(List<MapTree> trees)? onPeekTrees;
+
+  /// While [peek]: reading the surroundings started ([started]), or one read ended
+  /// ([buildings] / [trees] done, [failed] when the buildings could not be read).
+  final void Function({bool started, bool buildings, bool trees, bool failed})? onPeekLoad;
 
   /// While [peek]: a single click (or tap) on the map; [building]: the one seen there, if any.
   final void Function(double lat, double lon, String? building)? onPeekTap;
@@ -372,7 +381,10 @@ class _ResourceMapState extends State<ResourceMap> {
     if (oldWidget.active != widget.active || (oldWidget.peek == null) != (widget.peek == null)) _syncInteractive();
     if (widget.peek != null && widget.peekMark != oldWidget.peekMark) _showPeekMark();
     if (widget.peek != null && widget.peekShape != oldWidget.peekShape) _showPeekShape();
-    if (widget.peek != null && widget.peekDrawing != oldWidget.peekDrawing) _map.setDrawMode(widget.peekDrawing);
+    if (widget.peek != null &&
+        (widget.peekDrawing != oldWidget.peekDrawing || widget.peekDrawLine != oldWidget.peekDrawLine)) {
+      _map.setDrawMode(widget.peekDrawing, line: widget.peekDrawLine);
+    }
     if (widget.peek != null &&
         (!mapEquals(widget.peekLabels, oldWidget.peekLabels) ||
             !mapEquals(widget.peekNumbers, oldWidget.peekNumbers) ||
@@ -423,7 +435,7 @@ class _ResourceMapState extends State<ResourceMap> {
     _map.setBuildings(BuildingsAt.pointGeoJson(place.lat, place.lon), context.palette.primary);
     _showPeekMark();
     _showPeekShape();
-    _map.setDrawMode(widget.peekDrawing);
+    _map.setDrawMode(widget.peekDrawing, line: widget.peekDrawLine);
     _map.flyTo(place.lat, place.lon, zoom: MapPeek.zoom, offset: MapPeek.offsetFor(size));
     // The roads, so nothing drawn reaches onto them (read once the tiles are there).
     _map.requestRoads(place.lat, place.lon, 250);
@@ -432,8 +444,17 @@ class _ResourceMapState extends State<ResourceMap> {
     _peekTrees = const [];
     _treeAttribution = '';
     _peekBuildingAttribution = '';
+    setState(() {
+      _peekBuildingsIn = false;
+      _peekTreesIn = false;
+    });
+    _syncInteractive();
+    widget.onPeekLoad?.call(started: true);
     _api.treesNear(place.lat, place.lon).then((found) {
       if (!mounted || request != _peekRequest || widget.peek == null) return;
+      setState(() => _peekTreesIn = true);
+      _syncInteractive();
+      widget.onPeekLoad?.call(trees: true);
       _peekTrees = found.trees;
       _showPeekBuildings();
       widget.onPeekTrees?.call(found.trees);
@@ -443,10 +464,17 @@ class _ResourceMapState extends State<ResourceMap> {
       }
     }, onError: (Object _) {
       // No trees from the map: the person can still mark them.
+      if (!mounted || request != _peekRequest) return;
+      setState(() => _peekTreesIn = true);
+      _syncInteractive();
+      widget.onPeekLoad?.call(trees: true);
     });
     _api.buildingsAt(place.lat, place.lon).then((found) {
       if (!mounted || request != _peekRequest || widget.peek == null) return;
       _peekFound = found;
+      setState(() => _peekBuildingsIn = true);
+      _syncInteractive();
+      widget.onPeekLoad?.call(buildings: true);
       _showPeekBuildings();
       widget.onPeekBuildings?.call(found);
       if (found.attribution.isNotEmpty) {
@@ -455,6 +483,10 @@ class _ResourceMapState extends State<ResourceMap> {
       }
     }, onError: (Object _) {
       // No outlines: the base map still shows the buildings it has.
+      if (!mounted || request != _peekRequest) return;
+      setState(() => _peekBuildingsIn = true);
+      _syncInteractive();
+      widget.onPeekLoad?.call(buildings: true, failed: true);
     });
   }
 
@@ -463,6 +495,9 @@ class _ResourceMapState extends State<ResourceMap> {
 
   /// The single trees around the assessment's place, drawn with the buildings.
   List<MapTree> _peekTrees = const [];
+
+  /// Whether the buildings and the trees around the assessment's place have come in.
+  bool _peekBuildingsIn = true, _peekTreesIn = true;
 
   /// What the assessment's map credits: the buildings', and the trees' when there are any.
   String _peekBuildingAttribution = '';
@@ -573,7 +608,11 @@ class _ResourceMapState extends State<ResourceMap> {
   /// A menu, a dialog or a page above the map: clicks on it must not also land on the map.
   void _syncInteractive() {
     // The assessment's question about something new uses the map too.
-    final interactive = (ModalRoute.of(context)?.isCurrent ?? true) && (widget.active || widget.peek != null);
+    // While the surroundings of the assessment's place load, the map takes no clicks (a second
+    // pick would start another read; Timi, 2026-11-29).
+    final loading = widget.peek != null && (!_peekBuildingsIn || !_peekTreesIn);
+    final interactive =
+        (ModalRoute.of(context)?.isCurrent ?? true) && (widget.active || widget.peek != null) && !loading;
     if (interactive != _interactive) {
       _interactive = interactive;
       _map.setInteractive(interactive);
@@ -755,7 +794,7 @@ class _ResourceMapState extends State<ResourceMap> {
       if (!mounted || request != _valuesRequest) return;
       String noData(AppStrings t, Units u) => switch (resource) {
             _Resource.wind => t.noWindDataHere,
-            _Resource.hydro => t.noHydroDataHereFor(u.round(2, Measure.distance)),
+            _Resource.hydro => t.noHydroDataHereFor(u.round(2, Measure.distance), touch: MediaQuery.sizeOf(context).width < 700),
             _Resource.geothermal => t.noGeoDataHere,
             _Resource.biomass => t.noBioDataHere,
             _ => t.noSolarDataHere,
@@ -899,7 +938,11 @@ class _ResourceMapState extends State<ResourceMap> {
         attribution: _solarAttribution,
       );
       final countryName = widget.countryCode == null ? null : Countries.nameOf(widget.countryCode!, language);
-      final hint = _selection != null || countryName == null ? t.mapClickHint : t.mapCountryHintFor(countryName);
+      // Phone-sized: "tap" instead of "click" (Timi, 2026-11-29).
+      final touch = MediaQuery.sizeOf(context).width < 700;
+      final hint = _selection != null || countryName == null
+          ? (touch ? t.mapClickHintTouch : t.mapClickHint)
+          : t.mapCountryHintFor(countryName, touch: touch);
 
       final peek = widget.peek;
       if (peek != null) {
@@ -908,7 +951,41 @@ class _ResourceMapState extends State<ResourceMap> {
           if (!mounted || widget.peek != peek) return;
           if (_peekSize != constraints.biggest) _startPeek(peek);
         });
-        return Stack(key: _stackKey, fit: StackFit.expand, children: [Positioned.fill(child: _mapView!)]);
+        return Stack(key: _stackKey, fit: StackFit.expand, children: [
+          Positioned.fill(child: _mapView!),
+          // Until the buildings and trees are in: the map is dimmed and takes no clicks.
+          if (!_peekBuildingsIn || !_peekTreesIn)
+            Positioned.fill(
+              child: AbsorbPointer(
+                child: ColoredBox(
+                  color: context.palette.surface.withValues(alpha: 0.45),
+                  child: Center(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+                      decoration: BoxDecoration(
+                        color: context.palette.surface,
+                        borderRadius: BorderRadius.circular(24),
+                        border: Border.all(color: context.palette.border),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2.5, color: context.palette.primary),
+                          ),
+                          const SizedBox(width: 10),
+                          Text(context.t.map3dLoading,
+                              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: context.palette.text)),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ]);
       }
 
       WidgetsBinding.instance.addPostFrameCallback((_) => _syncBlockers());
@@ -993,7 +1070,7 @@ class _ResourceMapState extends State<ResourceMap> {
                         Flexible(
                           child: Text(
                             _selection == null
-                                ? t.pickOnMapHint
+                                ? (MediaQuery.sizeOf(context).width < 700 ? t.pickOnMapHintTouch : t.pickOnMapHint)
                                 : ((_selection!.title ?? '').isEmpty ? t.selectedPoint : _selection!.title!),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -1216,6 +1293,9 @@ class _SearchBoxState extends State<_SearchBox> {
   /// The address search could not answer: a notice instead of the hint.
   bool _down = false;
 
+  /// The search answered, but nothing matches what was typed.
+  bool _none = false;
+
   Future<List<Place>> _search(String text) async {
     final query = ++_query;
     try {
@@ -1228,14 +1308,23 @@ class _SearchBoxState extends State<_SearchBox> {
       if (mounted && query == _query) {
         setState(() {
           _down = false;
+          _none = results.isEmpty;
           _results = results;
           _active = -1;
           _open = results.isNotEmpty && _focus.hasFocus;
         });
       }
       return results;
-    } catch (_) {
-      if (mounted && query == _query) setState(() => _down = true);
+    } catch (e) {
+      // Only an unavailable search (or no connection) is "not available"; anything else it
+      // could not read is simply no match.
+      final down = e is! ApiException || e.statusCode == 503 || e.isNetwork;
+      if (mounted && query == _query) {
+        setState(() {
+          _down = down;
+          _none = !down;
+        });
+      }
       return const [];
     }
   }
@@ -1341,11 +1430,16 @@ class _SearchBoxState extends State<_SearchBox> {
         else
           Padding(
             padding: const EdgeInsets.only(left: 32, top: 8),
-            child: Text(_down ? context.t.searchDown : widget.hint,
+            child: Text(
+                _down
+                    ? (MediaQuery.sizeOf(context).width < 700 ? context.t.searchDownTouch : context.t.searchDown)
+                    : _none && _controller.text.trim().length >= 2
+                        ? context.t.noPlaceFound
+                        : widget.hint,
                 style: TextStyle(
                   fontSize: phone ? 11.5 : 12.5,
                   color: _down ? p.error : p.muted,
-                  fontWeight: _down ? FontWeight.w600 : FontWeight.w400,
+                  fontWeight: _down || _none ? FontWeight.w600 : FontWeight.w400,
                 )),
           ),
       ],
@@ -2548,9 +2642,14 @@ class _Dock extends StatelessWidget {
           if (phone)
             Row(children: [for (final b in resources) Expanded(child: b)])
           else
-            Row(mainAxisSize: MainAxisSize.min, children: [
-              for (var i = 0; i < resources.length; i++) ...[if (i > 0) const SizedBox(width: 2), resources[i]],
-            ]),
+            // A narrow window (but wider than a phone): shrink the row a little rather than
+            // cut off the last button.
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                for (var i = 0; i < resources.length; i++) ...[if (i > 0) const SizedBox(width: 2), resources[i]],
+              ]),
+            ),
           const SizedBox(height: 6),
           Container(height: 1, color: p.border),
           const SizedBox(height: 5),

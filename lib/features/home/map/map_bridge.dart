@@ -85,7 +85,7 @@ abstract class MapBridge {
 
   /// On: pressing and dragging on the map draws a rectangle (reported on [drawn]) instead
   /// of moving the map.
-  void setDrawMode(bool on);
+  void setDrawMode(bool on, {bool line = false});
 
   /// The corners [latitude, longitude] of each rectangle drawn in draw mode.
   Stream<List<List<double>>> get drawn;
