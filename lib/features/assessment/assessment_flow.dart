@@ -261,6 +261,10 @@ class _AssessmentFlowState extends State<AssessmentFlow> {
     return [
       'audience',
       'place',
+      // Right after the place, over its map: what the map does not show yet (a new building,
+      // trees, a pool), so everything after can count with how the place really is (Timi,
+      // 2026-11-29).
+      'newThing',
       'uses',
       if (a.uses.contains(Use.heating)) ...[
         'building',
@@ -289,9 +293,6 @@ class _AssessmentFlowState extends State<AssessmentFlow> {
       'priority',
       if (_askFollowUps) 'followUps',
       'exclude',
-      // Something new at the place that the map does not show yet: asked of everyone,
-      // over the map of the place.
-      'newThing',
     ];
   }
 
@@ -3268,7 +3269,24 @@ class _NewThingStepState extends State<_NewThingStep> {
         selected: a.newThing,
         onSelect: (v) => a.update((x) => x.newThing = v),
       ),
-      if (yes) ...[
+      if (yes && a.things.isNotEmpty) ...[
+        const SizedBox(height: 16),
+        FieldLabel(t.newListTitle),
+        for (var i = 0; i < a.things.length; i++) _thingRow(context, a, i),
+      ],
+      if (yes && a.things.isNotEmpty && (a.editing == null || a.editingComplete)) ...[
+        const SizedBox(height: 8),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(minimumSize: const Size(0, 40)),
+            onPressed: () => a.update((x) => x.addThing()),
+            icon: const Icon(Icons.add_rounded, size: 18),
+            label: Text(t.newAddAnother),
+          ),
+        ),
+      ],
+      if (yes && (a.editing != null || a.things.isEmpty)) ...[
         const SizedBox(height: 12),
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -3285,17 +3303,12 @@ class _NewThingStepState extends State<_NewThingStep> {
           ],
         ),
       ],
-      if (yes && marked) ...[
+      if (yes && a.editing != null && marked) ...[
         const SizedBox(height: 18),
-        FieldLabel(t.newKindQ),
+        FieldLabel('${a.editing! + 1}. ${t.newKindQ}'),
         ChoiceChips<NewThingKind>(
           values: NewThingKind.values,
-          label: (k) => switch (k) {
-            NewThingKind.building => t.newBuilding,
-            NewThingKind.pool => t.newPool,
-            NewThingKind.trees => t.newTrees,
-            NewThingKind.other => t.newOther,
-          },
+          label: (k) => _kindLabel(t, k),
           selected: a.newKind,
           onSelect: (k) => a.update((x) {
             x.newKind = k;
@@ -3305,6 +3318,21 @@ class _NewThingStepState extends State<_NewThingStep> {
         if (a.newKind != null) ...[
           const SizedBox(height: 14),
           ..._newSize(context, a),
+        ],
+        if (a.newKind == NewThingKind.building) ...[
+          const SizedBox(height: 14),
+          FieldLabel(t.newHeightQ),
+          ChoiceChips<BuildingFloors>(
+            values: BuildingFloors.values,
+            label: (f) => switch (f) {
+              BuildingFloors.one => '1',
+              BuildingFloors.two => '2',
+              BuildingFloors.threePlus => '3+',
+            },
+            sublabel: (_) => t.floorsLabel,
+            selected: a.newFloors,
+            onSelect: (f) => a.update((x) => x.newFloors = f),
+          ),
         ],
         if (a.asksNewUse) ...[
           const SizedBox(height: 14),
@@ -3324,13 +3352,7 @@ class _NewThingStepState extends State<_NewThingStep> {
     ];
     final buttons = _StepButtons(
       nav: nav,
-      canContinue: a.newThing == false ||
-          (yes &&
-              marked &&
-              !a.drawingNew &&
-              a.newKind != null &&
-              (!a.asksNewUse || a.newUsable != null) &&
-              (a.newKind == NewThingKind.trees ? a.newTreeHeight != null : a.newSize != null || (a.newAreaM2 ?? 0) > 0)),
+      canContinue: a.newThing == false || (yes && a.thingsComplete),
     );
 
     Widget panel(Key key, List<Widget> children, EdgeInsets padding, {double maxWidth = 680}) => DecoratedBox(
@@ -3434,14 +3456,15 @@ class _NewThingStepState extends State<_NewThingStep> {
     const sizes = [AreaSize.small, AreaSize.medium, AreaSize.large];
     final drawnArea = a.newOutlineDrawn && a.newOutline.length >= 3 ? a.newAreaM2 : null;
     return [
-      if (kind == NewThingKind.trees) ...[
-        FieldLabel(t.newTreeQ),
+      if (kind == NewThingKind.tree) ...[
+        FieldLabel(t.newHeightQ),
         ChoiceChips<TreeHeight>(
           values: TreeHeight.values,
           label: (h) => switch (h) {
             TreeHeight.low => t.treeLowFor(context.units.round(5, Measure.length)),
             TreeHeight.medium => t.treeMediumFor(context.units.range(5, 10, Measure.length)),
-            TreeHeight.tall => t.treeTallFor(context.units.round(10, Measure.length)),
+            TreeHeight.tall => t.treeTallRangeFor(context.units.range(10, 20, Measure.length)),
+            TreeHeight.veryTall => t.treeVeryTallFor(context.units.round(20, Measure.length)),
           },
           selected: a.newTreeHeight,
           onSelect: (h) => a.update((x) => x.newTreeHeight = h),
@@ -3560,6 +3583,64 @@ class _NewThingStepState extends State<_NewThingStep> {
       ],
     ];
   }
+
+  /// One thing marked: its number, what it is and how big or tall, with "Change" and "Remove".
+  Widget _thingRow(BuildContext context, HomeAnswers a, int i) {
+    final t = context.t;
+    final p = context.palette;
+    final j = i == a.editing ? null : a.things[i];
+    final kind = j == null
+        ? a.newKind
+        : (j['newKind'] == 'trees' ? NewThingKind.tree : NewThingKind.values.where((k) => k.name == j['newKind']).firstOrNull);
+    final complete = j == null ? a.editingComplete : HomeAnswers.thingComplete(j);
+    final current = i == a.editing;
+    return Container(
+      margin: const EdgeInsets.only(top: 6),
+      padding: const EdgeInsets.fromLTRB(12, 4, 4, 4),
+      decoration: BoxDecoration(
+        color: current ? p.selected : p.fieldFill,
+        border: Border.all(color: current ? p.primary : p.fieldBorder),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            switch (kind) {
+              NewThingKind.tree => Icons.park_outlined,
+              NewThingKind.building => Icons.home_work_outlined,
+              NewThingKind.pool => Icons.pool_outlined,
+              _ => Icons.place_outlined,
+            },
+            size: 20,
+            color: complete ? p.primary : p.muted,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text('${i + 1}. ${kind == null ? '…' : _kindLabel(t, kind)}',
+                style: TextStyle(fontSize: 14, fontWeight: current ? FontWeight.w700 : FontWeight.w500, color: p.text)),
+          ),
+          if (!current)
+            IconButton(
+              tooltip: t.newEdit,
+              onPressed: () => a.update((x) => x.editThing(i)),
+              icon: Icon(Icons.edit_outlined, size: 20, color: p.muted),
+            ),
+          IconButton(
+            tooltip: t.newRemove,
+            onPressed: () => a.update((x) => x.removeThing(i)),
+            icon: Icon(Icons.delete_outline_rounded, size: 20, color: p.muted),
+          ),
+        ],
+      ),
+    );
+  }
+
+  static String _kindLabel(AppStrings t, NewThingKind k) => switch (k) {
+        NewThingKind.building => t.newBuilding,
+        NewThingKind.pool => t.newPool,
+        NewThingKind.tree => t.newTree,
+        NewThingKind.other => t.newOther,
+      };
 
   /// Rough distance between two points, m (fine for a few hundred metres).
   static double _metres(double lat1, double lon1, double lat2, double lon2) {

@@ -181,19 +181,20 @@ class _HomeScreenState extends State<HomeScreen> {
                         onCancelPick: () => _go(HomeTab.assessment),
                         // The question about something new shows the map under its page.
                         peek: _tab == HomeTab.assessment && _answers.screen == 'newThing' ? _answers.place : null,
-                        peekMark: _answers.newThing == true && _answers.newLat != null && _answers.newLon != null
+                        peekMark: _answers.newThing == true &&
+                                _answers.editing != null &&
+                                _answers.newLat != null &&
+                                _answers.newLon != null
                             ? (_answers.newLat!, _answers.newLon!)
                             : null,
-                        peekShape: _answers.newThing == true ? _answers.newOutlineGeoJson : null,
+                        // Every thing marked; the one being worked on with its outline.
+                        peekShape: _answers.newThing == true ? _answers.thingsGeoJson : null,
                         peekDrawing: _answers.newThing == true && _answers.drawingNew,
-                        // A double click marks where the new thing is, once the answer is "yes".
+                        // A double click marks where a thing is, once the answer is "yes": it moves
+                        // the one being worked on, or starts the next one.
                         onPeekMark: (lat, lon) {
                           if (_answers.newThing != true || _answers.drawingNew) return;
-                          _answers.update((x) {
-                            x.newLat = lat;
-                            x.newLon = lon;
-                            x.squareNew();
-                          });
+                          _answers.update((x) => x.markAt(lat, lon));
                         },
                         // Its outline, drawn as a rectangle by dragging.
                         onPeekDrawn: (corners) => _answers.update((x) => x.setNewOutline(corners)),

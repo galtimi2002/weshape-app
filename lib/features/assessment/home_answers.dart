@@ -107,15 +107,20 @@ enum Zone { roofFront, roofBack, roofLeft, roofRight, roofWhole, frontYard, back
 /// The parts of the plot around the house, which can be missing at someone's place.
 const groundZones = [Zone.frontYard, Zone.backYard, Zone.sideLeft, Zone.sideRight];
 
-/// Something new on the plot that the map does not show yet.
-enum NewThingKind { building, pool, trees, other }
+/// Something on the plot that the map does not show: each is marked on its own (one tree
+/// is one mark, with its own height; Timi, 2026-11-29).
+enum NewThingKind { building, pool, tree, other }
 
 /// Whether something could go on the new thing (on a building's roof, say): [unsure] when
 /// it may not bear it (light, temporary).
 enum NewUse { yes, no, unsure }
 
-/// How tall the new trees are: what matters for their shade.
-enum TreeHeight { low, medium, tall }
+/// How tall a tree is, in bands: under 5 m, 5–10 m, 10–20 m, over 20 m. What matters for its
+/// shade, and for a wind turbine near it.
+enum TreeHeight { low, medium, tall, veryTall }
+
+/// How tall a building is, in floors (about 3 m each): one, two, three or more.
+enum BuildingFloors { one, two, threePlus }
 
 /// The roof's shape, as picked over the 3D drawing of question 13.
 enum RoofShape { gable, hip, flat }
@@ -384,8 +389,23 @@ class HomeAnswers extends ChangeNotifier {
   Set<Zone> zones = {};
   /// Parts of the plot that this place does not have (no front yard, the house on the boundary).
   Set<Zone> missing = {};
-  /// Question 14: something new that the map does not show yet, where, and whether it can be used.
+  /// Something the map does not show yet: asked right after the place, over its map. Each
+  /// thing marked is kept in [things]; the one being worked on ([editing]) is also in the
+  /// `new…` fields below, which the question edits.
   bool? newThing;
+
+  /// Every thing marked, in the order marked, each as the `new…` fields it was edited with.
+  List<Map<String, dynamic>> things = [];
+
+  /// Which of [things] the `new…` fields show; null when none is being worked on.
+  int? editing;
+
+  /// The thing being worked on was picked again with "Change": a double click then moves it,
+  /// even when it is complete. Not saved.
+  bool _editPicked = false;
+
+  /// How tall a new building is.
+  BuildingFloors? newFloors;
   NewThingKind? newKind;
   /// Where the new thing is, tapped on the map: latitude, longitude.
   double? newLat;
@@ -427,7 +447,7 @@ class HomeAnswers extends ChangeNotifier {
   static double? tooBigNewM2(NewThingKind? kind) => switch (kind) {
         NewThingKind.building => 2000,
         NewThingKind.pool => 1000,
-        NewThingKind.trees || null => null,
+        NewThingKind.tree || null => null,
         NewThingKind.other => 10000,
       };
 
@@ -474,7 +494,7 @@ class HomeAnswers extends ChangeNotifier {
   void squareNew() {
     if (newOutlineDrawn) return;
     final area = newAreaShown, lat = newLat, lon = newLon;
-    if (area == null || area <= 0 || lat == null || lon == null || newKind == NewThingKind.trees) {
+    if (area == null || area <= 0 || lat == null || lon == null || newKind == NewThingKind.tree) {
       newOutline = [];
       newCrossesRoad = false;
       return;
@@ -673,7 +693,10 @@ class HomeAnswers extends ChangeNotifier {
         for (final c in _turned()) [c[0] + newShift[0], c[1] + newShift[1]],
       ];
 
-  List<List<double>> _turned() {
+  List<List<double>> _turned() => turned(newOutline, newRotation);
+
+  /// An outline turned by [rotation] degrees (clockwise) round its middle.
+  static List<List<double>> turned(List<List<double>> newOutline, double newRotation) {
     if (newRotation == 0 || newOutline.length < 3) return newOutline;
     var cLat = 0.0, cLon = 0.0;
     for (final c in newOutline) {
@@ -747,9 +770,179 @@ class HomeAnswers extends ChangeNotifier {
     });
   }
 
+  /// The `new…` fields from one thing's JSON (none: all empty).
+  void _readEditor(Map<String, dynamic> j) {
+    newKind = j['newKind'] == 'trees' ? NewThingKind.tree : _enum(NewThingKind.values, j['newKind']);
+    newUsable = switch (j['newUsable']) {
+      true => NewUse.yes,
+      false => NewUse.no,
+      final Object? v => _enum(NewUse.values, v),
+    };
+    newLat = (j['newLat'] as num?)?.toDouble();
+    newLon = (j['newLon'] as num?)?.toDouble();
+    newSize = _enum(AreaSize.values, j['newSize']);
+    newAreaM2 = (j['newAreaM2'] as num?)?.toDouble();
+    newOutline = [
+      if (j['newOutline'] is List)
+        for (final c in j['newOutline'] as List)
+          if (c is List && c.length == 2) [(c[0] as num).toDouble(), (c[1] as num).toDouble()],
+    ];
+    newTreeHeight = _enum(TreeHeight.values, j['newTreeHeight']);
+    newOutlineDrawn = j['newOutlineDrawn'] as bool? ?? false;
+    newRotation = (j['newRotation'] as num?)?.toDouble() ?? 0;
+    newShift = j['newShift'] is List && (j['newShift'] as List).length == 2
+        ? [for (final v in j['newShift'] as List) (v as num).toDouble()]
+        : const [0, 0];
+    newFloors = _enum(BuildingFloors.values, j['newFloors']);
+  }
+
+  /// The thing being worked on, as JSON (while drawing, what was there before: a drawing
+  /// counts once "Done").
+  Map<String, dynamic> _editorJson() => {
+        'newKind': newKind?.name,
+        'newUsable': newUsable?.name,
+        'newLat': newLat,
+        'newLon': newLon,
+        'newSize': (_beforeDrawing == null ? newSize : _beforeDrawing!.size)?.name,
+        'newAreaM2': _beforeDrawing == null ? newAreaM2 : _beforeDrawing!.area,
+        'newOutline': _beforeDrawing?.outline ?? newOutline,
+        'newOutlineDrawn': _beforeDrawing?.drawn ?? newOutlineDrawn,
+        'newRotation': _beforeDrawing?.rotation ?? newRotation,
+        'newShift': _beforeDrawing?.shift ?? newShift,
+        'newTreeHeight': newTreeHeight?.name,
+        'newFloors': newFloors?.name,
+      };
+
+  /// The thing being worked on is kept in [things] after every change.
+  void _keepEditing() {
+    final e = editing;
+    if (e != null && e < things.length) things[e] = _editorJson();
+  }
+
+  /// Starts a new thing, at [lat], [lon] if given; the kind and height of the one before are
+  /// offered again (five trees in a row: only the point changes).
+  void addThing({double? lat, double? lon}) {
+    final before = editing == null ? null : _editorJson();
+    if (drawingNew) endDrawing(keep: false);
+    things.add({});
+    editing = things.length - 1;
+    _editPicked = false;
+    _readEditor({
+      if (before != null) 'newKind': before['newKind'],
+      if (before != null && before['newKind'] == NewThingKind.tree.name) 'newTreeHeight': before['newTreeHeight'],
+      if (lat != null) 'newLat': lat,
+      if (lon != null) 'newLon': lon,
+    });
+    squareNew();
+  }
+
+  /// Works on thing [i] again.
+  void editThing(int i) {
+    if (i < 0 || i >= things.length) return;
+    if (drawingNew) endDrawing(keep: false);
+    _keepEditing();
+    editing = i;
+    _editPicked = true;
+    _readEditor(things[i]);
+  }
+
+  /// Takes thing [i] off the map.
+  void removeThing(int i) {
+    if (i < 0 || i >= things.length) return;
+    if (drawingNew) endDrawing(keep: false);
+    things.removeAt(i);
+    final e = editing;
+    if (e == i) {
+      editing = null;
+      _readEditor(const {});
+    } else if (e != null && e > i) {
+      editing = e - 1;
+    }
+  }
+
+  /// A double click on the map: moves the thing being worked on while it is not complete (or
+  /// was picked with "Change"); otherwise starts a new thing there.
+  void markAt(double lat, double lon) {
+    if (editing == null || (editingComplete && !_editPicked)) {
+      addThing(lat: lat, lon: lon);
+      return;
+    }
+    newLat = lat;
+    newLon = lon;
+    squareNew();
+  }
+
+  /// Whether a thing (as JSON) has all it needs: where, what, and how big or tall.
+  static bool thingComplete(Map<String, dynamic> j) {
+    if (j['newLat'] == null || j['newLon'] == null) return false;
+    final kind = j['newKind'] == 'trees' ? NewThingKind.tree : _enum(NewThingKind.values, j['newKind']);
+    if (kind == null) return false;
+    if (kind == NewThingKind.tree) return j['newTreeHeight'] != null;
+    final sized = j['newSize'] != null || ((j['newAreaM2'] as num?) ?? 0) > 0;
+    if (!sized) return false;
+    if (kind == NewThingKind.building && j['newFloors'] == null) return false;
+    if ((kind == NewThingKind.building || kind == NewThingKind.other) && j['newUsable'] == null) return false;
+    return true;
+  }
+
+  /// The thing being worked on has all it needs.
+  bool get editingComplete => editing != null && thingComplete(_editorJson());
+
+  /// Every thing marked is complete (and at least one is marked).
+  bool get thingsComplete =>
+      things.isNotEmpty && !drawingNew && [for (var i = 0; i < things.length; i++) i == editing ? _editorJson() : things[i]].every(thingComplete);
+
+  /// Every thing marked as GeoJSON for the map: outlines, and a point for each tree. The
+  /// thing being worked on is drawn by [newOutlineGeoJson] instead.
+  String? get thingsGeoJson {
+    final features = <Map<String, Object?>>[];
+    for (var i = 0; i < things.length; i++) {
+      if (i == editing) continue;
+      final t = things[i];
+      final lat = (t['newLat'] as num?)?.toDouble(), lon = (t['newLon'] as num?)?.toDouble();
+      final outline = [
+        if (t['newOutline'] is List)
+          for (final c in t['newOutline'] as List)
+            if (c is List && c.length == 2) [(c[0] as num).toDouble(), (c[1] as num).toDouble()],
+      ];
+      final shift = t['newShift'] is List && (t['newShift'] as List).length == 2
+          ? [for (final v in t['newShift'] as List) (v as num).toDouble()]
+          : const [0.0, 0.0];
+      final ring = [
+        for (final c in turned(outline, (t['newRotation'] as num?)?.toDouble() ?? 0)) [c[1] + shift[1], c[0] + shift[0]],
+      ];
+      if (ring.length >= 3) {
+        features.add({
+          'type': 'Feature',
+          'properties': <String, Object?>{},
+          'geometry': {
+            'type': 'Polygon',
+            'coordinates': [
+              [...ring, ring.first],
+            ],
+          },
+        });
+      } else if (lat != null && lon != null) {
+        features.add({
+          'type': 'Feature',
+          'properties': <String, Object?>{},
+          'geometry': {
+            'type': 'Point',
+            'coordinates': [lon, lat],
+          },
+        });
+      }
+    }
+    final current = newOutlineGeoJson;
+    if (current != null) features.addAll([for (final f in (jsonDecode(current) as Map)['features'] as List) Map<String, Object?>.from(f as Map)]);
+    if (features.isEmpty) return null;
+    return jsonEncode({'type': 'FeatureCollection', 'features': features});
+  }
+
   void update(void Function(HomeAnswers a) change) {
     changes++;
     change(this);
+    _keepEditing();
     notifyListeners();
     _scheduleSave();
   }
@@ -999,18 +1192,8 @@ class HomeAnswers extends ChangeNotifier {
         'zones': [for (final z in zones) z.name],
         'missing': [for (final z in missing) z.name],
         'newThing': newThing,
-        'newKind': newKind?.name,
-        'newUsable': newUsable?.name,
-        'newLat': newLat,
-        'newLon': newLon,
-        'newSize': (_beforeDrawing == null ? newSize : _beforeDrawing!.size)?.name,
-        'newAreaM2': _beforeDrawing == null ? newAreaM2 : _beforeDrawing!.area,
-        // While drawing, what was there before is kept: a drawing counts once "Done".
-        'newOutline': _beforeDrawing?.outline ?? newOutline,
-        'newOutlineDrawn': _beforeDrawing?.drawn ?? newOutlineDrawn,
-        'newRotation': _beforeDrawing?.rotation ?? newRotation,
-        'newShift': _beforeDrawing?.shift ?? newShift,
-        'newTreeHeight': newTreeHeight?.name,
+        'things': [for (var i = 0; i < things.length; i++) i == editing ? _editorJson() : things[i]],
+        'editing': editing,
         'keeps': {for (final e in keeps.entries) e.key.name: e.value.toJson()},
       };
 
@@ -1115,27 +1298,17 @@ class HomeAnswers extends ChangeNotifier {
     zones = _enumSet(Zone.values, j['zones']);
     missing = _enumSet(Zone.values, j['missing']);
     newThing = j['newThing'] as bool?;
-    newKind = _enum(NewThingKind.values, j['newKind']);
-    newUsable = switch (j['newUsable']) {
-      true => NewUse.yes,
-      false => NewUse.no,
-      final Object? v => _enum(NewUse.values, v),
-    };
-    newLat = (j['newLat'] as num?)?.toDouble();
-    newLon = (j['newLon'] as num?)?.toDouble();
-    newSize = _enum(AreaSize.values, j['newSize']);
-    newAreaM2 = (j['newAreaM2'] as num?)?.toDouble();
-    newOutline = [
-      if (j['newOutline'] is List)
-        for (final c in j['newOutline'] as List)
-          if (c is List && c.length == 2) [(c[0] as num).toDouble(), (c[1] as num).toDouble()],
+    things = [
+      if (j['things'] is List)
+        for (final t in j['things'] as List)
+          if (t is Map) Map<String, dynamic>.from(t),
     ];
-    newTreeHeight = _enum(TreeHeight.values, j['newTreeHeight']);
-    newOutlineDrawn = j['newOutlineDrawn'] as bool? ?? false;
-    newRotation = (j['newRotation'] as num?)?.toDouble() ?? 0;
-    newShift = j['newShift'] is List && (j['newShift'] as List).length == 2
-        ? [for (final v in j['newShift'] as List) (v as num).toDouble()]
-        : const [0, 0];
+    // Saved before several things could be marked: the one thing becomes the first.
+    if (j['things'] == null && j['newKind'] != null) things = [Map<String, dynamic>.from(j)];
+    final e = j['editing'] is int ? j['editing'] as int : (j['things'] == null && things.isNotEmpty ? 0 : null);
+    editing = e != null && e >= 0 && e < things.length ? e : null;
+    _readEditor(editing == null ? const {} : things[editing!]);
+    _keepEditing();
     drawingNew = false;
     _beforeDrawing = null;
     keeps = {

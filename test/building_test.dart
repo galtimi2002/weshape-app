@@ -156,8 +156,79 @@ void main() {
     expect(a.newTooBig, isFalse); // 1001 m² is fine for a building (up to 2000)
     a.setNewArea(2500);
     expect(a.newTooBig, isTrue);
-    a.newKind = NewThingKind.trees;
+    a.newKind = NewThingKind.tree;
     expect(a.newTooBig, isFalse); // trees have a height, not an area
     a.dispose();
+  });
+
+  group('several things marked on the map (Timi, 2026-11-29)', () {
+    test('five trees, a pool and a building: each its own, the tree height offered again', () {
+      final a = HomeAnswers()..newThing = true;
+      a.update((x) => x.markAt(46.7473, 23.4937));
+      expect(a.editing, 0);
+      a.update((x) {
+        x.newKind = NewThingKind.tree;
+        x.newTreeHeight = TreeHeight.veryTall;
+      });
+      expect(a.editingComplete, isTrue);
+      // A double click elsewhere, once the first is complete, starts the next tree.
+      for (var i = 1; i < 5; i++) {
+        a.update((x) => x.markAt(46.7473 + i * 0.0001, 23.4937));
+        expect(a.editing, i);
+        expect(a.newKind, NewThingKind.tree);
+        expect(a.newTreeHeight, TreeHeight.veryTall);
+      }
+      a.update((x) => x.addThing());
+      a.update((x) {
+        x.markAt(46.7480, 23.4940);
+        x.newKind = NewThingKind.pool;
+        x.setNewSize(AreaSize.medium);
+      });
+      a.update((x) => x.addThing());
+      a.update((x) {
+        x.markAt(46.7482, 23.4942);
+        x.newKind = NewThingKind.building;
+        x.setNewSize(AreaSize.small);
+        x.newUsable = NewUse.yes;
+      });
+      expect(a.thingsComplete, isFalse, reason: 'the building needs its floors');
+      a.update((x) => x.newFloors = BuildingFloors.two);
+      expect(a.things, hasLength(7));
+      expect(a.thingsComplete, isTrue);
+      // The map shows every thing: five tree points, the pool, the building.
+      final shapes = jsonDecode(a.thingsGeoJson!)['features'] as List;
+      expect(shapes.where((f) => f['geometry']['type'] == 'Point').length, greaterThanOrEqualTo(5));
+
+      // Kept with the answers and read back the same.
+      final back = HomeAnswers.fromJsonForTest(a.toJson());
+      expect(back.things, hasLength(7));
+      expect(back.things[6]['newFloors'], 'two');
+      expect(back.thingsComplete, isTrue);
+
+      // "Change" picks one again; "Remove" takes it off.
+      a.update((x) => x.editThing(2));
+      expect(a.editing, 2);
+      a.update((x) => x.markAt(46.7490, 23.4950)); // moves the one picked
+      expect(a.things, hasLength(7));
+      expect(a.newLat, 46.7490);
+      a.update((x) => x.removeThing(2));
+      expect(a.things, hasLength(6));
+      expect(a.editing, isNull);
+      a.dispose();
+    });
+
+    test('an answer saved before keeps its one thing, and "trees" reads as a tree', () {
+      final a = HomeAnswers.fromJsonForTest({
+        'newThing': true,
+        'newKind': 'trees',
+        'newLat': 46.7,
+        'newLon': 23.5,
+        'newTreeHeight': 'tall',
+      });
+      expect(a.things, hasLength(1));
+      expect(a.newKind, NewThingKind.tree);
+      expect(a.thingsComplete, isTrue);
+      a.dispose();
+    });
   });
 }

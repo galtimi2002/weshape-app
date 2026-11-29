@@ -167,6 +167,14 @@ class AppStrings {
     required this.submitDoneBody,
     required this.reportOpen,
     required this.reportMaking,
+    required this.newTree,
+    required this.newHeightQ,
+    required this.treeTallRange,
+    required this.treeVeryTall,
+    required this.newAddAnother,
+    required this.newListTitle,
+    required this.newEdit,
+    required this.newRemove,
     required this.placeTitle,
     required this.placeHint,
     required this.placePickOnMap,
@@ -727,6 +735,21 @@ class AppStrings {
 
   /// While the report is being made on the server.
   final String reportMaking;
+
+  /// Things at the place the map does not show, several of them (Timi, 2026-11-29).
+  final String newTree;
+  /// The height of a tree or a building, asked in bands.
+  final String newHeightQ;
+  /// A tree 10–20 m: {size} is the range.
+  final String treeTallRange;
+  String treeTallRangeFor(String size) => treeTallRange.replaceAll('{size}', size);
+  /// A tree over 20 m: {size} is the limit.
+  final String treeVeryTall;
+  String treeVeryTallFor(String size) => treeVeryTall.replaceAll('{size}', size);
+  final String newAddAnother;
+  final String newListTitle;
+  final String newEdit;
+  final String newRemove;
   final String placeTitle;
   final String placeHint;
   final String placePickOnMap;
