@@ -38,8 +38,9 @@ class _InstallersPageState extends State<InstallersPage> {
   final Set<InstallerSystem> _systems = {};
   late Future<InstallerList> _list;
 
-  /// The regions offered stay those of the whole country, also while one is picked.
-  List<String> _regions = const [];
+  /// All of the country's regions (the backend always sends every one) and what they are called.
+  List<Region> _regions = const [];
+  RegionType? _regionType;
   bool _categoriesOpen = false;
 
   /// The interface language: the about texts come in it, and the list is alphabetical as it sorts.
@@ -63,7 +64,12 @@ class _InstallersPageState extends State<InstallersPage> {
           language: _language,
         );
     _list.then((l) {
-      if (mounted && _region == null) setState(() => _regions = l.regions);
+      if (mounted && l.country == _country) {
+        setState(() {
+          _regions = l.regions;
+          _regionType = l.regionType;
+        });
+      }
     }, onError: (_) {});
   }
 
@@ -90,7 +96,7 @@ class _InstallersPageState extends State<InstallersPage> {
         Wrap(
           spacing: 8,
           runSpacing: 8,
-          children: [_countryField(context), _regionField(context)],
+          children: [_countryField(context), if (_regions.isNotEmpty) _regionField(context)],
         ),
         const SizedBox(height: 16),
         FutureBuilder<InstallerList>(
@@ -221,18 +227,28 @@ class _InstallersPageState extends State<InstallersPage> {
   }
 
   Widget _countryField(BuildContext context) {
+    final t = context.t;
     final language = Localizations.localeOf(context).languageCode;
     final countries = Countries.sorted(language);
-    return _SmallDropdown<String>(
+    final current = _first(countries, (c) => c.code == _country);
+    return _SearchDropdown<String>(
       key: const ValueKey('country'),
-      value: _country,
-      items: [for (final c in countries) (c.code, '${c.flag}  ${c.name}')],
-      onChanged: (code) {
+      name: 'country',
+      selected: _country,
+      text: current == null ? _country : '${current.flag}  ${current.name}',
+      searchHint: t.country,
+      noResults: t.noResults,
+      items: [
+        for (final c in countries)
+          _Item(c.code, c.name, leading: c.flag, matches: (q) => Countries.matches(c, q)),
+      ],
+      onPicked: (code) {
         if (code == null || code == _country) return;
         _change(() {
           _country = code;
           _region = null;
           _regions = const [];
+          _regionType = null;
         });
       },
     );
@@ -240,52 +256,266 @@ class _InstallersPageState extends State<InstallersPage> {
 
   Widget _regionField(BuildContext context) {
     final t = context.t;
-    return _SmallDropdown<String?>(
+    final label = (_regionType ?? RegionType.region).label(t);
+    final current = _first(_regions, (r) => r.code == _region);
+    return _SearchDropdown<String>(
       key: const ValueKey('region'),
-      value: _region,
-      hint: t.installersRegion,
-      items: [(null, t.installersRegion), for (final r in _regions) (r, r)],
-      onChanged: (r) => _change(() => _region = r),
+      name: 'region',
+      selected: _region,
+      text: current?.name,
+      hint: label,
+      searchHint: label,
+      noResults: t.noResults,
+      all: label,
+      items: [
+        for (final r in _regions)
+          _Item(r.code, r.name,
+              matches: (q) => Countries.fold(r.name).contains(Countries.fold(q.trim())) ||
+                  r.code.toLowerCase().contains(q.trim().toLowerCase())),
+      ],
+      onPicked: (code) {
+        if (code == _region) return;
+        _change(() => _region = code);
+      },
     );
   }
 }
 
-/// A small dropdown, 170 px wide (Timi: the country and region fields smaller).
-class _SmallDropdown<T> extends StatelessWidget {
-  const _SmallDropdown({super.key, required this.value, required this.items, required this.onChanged, this.hint});
+E? _first<E>(Iterable<E> list, bool Function(E) test) {
+  for (final e in list) {
+    if (test(e)) return e;
+  }
+  return null;
+}
+
+/// One choice in a [_SearchDropdown]: its value, the text shown, and how a search finds it.
+class _Item<T> {
+  const _Item(this.value, this.label, {this.leading, required this.matches});
 
   final T value;
-  final List<(T, String)> items;
-  final ValueChanged<T?> onChanged;
+  final String label;
+
+  /// A flag before the text, for countries.
+  final String? leading;
+  final bool Function(String query) matches;
+}
+
+/// A small field (170 px, Timi: the country and region fields smaller) whose list opens downward right under
+/// it, with a search box on top (Timi, 2026-12-01: not a menu jumping over the field, and searchable). The
+/// search ignores case and accents: "iasi" finds Iași. [all], when given, is the first row and clears the
+/// choice (the region field's "every region").
+class _SearchDropdown<T> extends StatefulWidget {
+  const _SearchDropdown({
+    super.key,
+    required this.name,
+    required this.selected,
+    required this.text,
+    required this.items,
+    required this.onPicked,
+    required this.searchHint,
+    required this.noResults,
+    this.hint,
+    this.all,
+  });
+
+  /// For the keys of the search box and the rows: "$name-search", "$name-item-$value".
+  final String name;
+  final T? selected;
+
+  /// What the field shows for the choice; null: [hint].
+  final String? text;
   final String? hint;
+  final String? all;
+  final List<_Item<T>> items;
+  final ValueChanged<T?> onPicked;
+  final String searchHint;
+  final String noResults;
+
+  @override
+  State<_SearchDropdown<T>> createState() => _SearchDropdownState<T>();
+}
+
+class _SearchDropdownState<T> extends State<_SearchDropdown<T>> {
+  static const _width = 170.0;
+  static const _menuWidth = 260.0;
+  static const _menuHeight = 320.0;
+
+  final _portal = OverlayPortalController();
+  final _link = LayerLink();
+  final _search = TextEditingController();
+  final _group = Object();
+  String _query = '';
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  void _open() {
+    _search.clear();
+    setState(() => _query = '');
+    _portal.show();
+  }
+
+  void _close() {
+    if (!_portal.isShowing) return;
+    _portal.hide();
+    setState(() {});
+  }
+
+  void _pick(T? value) {
+    _close();
+    widget.onPicked(value);
+  }
+
+  List<_Item<T>> get _shown =>
+      _query.trim().isEmpty ? widget.items : [for (final i in widget.items) if (i.matches(_query)) i];
 
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    return Container(
-      width: 170,
-      height: 34,
-      padding: const EdgeInsets.symmetric(horizontal: 8),
-      decoration: BoxDecoration(
-        color: p.surface,
-        border: Border.all(color: p.border),
-        borderRadius: BorderRadius.circular(_radius),
+    final open = _portal.isShowing;
+    final hasText = widget.text != null;
+    return TapRegion(
+      groupId: _group,
+      onTapOutside: (_) => _close(),
+      child: CompositedTransformTarget(
+        link: _link,
+        child: OverlayPortal(
+          controller: _portal,
+          overlayChildBuilder: _menu,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(_radius),
+            onTap: open ? _close : _open,
+            child: Container(
+              width: _width,
+              height: 34,
+              padding: const EdgeInsets.only(left: 8, right: 4),
+              decoration: BoxDecoration(
+                color: p.surface,
+                border: Border.all(color: open ? p.primary : p.border),
+                borderRadius: BorderRadius.circular(_radius),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      widget.text ?? widget.hint ?? '',
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 13, color: hasText ? p.text : p.muted),
+                    ),
+                  ),
+                  Icon(open ? Icons.expand_less_rounded : Icons.expand_more_rounded, size: 18, color: p.muted),
+                ],
+              ),
+            ),
+          ),
+        ),
       ),
-      child: DropdownButtonHideUnderline(
-        child: DropdownButton<T>(
-          value: value,
-          isExpanded: true,
-          isDense: true,
-          menuMaxHeight: 380,
-          borderRadius: BorderRadius.circular(_radius),
-          icon: Icon(Icons.expand_more_rounded, size: 18, color: p.muted),
-          hint: hint == null ? null : Text(hint!, style: TextStyle(fontSize: 13, color: p.muted)),
-          style: TextStyle(fontSize: 13, color: p.text),
-          items: [
-            for (final (v, label) in items)
-              DropdownMenuItem<T>(value: v, child: Text(label, overflow: TextOverflow.ellipsis)),
+    );
+  }
+
+  Widget _menu(BuildContext context) {
+    final p = context.palette;
+    final shown = _shown;
+    final searching = _query.trim().isNotEmpty;
+    return CompositedTransformFollower(
+      link: _link,
+      showWhenUnlinked: false,
+      targetAnchor: Alignment.bottomLeft,
+      offset: const Offset(0, 4),
+      child: Align(
+        alignment: Alignment.topLeft,
+        child: TapRegion(
+          groupId: _group,
+          child: Material(
+            color: p.surface,
+            elevation: 6,
+            shadowColor: Colors.black26,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(_radius),
+              side: BorderSide(color: p.border),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: _menuWidth, minWidth: _menuWidth, maxHeight: _menuHeight),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(8, 8, 8, 4),
+                    child: SizedBox(
+                      height: 34,
+                      child: TextField(
+                        key: ValueKey('${widget.name}-search'),
+                        controller: _search,
+                        autofocus: MediaQuery.sizeOf(context).width >= 600,
+                        onChanged: (v) => setState(() => _query = v),
+                        onSubmitted: (_) {
+                          if (shown.isNotEmpty) _pick(shown.first.value);
+                        },
+                        style: TextStyle(fontSize: 13, color: p.text),
+                        decoration: InputDecoration(
+                          isDense: true,
+                          hintText: widget.searchHint,
+                          hintStyle: TextStyle(fontSize: 13, color: p.muted),
+                          prefixIcon: Icon(Icons.search_rounded, size: 18, color: p.muted),
+                          prefixIconConstraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                          contentPadding: const EdgeInsets.symmetric(vertical: 8),
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(_radius)),
+                        ),
+                      ),
+                    ),
+                  ),
+                  Flexible(
+                    child: shown.isEmpty && (searching || widget.all == null)
+                        ? Padding(
+                            padding: const EdgeInsets.all(14),
+                            child: Text(widget.noResults, style: TextStyle(fontSize: 13, color: p.muted)),
+                          )
+                        : ListView(
+                            shrinkWrap: true,
+                            padding: const EdgeInsets.only(bottom: 4),
+                            children: [
+                              if (widget.all != null && !searching)
+                                _row(context, null, widget.all!, null, muted: true),
+                              for (final i in shown) _row(context, i.value, i.label, i.leading),
+                            ],
+                          ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _row(BuildContext context, T? value, String label, String? leading, {bool muted = false}) {
+    final p = context.palette;
+    final on = value == widget.selected;
+    return InkWell(
+      key: ValueKey('${widget.name}-item-${value ?? 'all'}'),
+      onTap: () => _pick(value),
+      child: Container(
+        color: on ? p.selected : null,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        child: Row(
+          children: [
+            if (leading != null) ...[
+              Text(leading, style: const TextStyle(fontSize: 16)),
+              const SizedBox(width: 8),
+            ],
+            Expanded(
+              child: Text(label,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 13, color: muted ? p.muted : p.text)),
+            ),
+            if (on) Icon(Icons.check_rounded, size: 16, color: p.primary),
           ],
-          onChanged: onChanged,
         ),
       ),
     );
@@ -388,7 +618,7 @@ class _InstallerCardState extends State<InstallerCard> {
                     Text(c.name, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: p.text)),
                     const SizedBox(height: 2),
                     Text(
-                      c.regions.isEmpty ? t.installersWholeCountry : c.regions.join(', '),
+                      c.regions.isEmpty ? t.installersWholeCountry : c.regions.map((r) => r.name).join(', '),
                       style: TextStyle(fontSize: 12.5, color: p.muted),
                     ),
                   ],

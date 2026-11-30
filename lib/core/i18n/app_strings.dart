@@ -676,7 +676,15 @@ class AppStrings {
     required this.navInstallersShort,
     required this.installersCategory,
     required this.installersCategoryCount,
-    required this.installersRegion,
+    required this.regionCounty,
+    required this.regionState,
+    required this.regionLand,
+    required this.regionProvince,
+    required this.regionRegion,
+    required this.regionCanton,
+    required this.regionDistrict,
+    required this.regionMunicipality,
+    required this.regionPrefecture,
     required this.installersResults,
     required this.installersNone,
     required this.installersEmpty,
@@ -1527,7 +1535,15 @@ class AppStrings {
   final String navInstallersShort;
   final String installersCategory;
   final String installersCategoryCount;
-  final String installersRegion;
+  final String regionCounty;
+  final String regionState;
+  final String regionLand;
+  final String regionProvince;
+  final String regionRegion;
+  final String regionCanton;
+  final String regionDistrict;
+  final String regionMunicipality;
+  final String regionPrefecture;
   final String installersResults;
   final String installersNone;
   final String installersEmpty;

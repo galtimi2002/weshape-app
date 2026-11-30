@@ -18,19 +18,27 @@ import 'package:weshape_app/features/installers/installers_page.dart';
 /// narrow it, always alphabetical (the backend sorts); website and a phone number to copy, nothing sent.
 const _two = {
   'country': 'RO',
-  'regions': ['Alba', 'Cluj'],
+  'regionType': 'county',
+  'regions': [
+    {'code': 'RO-AB', 'name': 'Alba'},
+    {'code': 'RO-CJ', 'name': 'Cluj'},
+    {'code': 'RO-TM', 'name': 'Timiș'},
+  ],
   'companies': [
     {
       'id': 'aer-cald',
       'name': 'Aer Cald',
-      'regions': <String>[],
+      'regions': <Object>[],
       'systems': ['AIR_HEAT_PUMP'],
       'website': 'https://www.aercald.ro/',
     },
     {
       'id': 'solarnord',
       'name': 'SolarNord SRL',
-      'regions': ['Cluj', 'Alba'],
+      'regions': [
+        {'code': 'RO-AB', 'name': 'Alba'},
+        {'code': 'RO-CJ', 'name': 'Cluj'},
+      ],
       'systems': ['ROOFTOP_PV', 'BATTERY'],
       'phone': '+40 264 123 456',
       'about': 'Solar panels since 2015.',
@@ -77,17 +85,19 @@ void main() {
     test('asks for the country, region, systems and language, and reads the answer', () async {
       final list = await api().installers(
         country: 'RO',
-        region: 'Cluj',
+        region: 'RO-CJ',
         systems: {InstallerSystem.rooftopPv, InstallerSystem.battery},
         language: 'hu',
       );
       final url = asked.single;
       expect(url.path, '/api/v1/installers');
       expect(url.queryParametersAll['country'], ['RO']);
-      expect(url.queryParametersAll['region'], ['Cluj']);
+      expect(url.queryParametersAll['region'], ['RO-CJ']);
       expect(url.queryParametersAll['system'], ['ROOFTOP_PV', 'BATTERY']);
       expect(url.queryParametersAll['lang'], ['hu']);
-      expect(list.regions, ['Alba', 'Cluj']);
+      expect(list.regionType, RegionType.county);
+      expect(list.regions, const [Region('RO-AB', 'Alba'), Region('RO-CJ', 'Cluj'), Region('RO-TM', 'Timiș')]);
+      expect(list.companies[1].regions, const [Region('RO-AB', 'Alba'), Region('RO-CJ', 'Cluj')]);
       expect(list.companies.map((c) => c.name), ['Aer Cald', 'SolarNord SRL']);
       expect(list.companies[1].systems, [InstallerSystem.rooftopPv, InstallerSystem.battery]);
       expect(list.companies[0].regions, isEmpty);
@@ -105,6 +115,19 @@ void main() {
         'systems': ['ROOFTOP_PV', 'FUSION'],
       });
       expect(c.systems, [InstallerSystem.rooftopPv]);
+    });
+
+    test('every kind of region has a name in every language; an unknown kind reads as region', () {
+      AppLocalizations.byLanguageCode.forEach((code, t) {
+        for (final r in RegionType.values) {
+          expect(r.label(t).trim(), isNotEmpty, reason: '$code ${r.name}');
+        }
+      });
+      expect(RegionType.fromCode('voivodeship'), RegionType.region);
+      expect(RegionType.fromCode(null), isNull);
+      expect(RegionType.fromCode('land')!.label(AppLocalizations.byLanguageCode['hu']!), 'Tartomány');
+      expect(RegionType.fromCode('state')!.label(AppLocalizations.byLanguageCode['hu']!), 'Állam');
+      expect(RegionType.fromCode('county')!.label(AppLocalizations.byLanguageCode['hu']!), 'Megye');
     });
 
     test('every system has its own name in every language', () {
@@ -127,7 +150,7 @@ void main() {
       expect(find.text('Aer Cald'), findsOneWidget);
       expect(find.text('SolarNord SRL'), findsOneWidget);
       expect(find.text('Whole country'), findsOneWidget, reason: 'a company with no regions works in the whole country');
-      expect(find.text('Cluj, Alba'), findsOneWidget);
+      expect(find.text('Alba, Cluj'), findsOneWidget);
       expect(find.text('aercald.ro'), findsOneWidget, reason: 'the website shows as its plain address');
     });
 
@@ -171,18 +194,98 @@ void main() {
       expect(asked.last.queryParameters.containsKey('system'), isFalse, reason: 'ticked off again: every company');
     });
 
-    testWidgets('a region narrows the list; the regions offered are the country\'s', (tester) async {
+    testWidgets('a region narrows the list; every region of the country is offered', (tester) async {
       tester.view.physicalSize = const Size(1200, 1000);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       await tester.pumpWidget(page());
       await tester.pumpAndSettle();
-      expect(find.text('Region'), findsWidgets, reason: 'the field is named, not "all regions"');
+      expect(find.text('County'), findsWidgets, reason: 'Romania\'s regions are counties, and the field says so');
       await tester.tap(find.byKey(const ValueKey('region')));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Cluj').last);
+      expect(find.byKey(const ValueKey('region-item-RO-TM')), findsOneWidget,
+          reason: 'a county with no company of its own is offered too');
+      expect(tester.getTopLeft(find.byKey(const ValueKey('region-search'))).dy,
+          greaterThan(tester.getBottomLeft(find.byKey(const ValueKey('region'))).dy),
+          reason: 'the list opens downward, under the field');
+      await tester.tap(find.byKey(const ValueKey('region-item-RO-CJ')));
       await tester.pumpAndSettle();
-      expect(asked.last.queryParameters['region'], 'Cluj');
+      expect(asked.last.queryParameters['region'], 'RO-CJ', reason: 'asked for by its code');
+      expect(find.byKey(const ValueKey('region-search')), findsNothing, reason: 'closed after picking');
+      expect(find.text('Cluj'), findsOneWidget, reason: 'the field shows the county picked');
+    });
+
+    testWidgets('the region list can be searched, without accents; the first row clears the choice', (tester) async {
+      tester.view.physicalSize = const Size(1200, 1000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(page());
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('region')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const ValueKey('region-search')), 'timis');
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('region-item-RO-TM')), findsOneWidget);
+      expect(find.byKey(const ValueKey('region-item-RO-CJ')), findsNothing);
+      await tester.enterText(find.byKey(const ValueKey('region-search')), 'xyz');
+      await tester.pumpAndSettle();
+      expect(find.text('No matches'), findsOneWidget);
+      await tester.enterText(find.byKey(const ValueKey('region-search')), '');
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('region-item-RO-TM')));
+      await tester.pumpAndSettle();
+      expect(asked.last.queryParameters['region'], 'RO-TM');
+      await tester.tap(find.byKey(const ValueKey('region')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('region-item-all')));
+      await tester.pumpAndSettle();
+      expect(asked.last.queryParameters.containsKey('region'), isFalse, reason: 'every county again');
+    });
+
+    testWidgets('the country list opens downward and can be searched too; a tap outside closes it', (tester) async {
+      tester.view.physicalSize = const Size(1200, 1000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(page());
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('country')));
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(find.byKey(const ValueKey('country-search'))).dy,
+          greaterThan(tester.getBottomLeft(find.byKey(const ValueKey('country'))).dy));
+      await tester.tapAt(const Offset(1100, 900));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('country-search')), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('country')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const ValueKey('country-search')), 'hungary');
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('country-item-HU')), findsOneWidget);
+      expect(find.byKey(const ValueKey('country-item-RO')), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('country-item-HU')));
+      await tester.pumpAndSettle();
+      expect(asked.last.queryParameters['country'], 'HU');
+    });
+
+    testWidgets('the field is named after the country\'s regions; a country with none has no region field',
+        (tester) async {
+      answer = {
+        'country': 'RO',
+        'regionType': 'state',
+        'regions': [
+          {'code': 'US-CA', 'name': 'California'},
+        ],
+        'companies': <Object>[],
+      };
+      tester.view.physicalSize = const Size(1200, 1000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(page());
+      await tester.pumpAndSettle();
+      expect(find.text('State'), findsWidgets);
+      answer = {'country': 'RO', 'regions': <Object>[], 'companies': <Object>[]};
+      await tester.tap(find.byKey(const ValueKey('system-BIOGAS')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('region')), findsNothing);
     });
 
     testWidgets('on a phone the categories are one list of ticks', (tester) async {
@@ -205,7 +308,7 @@ void main() {
     });
 
     testWidgets('no company in the country, and none for the filters, say so differently', (tester) async {
-      answer = {'country': 'RO', 'regions': <String>[], 'companies': <Object>[]};
+      answer = {'country': 'RO', 'regions': <Object>[], 'companies': <Object>[]};
       tester.view.physicalSize = const Size(1200, 1000);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
