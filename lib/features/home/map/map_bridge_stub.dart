@@ -65,6 +65,12 @@ class _NoMap implements MapBridge {
   Stream<List<List<double>>> get drawn => const Stream.empty();
   @override
   void requestRoads(double lat, double lon, double metres) {}
+
+  @override
+  void setPlot(List<List<double>> corners, Color color, {bool editable = false}) {}
+
+  @override
+  Stream<List<List<double>>> get plotMoved => const Stream.empty();
   @override
   Stream<List<(double, List<List<double>>)>> get roads => const Stream.empty();
   @override

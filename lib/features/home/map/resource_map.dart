@@ -58,6 +58,9 @@ class ResourceMap extends StatefulWidget {
     this.peekHeights,
     this.peekMarkedTrees = const [],
     this.peekSelected,
+    this.peekPlot,
+    this.peekPlotEditable = false,
+    this.onPeekPlot,
   });
 
   /// From the profile; the map opens on this country.
@@ -130,6 +133,13 @@ class ResourceMap extends StatefulWidget {
 
   /// While [peek]: the building picked, outlined more strongly.
   final String? peekSelected;
+
+  /// While [peek]: the person's plot, corners [latitude, longitude], if it is shown.
+  final List<List<double>>? peekPlot;
+
+  /// While [peekPlot]: its corners can be dragged (each change goes to [onPeekPlot]).
+  final bool peekPlotEditable;
+  final void Function(List<List<double>> corners)? onPeekPlot;
 
   @override
   State<ResourceMap> createState() => _ResourceMapState();
@@ -272,6 +282,9 @@ class _ResourceMapState extends State<ResourceMap> {
       _select(p.lat, p.lon, zoom: p.zoom);
     });
     MapPeek.place.addListener(_peekMoved);
+    _plotMoved = _map.plotMoved.listen((corners) {
+      if (widget.peek != null && widget.peekPlotEditable) widget.onPeekPlot?.call(corners);
+    });
     _drawn = _map.drawn.listen((corners) {
       if (widget.peek != null && widget.peekDrawing) widget.onPeekDrawn?.call(corners);
     });
@@ -356,6 +369,7 @@ class _ResourceMapState extends State<ResourceMap> {
     _clicks?.cancel();
     MapPeek.place.removeListener(_peekMoved);
     _drawn?.cancel();
+    _plotMoved?.cancel();
     _roads?.cancel();
     _toastTimer?.cancel();
     _blockerTimer?.cancel();
@@ -381,6 +395,10 @@ class _ResourceMapState extends State<ResourceMap> {
     if (oldWidget.active != widget.active || (oldWidget.peek == null) != (widget.peek == null)) _syncInteractive();
     if (widget.peek != null && widget.peekMark != oldWidget.peekMark) _showPeekMark();
     if (widget.peek != null && widget.peekShape != oldWidget.peekShape) _showPeekShape();
+    if (widget.peek != null &&
+        (!_samePlot(widget.peekPlot, oldWidget.peekPlot) || widget.peekPlotEditable != oldWidget.peekPlotEditable)) {
+      _showPeekPlot();
+    }
     if (widget.peek != null &&
         (widget.peekDrawing != oldWidget.peekDrawing || widget.peekDrawLine != oldWidget.peekDrawLine)) {
       _map.setDrawMode(widget.peekDrawing, line: widget.peekDrawLine);
@@ -409,6 +427,7 @@ class _ResourceMapState extends State<ResourceMap> {
   // ------------------------------------------------------------------ peek (the assessment's map)
 
   StreamSubscription<List<List<double>>>? _drawn;
+  StreamSubscription<List<List<double>>>? _plotMoved;
   StreamSubscription<List<(double, List<List<double>>)>>? _roads;
 
   /// The map's size when it last flew to the peek place; the place is placed by it.
@@ -435,6 +454,7 @@ class _ResourceMapState extends State<ResourceMap> {
     _map.setBuildings(BuildingsAt.pointGeoJson(place.lat, place.lon), context.palette.primary);
     _showPeekMark();
     _showPeekShape();
+    _showPeekPlot();
     _map.setDrawMode(widget.peekDrawing, line: widget.peekDrawLine);
     _map.flyTo(place.lat, place.lon, zoom: MapPeek.zoom, offset: MapPeek.offsetFor(size));
     // The roads, so nothing drawn reaches onto them (read once the tiles are there).
@@ -525,6 +545,20 @@ class _ResourceMapState extends State<ResourceMap> {
   }
 
   /// The outline being drawn on the assessment's map, if any.
+  /// The person's plot, with handles on its corners while it can be changed.
+  void _showPeekPlot() {
+    _map.setPlot(widget.peekPlot ?? const [], context.palette.green, editable: widget.peekPlotEditable);
+  }
+
+  static bool _samePlot(List<List<double>>? a, List<List<double>>? b) {
+    if (identical(a, b)) return true;
+    if (a == null || b == null || a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i][0] != b[i][0] || a[i][1] != b[i][1]) return false;
+    }
+    return true;
+  }
+
   void _showPeekShape() {
     _map.setDrawing(widget.peekShape ?? '', context.palette.green);
     _roadsAroundShape();
@@ -593,6 +627,7 @@ class _ResourceMapState extends State<ResourceMap> {
     _map.setDrawMode(false);
     _map.clearMarker();
     _map.setDrawing('', context.palette.green);
+    _map.setPlot(const [], context.palette.green);
     _map.setBuildings('', context.palette.primary);
     _map.setOverlayVisible(true);
     _overlayUrl = null;

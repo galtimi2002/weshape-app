@@ -9,7 +9,7 @@
   'use strict';
   // Must match _bridgeVersion in map_bridge_web.dart. A newer copy replaces an older one
   // (after a hot restart the page still holds the previous script).
-  var VERSION = 31;
+  var VERSION = 32;
   if (window.WeShapeMap && window.WeShapeMap.version === VERSION) return;
   if (window.WeShapeMap && window.WeShapeMap.destroy) {
     try { window.WeShapeMap.destroy(); } catch (e) { /* already gone */ }
@@ -370,6 +370,120 @@
     if (state.onDraw) state.onDraw(JSON.stringify(ring.map(function (c) { return [c[1], c[0]]; })));
   }
 
+  // ---------------------------------------------------------------- the plot
+
+  // The person's plot: an outline whose corners can be dragged while it is editable; the dot in
+  // the middle of a side pulls out a new corner. state.plot: {ring: [[lon, lat], ...], color,
+  // editable} or null. Letting go reports the corners as [[lat, lon], ...].
+  var plotDrag = null;
+
+  function plotData() {
+    var p = state.plot;
+    var f = [];
+    if (p && p.ring.length >= 3) {
+      var ring = p.ring;
+      f.push({ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [ring.concat([ring[0]])] } });
+      if (p.editable) {
+        ring.forEach(function (c, i) {
+          var d = ring[(i + 1) % ring.length];
+          f.push({ type: 'Feature', properties: { mid: i }, geometry: { type: 'Point', coordinates: [(c[0] + d[0]) / 2, (c[1] + d[1]) / 2] } });
+        });
+        ring.forEach(function (c, i) {
+          f.push({ type: 'Feature', properties: { corner: i }, geometry: { type: 'Point', coordinates: c } });
+        });
+      }
+    }
+    return { type: 'FeatureCollection', features: f };
+  }
+
+  function applyPlot() {
+    var color = (state.plot && state.plot.color) || '#2E9D5B';
+    var source = map.getSource('ws-plot');
+    if (source) {
+      source.setData(plotData());
+    } else {
+      map.addSource('ws-plot', { type: 'geojson', data: plotData() });
+      map.addLayer({ id: 'ws-plot-fill', type: 'fill', source: 'ws-plot',
+        filter: ['==', ['geometry-type'], 'Polygon'], paint: { 'fill-color': color, 'fill-opacity': 0.14 } });
+      map.addLayer({ id: 'ws-plot-line', type: 'line', source: 'ws-plot',
+        filter: ['==', ['geometry-type'], 'Polygon'], paint: { 'line-color': color, 'line-width': 3 } });
+      map.addLayer({ id: 'ws-plot-mid', type: 'circle', source: 'ws-plot', filter: ['has', 'mid'],
+        paint: { 'circle-radius': 5, 'circle-color': color, 'circle-opacity': 0.55, 'circle-stroke-width': 1.5, 'circle-stroke-color': '#FFFFFF' } });
+      map.addLayer({ id: 'ws-plot-corner', type: 'circle', source: 'ws-plot', filter: ['has', 'corner'],
+        paint: { 'circle-radius': 8, 'circle-color': '#FFFFFF', 'circle-stroke-width': 3, 'circle-stroke-color': color } });
+    }
+    ['ws-plot-fill', 'ws-plot-line', 'ws-plot-mid', 'ws-plot-corner'].forEach(function (id) { map.moveLayer(id); });
+    // The outline under the buildings, its handles over everything.
+    if (map.getLayer('ws-buildings-fill')) {
+      map.moveLayer('ws-plot-fill', 'ws-buildings-fill');
+      map.moveLayer('ws-plot-line', 'ws-buildings-fill');
+    }
+    map.setPaintProperty('ws-plot-fill', 'fill-color', color);
+    map.setPaintProperty('ws-plot-line', 'line-color', color);
+    map.setPaintProperty('ws-plot-mid', 'circle-color', color);
+    map.setPaintProperty('ws-plot-corner', 'circle-stroke-color', color);
+  }
+
+  // The handle under a point of the canvas, with some room for a finger.
+  function plotHandleAt(point, room) {
+    if (!state.plot || !state.plot.editable || !map.getLayer('ws-plot-corner')) return null;
+    var box = [[point.x - room, point.y - room], [point.x + room, point.y + room]];
+    var hit = map.queryRenderedFeatures(box, { layers: ['ws-plot-corner'] });
+    if (hit.length) return { corner: Number(hit[0].properties.corner) };
+    hit = map.queryRenderedFeatures(box, { layers: ['ws-plot-mid'] });
+    if (hit.length) return { mid: Number(hit[0].properties.mid) };
+    return null;
+  }
+
+  function plotStart(e) {
+    if (!state.interactive || plotDrag || drag) return false;
+    var touches = e.originalEvent && e.originalEvent.touches;
+    if (touches && touches.length > 1) return false;
+    var handle = plotHandleAt(e.point, touches ? 18 : 10);
+    if (!handle) return false;
+    if (e.preventDefault) e.preventDefault();
+    if (e.originalEvent && e.originalEvent.cancelable) e.originalEvent.preventDefault();
+    var index = handle.corner;
+    if (handle.mid !== undefined) {
+      // A new corner in the middle of that side.
+      var ring = state.plot.ring, a = ring[handle.mid], b = ring[(handle.mid + 1) % ring.length];
+      index = handle.mid + 1;
+      ring.splice(index, 0, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]);
+    }
+    plotDrag = { index: index };
+    map.dragPan.disable();
+    window.addEventListener('mousemove', plotMove, true);
+    window.addEventListener('touchmove', plotMove, { capture: true, passive: false });
+    window.addEventListener('mouseup', plotEnd, true);
+    window.addEventListener('touchend', plotEnd, true);
+    window.addEventListener('touchcancel', plotEnd, true);
+    return true;
+  }
+
+  function plotMove(ev) {
+    if (!plotDrag || !state.plot) return;
+    if (ev.cancelable) ev.preventDefault();
+    ev.stopPropagation();
+    var ll = map.unproject(canvasPoint(ev));
+    state.plot.ring[plotDrag.index] = [ll.lng, ll.lat];
+    applyPlot();
+  }
+
+  function plotEnd() {
+    window.removeEventListener('mousemove', plotMove, true);
+    window.removeEventListener('touchmove', plotMove, { capture: true });
+    window.removeEventListener('mouseup', plotEnd, true);
+    window.removeEventListener('touchend', plotEnd, true);
+    window.removeEventListener('touchcancel', plotEnd, true);
+    if (!plotDrag) return;
+    plotDrag = null;
+    state.drawnAt = Date.now();
+    if (!state.drawMode) map.dragPan.enable();
+    if (state.plot && state.onPlot) {
+      state.onPlot(JSON.stringify(state.plot.ring.map(function (c) { return [c[1], c[0]]; })));
+    }
+  }
+
   // ---------------------------------------------------------------- building outlines
 
   // The building picked for the assessment (accent) and the ones around it (grey), on top of
@@ -504,6 +618,13 @@
     if (map.getLayer('ws-buildings-place')) map.moveLayer('ws-buildings-place');
     if (map.getLayer('ws-buildings-label')) map.moveLayer('ws-buildings-label');
     if (map.getLayer('ws-trees-label')) map.moveLayer('ws-trees-label');
+    // The plot's outline under the buildings, its handles above them.
+    if (map.getLayer('ws-plot-fill')) {
+      map.moveLayer('ws-plot-fill', 'ws-buildings-fill');
+      map.moveLayer('ws-plot-line', 'ws-buildings-fill');
+      map.moveLayer('ws-plot-mid');
+      map.moveLayer('ws-plot-corner');
+    }
     applyBuildingColors();
     tiltFor3d();
   }
@@ -907,8 +1028,13 @@
           queued.forEach(function (fn) { fn(); });
         });
         // Drawing a rectangle by dragging (see setDrawMode).
-        map.on('mousedown', drawStart);
-        map.on('touchstart', drawStart);
+        // A plot corner pressed: it is dragged; otherwise maybe a rectangle is drawn.
+        map.on('mousedown', function (e) { if (!plotStart(e)) drawStart(e); });
+        map.on('touchstart', function (e) { if (!plotStart(e)) drawStart(e); });
+        map.on('mousemove', function (e) {
+          if (plotDrag || drag || state.drawMode) return;
+          map.getCanvas().style.cursor = plotHandleAt(e.point, 6) ? 'move' : 'crosshair';
+        });
         map.on('click', function (e) {
           if (!state.interactive || !state.onClick) return;
           // Phones send a late "click" after a tap; if the tap closed a card, its blocker is gone
@@ -1036,6 +1162,22 @@
     /** fn(json): a rectangle was drawn; json is its corners [[lat, lon], ...]. */
     setOnDraw: function (fn) { state.onDraw = fn; },
 
+    /**
+     * The person's plot: corners [[lat, lon], ...] (none: no plot), drawn in color; while
+     * editable its corners can be dragged and new ones pulled out of its sides.
+     */
+    setPlot: function (json, color, editable) {
+      var corners = json ? JSON.parse(json) : [];
+      if (plotDrag) return;
+      state.plot = corners.length >= 3
+        ? { ring: corners.map(function (c) { return [c[1], c[0]]; }), color: color, editable: !!editable }
+        : null;
+      whenLoaded(applyPlot);
+    },
+
+    /** fn(json): a corner of the plot was moved; json is all its corners [[lat, lon], ...]. */
+    setOnPlot: function (fn) { state.onPlot = fn; },
+
     /** fn(json): the roads asked for with requestRoads, as [{w, c: [[lat, lon], ...]}]. */
     setOnRoads: function (fn) { state.onRoads = fn; },
 
@@ -1151,7 +1293,7 @@
       if (resizeObserver) resizeObserver.disconnect();
       if (map) map.remove();
       map = null; loaded = false; container = null; mapDiv = null; shield = null; original = null; labelFields = null; marker = null;
-      resizeObserver = null; pending = []; state.overlay = null; state.buildings = null; state.drawing = null; state.overlayKey = null; state.overlayKind = null;
+      resizeObserver = null; pending = []; state.overlay = null; state.buildings = null; state.drawing = null; state.plot = null; state.overlayKey = null; state.overlayKind = null;
       attributionControl = null;
     }
   };

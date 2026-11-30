@@ -97,6 +97,14 @@ abstract class MapBridge {
   /// Roads near a place: each with the half width kept free (m) and its line [lat, lon].
   Stream<List<(double, List<List<double>>)>> get roads;
 
+  /// The person's plot: its corners [latitude, longitude] (fewer than 3: none), in [color].
+  /// While [editable] its corners can be dragged and new ones pulled out of its sides; each
+  /// change arrives on [plotMoved].
+  void setPlot(List<List<double>> corners, Color color, {bool editable = false});
+
+  /// All corners [latitude, longitude] of the plot, after one was dragged.
+  Stream<List<List<double>>> get plotMoved;
+
   /// Something the person draws on the map (the outline of a new thing): a FeatureCollection
   /// of its area, line and corners, in [color]. An empty string clears it.
   void setDrawing(String geoJson, Color color);

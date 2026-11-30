@@ -22,6 +22,7 @@ import '../home/map/geocoder.dart';
 import '../home/map/map_peek.dart';
 import 'controls.dart';
 import 'currencies.dart';
+import 'home_3d.dart';
 import 'home_answers.dart';
 import 'page_frame.dart';
 import 'submission.dart';
@@ -265,6 +266,10 @@ class _AssessmentFlowState extends State<AssessmentFlow> {
       // trees, a pool), so everything after can count with how the place really is (Timi,
       // 2026-11-29).
       'newThing',
+      // Then their plot, round the building they said is theirs (Timi, 2026-11-29).
+      if (a.mainBuilding != null) 'plot',
+      // And their building in 3D, with its plot and what is round it (Timi, 2026-11-29).
+      if (a.mainBuilding != null) 'home3d',
       'uses',
       if (a.uses.contains(Use.heating)) ...[
         'building',
@@ -349,6 +354,8 @@ class _AssessmentFlowState extends State<AssessmentFlow> {
               wind: _askWind,
             ),
           'exclude' => _ExcludeStep(answers: a, nav: nav),
+          'plot' => _PlotStep(answers: a, nav: nav),
+          'home3d' => _HomeStep(answers: a, nav: nav),
           _ => _NewThingStep(answers: a, nav: nav),
         };
         return AnimatedSwitcher(
@@ -3188,19 +3195,20 @@ class _KeepWhy extends StatelessWidget {
   }
 }
 
-class _NewThingStep extends StatefulWidget {
-  const _NewThingStep({required this.answers, required this.nav});
+/// A step over the assessment's map: the question in a panel (left on wide screens, on top on
+/// narrow ones, with the buttons at the bottom), the map free to use wherever the panels leave
+/// room.
+class _OverMapPage extends StatefulWidget {
+  const _OverMapPage({required this.question, required this.buttons});
 
-  final HomeAnswers answers;
-  final _Nav nav;
+  final List<Widget> question;
+  final Widget buttons;
 
   @override
-  State<_NewThingStep> createState() => _NewThingStepState();
+  State<_OverMapPage> createState() => _OverMapPageState();
 }
 
-class _NewThingStepState extends State<_NewThingStep> {
-  /// A mark further than this from the place belongs to an earlier place: asked again.
-  static const _markRangeM = 600.0;
+class _OverMapPageState extends State<_OverMapPage> {
   static const _fade = 36.0;
 
   /// From this width the question sits on the left and the map on the right.
@@ -3208,12 +3216,6 @@ class _NewThingStepState extends State<_NewThingStep> {
 
   final _first = GlobalKey();
   final _second = GlobalKey();
-
-  /// "The road cannot be part of the area": shown for the change that moved the outline off
-  /// a road, until the next change or for 4 seconds.
-  int _noticeFor = 0;
-  bool _noticeTimedOut = false;
-  Timer? _noticeTimer;
 
   /// Puts the place in the middle of the map left free by the panels, and tells the map
   /// where the panels are (their clicks are the page's).
@@ -3244,10 +3246,583 @@ class _NewThingStepState extends State<_NewThingStep> {
     if (!listEquals(MapPeek.blockers.value, rects)) MapPeek.blockers.value = rects;
   }
 
+  /// Pages over the map now (two while one step fades into the next).
+  static int _open = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _open++;
+  }
+
+  @override
+  void dispose() {
+    // The panels' areas go with the last page over the map, not while the next one is there.
+    if (--_open == 0) MapPeek.blockers.value = const [];
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final phone = MediaQuery.sizeOf(context).width < 700;
+    final question = widget.question;
+    final buttons = widget.buttons;
+    WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
+    Widget panel(Key key, List<Widget> children, EdgeInsets padding, {double maxWidth = 680}) => DecoratedBox(
+          key: key,
+          decoration: BoxDecoration(gradient: p.stageGradient),
+          child: SingleChildScrollView(
+            child: Align(
+              alignment: Alignment.topCenter,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: maxWidth),
+                child: Padding(
+                  padding: padding,
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
+                ),
+              ),
+            ),
+          ),
+        );
+    Widget fade(Alignment from, {double? width, double? height}) => IgnorePointer(
+          child: Container(
+            width: width,
+            height: height,
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: from,
+                end: -from,
+                colors: [p.stageMiddle, p.stageMiddle.withValues(alpha: 0)],
+              ),
+            ),
+          ),
+        );
+    final side = phone ? 18.0 : 28.0;
+
+    return LayoutBuilder(builder: (context, constraints) {
+      final size = constraints.biggest;
+      // Wherever the panels leave room, the page is empty: the map under it is moved,
+      // zoomed and double-clicked directly.
+      if (size.width >= _sideBySide) {
+        // Laptop: the question (and everything about it) on the left, the map on the right.
+        final width = math.min(600.0, size.width * 0.45);
+        return Stack(
+          children: [
+            Positioned(
+              left: 0,
+              top: 0,
+              bottom: 0,
+              width: width,
+              child: panel(_first, [...question, const SizedBox(height: 28), buttons],
+                  const EdgeInsets.fromLTRB(40, 36, 32, 24)),
+            ),
+            Positioned(left: width, top: 0, bottom: 0, child: fade(Alignment.centerLeft, width: _fade)),
+          ],
+        );
+      }
+      // Phone and narrow windows: the question on top, the buttons at the bottom, the map
+      // between them.
+      return Stack(
+        children: [
+          Positioned(
+            left: 0,
+            right: 0,
+            top: 0,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: size.height * 0.48),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Flexible(child: panel(_first, question, EdgeInsets.fromLTRB(side, phone ? 14 : 28, side, 6))),
+                  fade(Alignment.topCenter, height: _fade),
+                ],
+              ),
+            ),
+          ),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                fade(Alignment.bottomCenter, height: _fade),
+                panel(_second, [buttons], EdgeInsets.fromLTRB(side, 2, side, phone ? 8 : 14)),
+              ],
+            ),
+          ),
+        ],
+      );
+    });
+  }
+}
+
+/// The person's building in 3D (Timi, 2026-11-29): its real outline and height, with the plot,
+/// the roads, the trees and the buildings round it. Only the building changes: its roof (shape
+/// and pitch), what is on the roof (a tap puts it there) and its balconies.
+class _HomeStep extends StatelessWidget {
+  const _HomeStep({required this.answers, required this.nav});
+
+  final HomeAnswers answers;
+  final _Nav nav;
+
+  /// The direction of a compass bearing (0 north), from the short names "N,NE,…,NW".
+  static String _towards(String names, double deg) {
+    final list = names.split(',');
+    if (list.length != 8) return '';
+    return list[((deg + 22.5) / 45).floor() % 8].trim();
+  }
+
+  void _tap(HomeModel m, String hit, V3 at) {
+    final a = answers;
+    final tool = a.homeTool;
+    if (tool == null) return;
+    if (tool == 'yard') {
+      if (hit == 'ground') a.update((x) => x.setYardAt(at.x, at.y));
+      return;
+    }
+    if (tool == 'flatWindows') {
+      final flat = m.flat;
+      if (flat == null) return;
+      if (hit.startsWith('flatWindow:')) {
+        // On one of their windows: it goes.
+        final i = int.tryParse(hit.substring(11));
+        if (i != null) a.update((x) => x.removeFlatWindow(i));
+      } else if (hit == 'flat:0') {
+        // On the flat's band: a window there, where the tap was along the side.
+        final pa = m.outline[flat.wall], pb = m.outline[(flat.wall + 1) % m.outline.length];
+        final along = (at - pa).dot((pb - pa).unit);
+        a.update((x) => x.toggleFlatWindowAt(along));
+      }
+      return;
+    }
+    if (tool == 'balcony' || tool == 'flat') {
+      if (!hit.startsWith('wall:')) return;
+      final i = int.tryParse(hit.substring(5));
+      if (i == null || i >= m.outline.length) return;
+      final pa = m.outline[i], pb = m.outline[(i + 1) % m.outline.length];
+      final d = pb - pa;
+      final len2 = d.dot(d);
+      if (len2 < 1e-6) return;
+      final along = (at - pa).dot(d) / len2;
+      final level = (at.z / HomeAnswers.levelM).floor() + 1;
+      a.update((x) => tool == 'flat' ? x.setFlatSpot(i, along, level) : x.addBalcony(i, along, level));
+    } else if (hit.startsWith('roof:') && !a.inBlock) {
+      a.update((x) => x.addRoofThing(tool, at.x, at.y));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.t;
+    final p = context.palette;
+    final a = answers;
+    final phone = MediaQuery.sizeOf(context).width < 700;
+    final model = HomeModel.of(a);
+    final scene = model == null ? null : HomeScene.build(model);
+    final tool = a.homeTool;
+    final roofTool = roofThingKinds.contains(tool) ? tool : null;
+
+    String thingLabel(String kind) => switch (kind) {
+          'chimney' => t.roofChimney,
+          'skylight' => t.roofSkylight,
+          'dormer' => t.roofDormer,
+          'balcony' => t.wallBalcony,
+          _ => t.roofOther,
+        };
+    Widget hint(String text) => Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(Icons.touch_app_outlined, size: 18, color: p.primary),
+              const SizedBox(width: 8),
+              Expanded(child: Text(text, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: p.text))),
+            ],
+          ),
+        );
+    Widget row(String text, VoidCallback onRemove, {Widget? extra}) => Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Row(
+            children: [
+              Expanded(child: Text(text, style: TextStyle(fontSize: 14, color: p.text))),
+              if (extra != null) extra,
+              TextButton(onPressed: onRemove, child: Text(t.newRemove)),
+            ],
+          ),
+        );
+
+    // The compass side of a side of the building.
+    String sideOf(int wall) {
+      if (model == null || wall < 0 || wall >= model.outline.length) return '';
+      final d = model.outline[(wall + 1) % model.outline.length] - model.outline[wall];
+      return ' · ${_towards(t.compassShort, HomeScene.facingDeg(V3(d.y, -d.x).unit))}';
+    }
+
+    Widget toolChip(String kind, String label) => ChoiceChips<String>(
+          values: [kind],
+          label: (_) => label,
+          selected: tool == kind ? kind : null,
+          onSelect: (k) => a.update((x) {
+            x.homeTool = x.homeTool == k ? null : k;
+            x.homeNotice = null;
+          }),
+        );
+
+    final things = a.roofThingsShown;
+    final balconies = a.balconiesShown;
+    final block = a.inBlock;
+    // The hint under the chosen tool: where to tap; or why the last tap put nothing there.
+    Widget notice(String text) => Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(Icons.info_outline_rounded, size: 18, color: p.muted),
+              const SizedBox(width: 8),
+              Expanded(child: Text(text, style: TextStyle(fontSize: 13.5, color: p.text))),
+            ],
+          ),
+        );
+    Widget toolHint(String kind, String where) {
+      if (!a.canAdd(kind)) {
+        return notice(t.limitFor('${kind == 'balcony' ? (block ? balconyMaxFlat : balconyMaxHouse) : roofThingMax[kind]}'));
+      }
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          hint(where),
+          if (kind != 'balcony' && a.homeNotice == 'tooClose') notice(t.roofTooClose),
+          if (kind != 'balcony' && a.homeNotice == 'full') notice(t.roofFull),
+        ],
+      );
+    }
+    return _StepPage(
+      nav: nav,
+      title: block ? t.blockTitle : t.homeTitle,
+      note: block ? t.blockNote : t.homeNote,
+      children: [
+        if (model != null)
+          HomeView3D(
+            model: model,
+            highlight: switch (tool) {
+              null || 'yard' || 'flatWindows' => null,
+              'balcony' || 'flat' => 'wall',
+              _ => block ? null : 'roof',
+            },
+            onTap: (hit, at) => _tap(model, hit, at),
+            onDragYard: tool == 'yard' && a.yardShown != null ? (p) => a.update((x) => x.setYardAt(p.x, p.y)) : null,
+            northLabel: t.compassShort.split(',').first.trim(),
+            turnLabel: t.homeTurn,
+          ),
+        if (!block) ...[
+        _gap,
+        Row(
+          children: [
+            Flexible(child: FieldLabel(t.roofShapeLabel)),
+            if (a.roofShape == null && a.roofFromMap != null) ...[
+              const SizedBox(width: 8),
+              Text(t.roofFromMap, style: TextStyle(fontSize: 12.5, color: p.muted)),
+            ],
+          ],
+        ),
+        ChoiceChips<RoofShape>(
+          values: RoofShape.values,
+          label: (v) => switch (v) {
+            RoofShape.gable => t.roofGable,
+            RoofShape.hip => t.roofHip,
+            RoofShape.flat => t.faceFlat,
+          },
+          selected: a.roofDrawn,
+          onSelect: a.setRoofShape,
+        ),
+        if (a.roofDrawn != RoofShape.flat) ...[
+          const SizedBox(height: 14),
+          FieldLabel(t.roofPitchLabel),
+          ChoiceChips<RoofPitch>(
+            values: RoofPitch.values,
+            label: (v) => switch (v) {
+              RoofPitch.low => t.pitchLow,
+              RoofPitch.medium => t.pitchMedium,
+              RoofPitch.steep => t.pitchSteep,
+            },
+            selected: a.roofPitch ?? RoofPitch.medium,
+            onSelect: (v) => a.update((x) => x.roofPitch = v),
+          ),
+        ],
+        _gap,
+        FieldLabel(t.onRoofLabel),
+        ChoiceChips<String>(
+          values: roofThingKinds,
+          label: thingLabel,
+          selected: roofTool,
+          onSelect: (k) => a.update((x) {
+            x.homeTool = x.homeTool == k ? null : k;
+            x.homeNotice = null;
+          }),
+        ),
+        if (roofTool != null) toolHint(roofTool, phone ? t.onRoofHintTouch : t.onRoofHint),
+        for (var i = 0; i < things.length; i++)
+          () {
+            final th = things[i];
+            final x = (th['x'] as num).toDouble(), y = (th['y'] as num).toDouble();
+            final down = scene?.downhill(x, y);
+            final side = down == null ? '' : ' · ${_towards(t.compassShort, HomeScene.facingDeg(down))}';
+            return row('${thingLabel(th['kind'] as String)}$side', () => a.update((z) => z.removeRoofThing(i)));
+          }(),
+        ],
+        if (block) ...[
+          _gap,
+          FieldLabel(t.blockFloorsQ),
+          NumberField(
+            value: a.blockFloors?.toDouble(),
+            width: 110,
+            onChanged: (v) => a.update((x) => x.setBlockFloors(v == null || v < 1 ? null : v.round().clamp(1, 200))),
+          ),
+          const SizedBox(height: 14),
+          FieldLabel(t.flatFloorQ),
+          NumberField(
+            value: a.flatFloor?.toDouble(),
+            width: 110,
+            onChanged: (v) => a.update((x) => x.setFlatFloor(v == null || v < 0 ? null : v.round())),
+          ),
+          if (a.flatFloor != null && a.blockFloors != null && a.flatFloor! >= a.blockFloors!)
+            FieldWarning(t.flatFloorTooHigh),
+          _gap,
+          FieldLabel(t.flatWhereLabel),
+          toolChip('flat', t.flatTool),
+          if (tool == 'flat') hint(phone ? t.flatHintTouch : t.flatHint),
+          if (a.flatSpotShown case final f?) ...[
+            row('${t.flatTool}${sideOf((f['wall'] as num).toInt())} · ${t.levelFor('${(f['level'] as num).toInt()}')}',
+                () => a.update((z) => z.flatSpot = null)),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 16,
+              runSpacing: 10,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(t.flatAlongLabel, style: TextStyle(fontSize: 13.5, color: p.muted)),
+                    const SizedBox(height: 4),
+                    MeasureField(
+                      value: (f['widthM'] as num?)?.toDouble(),
+                      measure: Measure.length,
+                      width: 120,
+                      onChanged: (v) => a.update((x) => x.setFlatWidth(v)),
+                    ),
+                  ],
+                ),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(t.flatDepthLabel, style: TextStyle(fontSize: 13.5, color: p.muted)),
+                    const SizedBox(height: 4),
+                    MeasureField(
+                      value: (f['depthM'] as num?)?.toDouble(),
+                      measure: Measure.length,
+                      width: 120,
+                      onChanged: (v) => a.update((x) => x.setFlatDepth(v)),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+            if (a.flatAreaM2 case final area?)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(t.flatAreaFor(context.units.round(area, Measure.area)),
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: p.text)),
+              ),
+            const SizedBox(height: 12),
+            toolChip('flatWindows', t.flatWindowsTool),
+            if (tool == 'flatWindows') hint(phone ? t.flatWindowsHintTouch : t.flatWindowsHint),
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(t.flatWindowsCountFor('${HomeAnswers.flatWindowsOf(f).length}'),
+                  style: TextStyle(fontSize: 14, color: p.muted)),
+            ),
+          ],
+        ],
+        _gap,
+        FieldLabel(t.onWallLabel),
+        toolChip('balcony', t.wallBalcony),
+        if (tool == 'balcony') toolHint('balcony', phone ? t.onWallHintTouch : t.onWallHint),
+        for (var i = 0; i < balconies.length; i++)
+          () {
+            final b = balconies[i];
+            final width = (b['widthM'] as num).toDouble();
+            return row(
+              '${t.wallBalcony}${sideOf((b['wall'] as num).toInt())} · ${t.levelFor('${(b['level'] as num).toInt()}')}',
+              () => a.update((z) => z.removeBalcony(i)),
+              extra: DropdownButton<double>(
+                value: const [2.0, 3.0, 4.0, 6.0].contains(width) ? width : null,
+                hint: Text(context.units.round(width, Measure.length)),
+                underline: const SizedBox.shrink(),
+                items: [
+                  for (final w in const [2.0, 3.0, 4.0, 6.0])
+                    DropdownMenuItem(value: w, child: Text(context.units.round(w, Measure.length))),
+                ],
+                onChanged: (w) {
+                  if (w != null) a.update((z) => z.setBalconyWidth(i, w));
+                },
+              ),
+            );
+          }(),
+        if (block) ...[
+          _gap,
+          FieldLabel(t.yardQ),
+          ChoiceChips<YardShare>(
+            values: YardShare.values,
+            label: (v) => switch (v) {
+              YardShare.none => t.no,
+              YardShare.shared => t.yardShared,
+              YardShare.own => t.yardOwn,
+            },
+            selected: a.yardShare,
+            onSelect: (v) => a.update((x) {
+              x.yardShare = v;
+              if (v == YardShare.none && x.homeTool == 'yard') x.homeTool = null;
+            }),
+          ),
+          if (a.yardShare == YardShare.shared || a.yardShare == YardShare.own) ...[
+            const SizedBox(height: 12),
+            toolChip('yard', t.yardTool),
+            if (tool == 'yard') hint(phone ? t.yardHintTouch : t.yardHint),
+            if (a.yardShown case final y?) ...[
+              if (tool == 'yard') hint(t.yardDragHint),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 16,
+                runSpacing: 10,
+                children: [
+                  for (final (label, key) in [(t.widthLabel, 'widthM'), (t.yardLengthLabel, 'lengthM')])
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(label, style: TextStyle(fontSize: 13.5, color: p.muted)),
+                        const SizedBox(height: 4),
+                        MeasureField(
+                          value: (y[key] as num?)?.toDouble(),
+                          measure: Measure.length,
+                          width: 120,
+                          onChanged: (v) => a.update((x) => key == 'widthM' ? x.setYardWidth(v) : x.setYardLength(v)),
+                        ),
+                      ],
+                    ),
+                ],
+              ),
+              if (a.yardAreaM2 case final area?)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text('≈ ${context.units.round(area, Measure.area)}',
+                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: p.text)),
+                ),
+            ],
+          ],
+        ],
+      ],
+    );
+  }
+}
+
+/// The person's plot (Timi, 2026-11-29): our estimate round their building shows on the map,
+/// and they drag its corners to where it really ends, or say they have none of their own.
+class _PlotStep extends StatelessWidget {
+  const _PlotStep({required this.answers, required this.nav});
+
+  final HomeAnswers answers;
+  final _Nav nav;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.t;
+    final p = context.palette;
+    final a = answers;
+    final phone = MediaQuery.sizeOf(context).width < 700;
+    final area = a.plotAreaM2;
+    final question = <Widget>[
+      _Progress(nav: nav),
+      SizedBox(height: phone ? 12 : 18),
+      PageTitle(t.plotTitle),
+      const SizedBox(height: 6),
+      if (!a.noPlot) ...[
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(top: 1),
+              child: Icon(Icons.open_with_rounded, size: 18, color: p.primary),
+            ),
+            const SizedBox(width: 8),
+            Expanded(child: Text(t.plotNote, style: TextStyle(fontSize: 14, color: p.text))),
+          ],
+        ),
+        if (area != null) ...[
+          const SizedBox(height: 10),
+          Text(t.plotAreaFor(context.units.round(area, Measure.area)),
+              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: p.text)),
+        ],
+        if (a.plotByPerson)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: () => a.update((x) => x.resetPlot()),
+              icon: const Icon(Icons.undo_rounded, size: 18),
+              label: Text(t.plotReset),
+            ),
+          ),
+      ],
+      const SizedBox(height: 10),
+      InkWell(
+        borderRadius: BorderRadius.circular(8),
+        onTap: () => a.update((x) => x.noPlot = !x.noPlot),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Row(
+            children: [
+              Checkbox(value: a.noPlot, onChanged: (v) => a.update((x) => x.noPlot = v ?? false)),
+              const SizedBox(width: 4),
+              Expanded(child: Text(t.plotNone, style: TextStyle(fontSize: 14, color: p.text))),
+            ],
+          ),
+        ),
+      ),
+    ];
+    return _OverMapPage(question: question, buttons: _StepButtons(nav: nav, canContinue: true));
+  }
+}
+
+class _NewThingStep extends StatefulWidget {
+  const _NewThingStep({required this.answers, required this.nav});
+
+  final HomeAnswers answers;
+  final _Nav nav;
+
+  @override
+  State<_NewThingStep> createState() => _NewThingStepState();
+}
+
+class _NewThingStepState extends State<_NewThingStep> {
+  /// A mark further than this from the place belongs to an earlier place: asked again.
+  static const _markRangeM = 600.0;
+
+  /// "The road cannot be part of the area": shown for the change that moved the outline off
+  /// a road, until the next change or for 4 seconds.
+  int _noticeFor = 0;
+  bool _noticeTimedOut = false;
+  Timer? _noticeTimer;
+
   @override
   void dispose() {
     _noticeTimer?.cancel();
-    MapPeek.blockers.value = const [];
     super.dispose();
   }
 
@@ -3429,95 +4004,7 @@ class _NewThingStepState extends State<_NewThingStep> {
       canContinue: !a.aroundLoading && (a.newThing == false || (yes && a.thingsComplete)),
     );
 
-    Widget panel(Key key, List<Widget> children, EdgeInsets padding, {double maxWidth = 680}) => DecoratedBox(
-          key: key,
-          decoration: BoxDecoration(gradient: p.stageGradient),
-          child: SingleChildScrollView(
-            child: Align(
-              alignment: Alignment.topCenter,
-              child: ConstrainedBox(
-                constraints: BoxConstraints(maxWidth: maxWidth),
-                child: Padding(
-                  padding: padding,
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
-                ),
-              ),
-            ),
-          ),
-        );
-    Widget fade(Alignment from, {double? width, double? height}) => IgnorePointer(
-          child: Container(
-            width: width,
-            height: height,
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: from,
-                end: -from,
-                colors: [p.stageMiddle, p.stageMiddle.withValues(alpha: 0)],
-              ),
-            ),
-          ),
-        );
-    final side = phone ? 18.0 : 28.0;
-
-    WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
-    return LayoutBuilder(builder: (context, constraints) {
-      final size = constraints.biggest;
-      // Wherever the panels leave room, the page is empty: the map under it is moved,
-      // zoomed and double-clicked directly.
-      if (size.width >= _sideBySide) {
-        // Laptop: the question (and everything about it) on the left, the map on the right.
-        final width = math.min(600.0, size.width * 0.45);
-        return Stack(
-          children: [
-            Positioned(
-              left: 0,
-              top: 0,
-              bottom: 0,
-              width: width,
-              child: panel(_first, [...question, const SizedBox(height: 28), buttons],
-                  const EdgeInsets.fromLTRB(40, 36, 32, 24)),
-            ),
-            Positioned(left: width, top: 0, bottom: 0, child: fade(Alignment.centerLeft, width: _fade)),
-          ],
-        );
-      }
-      // Phone and narrow windows: the question on top, the buttons at the bottom, the map
-      // between them.
-      return Stack(
-        children: [
-          Positioned(
-            left: 0,
-            right: 0,
-            top: 0,
-            child: ConstrainedBox(
-              constraints: BoxConstraints(maxHeight: size.height * 0.48),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Flexible(child: panel(_first, question, EdgeInsets.fromLTRB(side, phone ? 14 : 28, side, 6))),
-                  fade(Alignment.topCenter, height: _fade),
-                ],
-              ),
-            ),
-          ),
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                fade(Alignment.bottomCenter, height: _fade),
-                panel(_second, [buttons], EdgeInsets.fromLTRB(side, 2, side, phone ? 8 : 14)),
-              ],
-            ),
-          ),
-        ],
-      );
-    });
+    return _OverMapPage(question: question, buttons: buttons);
   }
 
   /// How big the new thing is: a size by comparison or in m², or drawn round on the map;

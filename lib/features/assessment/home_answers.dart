@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/models/building.dart';
 import '../../core/units/units.dart';
+import 'plot_estimate.dart';
 
 /// Who the assessment is for (question 1). Only [home] is open for now.
 enum Audience { home, farm, business, community, village, site }
@@ -122,6 +123,37 @@ enum TreeHeight { low, medium, tall, veryTall }
 
 /// The roof's shape, as picked over the 3D drawing of question 13.
 enum RoofShape { gable, hip, flat }
+
+/// Whether a flat in a block has a yard or garden: none, one shared by the whole block, or
+/// one of its own.
+enum YardShare { none, shared, own }
+
+/// How steep the roof is: about 15°, 35° or 45°.
+enum RoofPitch { low, medium, steep }
+
+/// What can be put on the roof in the 3D picture of the person's home.
+const roofThingKinds = ['chimney', 'skylight', 'dormer', 'other'];
+
+/// The most chimneys one family house can have (Timi, 2026-11-29); the rest is limited by the
+/// room on the roof. Balconies: on a house, and on a flat in a block.
+const roofThingMax = {'chimney': 5};
+const balconyMaxHouse = 6;
+const balconyMaxFlat = 3;
+
+/// The size of each thing on the roof, m: across and along the slope.
+const roofThingSize = {
+  'chimney': (0.6, 0.6),
+  'skylight': (1.0, 0.8),
+  'dormer': (1.5, 1.5),
+  'other': (0.8, 0.5),
+};
+
+/// Room kept free round each thing on the roof, m (for fixing it, for water to run off).
+const roofThingClearM = 0.5;
+
+/// The share of the roof things may take, with the room round them: the edges, the ridge
+/// and the eaves stay free.
+const roofUsableShare = 0.7;
 
 /// The parts of each roof shape that can be kept free.
 const roofZones = {
@@ -383,7 +415,326 @@ class HomeAnswers extends ChangeNotifier {
   bool? excludeSomewhere;
   /// Only shapes the drawing of the exclude question; a gable roof is drawn until picked.
   RoofShape? roofShape;
-  RoofShape get roofDrawn => roofShape ?? RoofShape.gable;
+
+  /// The roof shape drawn: the person's, else the map data's, else a gable roof (a block of
+  /// flats: the map's, else flat).
+  RoofShape get roofDrawn => noPlot ? (roofFromMap ?? RoofShape.flat) : roofShape ?? roofFromMap ?? RoofShape.gable;
+
+  /// The roof shape the map data gives their building, if any.
+  RoofShape? get roofFromMap => switch (mainBuilding?['roofShape']) {
+        'flat' => RoofShape.flat,
+        'gabled' || 'saltbox' || 'gambrel' => RoofShape.gable,
+        'hipped' || 'pyramidal' || 'half_hipped' || 'mansard' => RoofShape.hip,
+        _ => null,
+      };
+
+  RoofPitch? roofPitch;
+
+  /// The roof's pitch drawn, degrees (an average roof until the person picks one).
+  double get roofPitchDeg => switch (roofPitch ?? RoofPitch.medium) {
+        RoofPitch.low => 15,
+        RoofPitch.medium => 35,
+        RoofPitch.steep => 45,
+      };
+
+  /// What the person put on their roof in the 3D picture: `kind` (one of [roofThingKinds]),
+  /// `x`, `y` (m east and north of the middle of the building), for the building [homeFor].
+  List<Map<String, dynamic>> roofThings = [];
+
+  /// Their balconies: `wall` (side of the outline), `along` (0–1 along it), `level` (1: ground
+  /// floor), `widthM`; for the building [homeFor].
+  List<Map<String, dynamic>> balconies = [];
+  String? homeFor;
+
+  /// In a block: where their flat is (`wall`, `along`, `level`, as a balcony's; `widthM` along
+  /// the wall, `depthM` into the building; `windows`: the ones marked as theirs), and the yard
+  /// or garden that goes with it: shared or their own, where and how big (`x`, `y`, m from the
+  /// middle of the building; `widthM`, `lengthM`).
+  Map<String, dynamic>? flatSpot;
+  YardShare? yardShare;
+  Map<String, dynamic>? yard;
+
+  Map<String, dynamic>? get flatSpotShown =>
+      noPlot && homeFor != null && homeFor == mainBuilding?['id'] ? flatSpot : null;
+  Map<String, dynamic>? get yardShown => noPlot &&
+          yardShare != null &&
+          yardShare != YardShare.none &&
+          homeFor != null &&
+          homeFor == mainBuilding?['id']
+      ? yard
+      : null;
+
+  /// Which floor their flat is on, as they typed it (0: the ground floor).
+  int? flatFloor;
+
+  /// How many floors the block has, as the map data or the person gives it.
+  int? get blockFloors => (mainBuilding?['floors'] as num?)?.toInt();
+
+  /// The person says how many floors the block has: its height is that many levels.
+  void setBlockFloors(int? n) {
+    final id = mainBuilding?['id'] as String?;
+    if (id != null) setAroundFloors(id, n);
+  }
+
+  /// The person says which floor their flat is on (0: ground floor).
+  void setFlatFloor(int? n) {
+    flatFloor = n?.clamp(0, 199);
+    final f = flatSpot;
+    if (f == null || n == null) return;
+    if (f['level'] != n + 1) f['windows'] = <double>[];
+    f['level'] = n + 1;
+  }
+
+  /// Their flat is on side [wall] of the block, round [along] it (0–1), on the floor they
+  /// typed (else on [level], where the tap was). Its size stays; the windows marked go when it
+  /// moves to another side or level.
+  void setFlatSpot(int wall, double along, int level) {
+    _ownHome();
+    final before = flatSpot;
+    final lv = flatFloor != null ? flatFloor! + 1 : level.clamp(1, 200);
+    final same = before != null && before['wall'] == wall && before['level'] == lv;
+    flatSpot = {
+      'wall': wall,
+      'along': _round(along.clamp(0.0, 1.0)),
+      'level': lv,
+      if (before?['widthM'] is num) 'widthM': before!['widthM'],
+      if (before?['depthM'] is num) 'depthM': before!['depthM'],
+      'windows': same ? flatWindowsOf(before) : <double>[],
+    };
+  }
+
+  /// How long their flat is along that side, and how deep into the building, m (null: not
+  /// given yet).
+  void setFlatWidth(double? m) {
+    final f = flatSpot;
+    if (f == null) return;
+    if (m == null) {
+      f.remove('widthM');
+    } else {
+      f['widthM'] = m.clamp(1.0, 100.0);
+    }
+  }
+
+  void setFlatDepth(double? m) {
+    final f = flatSpot;
+    if (f == null) return;
+    if (m == null) {
+      f.remove('depthM');
+    } else {
+      f['depthM'] = m.clamp(1.0, 60.0);
+    }
+  }
+
+  /// A window of theirs at [s] m along that side, from its first corner: one already there
+  /// (within 70 cm) goes, else a new one is put there.
+  void toggleFlatWindowAt(double s) {
+    final f = flatSpot;
+    if (f == null) return;
+    final list = flatWindowsOf(f);
+    final near = list.indexWhere((w) => (w - s).abs() < 0.7);
+    if (near >= 0) {
+      list.removeAt(near);
+    } else {
+      list.add(_round(s));
+    }
+    f['windows'] = list..sort();
+  }
+
+  void removeFlatWindow(int i) {
+    final f = flatSpot;
+    if (f == null) return;
+    final list = flatWindowsOf(f);
+    if (i >= 0 && i < list.length) list.removeAt(i);
+    f['windows'] = list;
+  }
+
+  /// The windows marked as theirs on their flat's side: where each is, m along it (a flat
+  /// saved before they could be placed freely kept something else there: none).
+  static List<double> flatWindowsOf(Map<String, dynamic>? flat) {
+    final w = flat?['windows'];
+    return w is List ? [for (final v in w) if (v is num) v.toDouble()] : <double>[];
+  }
+
+  /// The floor area of their flat, m², once both its length and depth are given.
+  double? get flatAreaM2 {
+    final f = flatSpotShown;
+    final w = f?['widthM'], d = f?['depthM'];
+    return w is num && d is num ? w.toDouble() * d.toDouble() : null;
+  }
+
+  /// Their yard or garden is round [x], [y] (m from the middle of the building).
+  void setYardAt(double x, double y) {
+    _ownHome();
+    yard = {
+      'x': _round(x),
+      'y': _round(y),
+      if (yard?['widthM'] is num) 'widthM': yard!['widthM'],
+      if (yard?['lengthM'] is num) 'lengthM': yard!['lengthM'],
+    };
+  }
+
+  /// The yard's width and length, m (null: not given yet).
+  void setYardWidth(double? m) {
+    final y = yard;
+    if (y == null) return;
+    if (m == null) {
+      y.remove('widthM');
+    } else {
+      y['widthM'] = m.clamp(1.0, 500.0);
+    }
+  }
+
+  void setYardLength(double? m) {
+    final y = yard;
+    if (y == null) return;
+    if (m == null) {
+      y.remove('lengthM');
+    } else {
+      y['lengthM'] = m.clamp(1.0, 500.0);
+    }
+  }
+
+  /// The yard's area, m², once both its width and length are given.
+  double? get yardAreaM2 {
+    final y = yardShown;
+    final w = y?['widthM'], l = y?['lengthM'];
+    return w is num && l is num ? w.toDouble() * l.toDouble() : null;
+  }
+
+  /// What a tap on the 3D picture puts on the building: a roof thing's kind, `balcony`, `flat`
+  /// (where their flat is) or `yard`. Not saved.
+  String? homeTool;
+
+  /// What was put on the building, while it is still theirs.
+  List<Map<String, dynamic>> get roofThingsShown =>
+      !noPlot && homeFor != null && homeFor == mainBuilding?['id'] ? roofThings : const [];
+  List<Map<String, dynamic>> get balconiesShown =>
+      homeFor != null && homeFor == mainBuilding?['id'] ? balconies : const [];
+
+  /// In a block of flats (no plot of their own): nothing goes on the roof, only on their
+  /// balcony (Timi, 2026-11-29).
+  bool get inBlock => noPlot;
+
+  /// How many of [kind] are on the roof.
+  int roofThingCount(String kind) => roofThingsShown.where((t) => t['kind'] == kind).length;
+
+  /// Why the last thing could not go on the roof: `max` (as many as a house has), `tooClose`
+  /// (too near another one) or `full` (no room left). Not saved.
+  String? homeNotice;
+
+  /// Whether one more [kind] (a roof thing or `balcony`) may go on the building, by count.
+  bool canAdd(String kind) => kind == 'balcony'
+      ? balconiesShown.length < (inBlock ? balconyMaxFlat : balconyMaxHouse)
+      : !inBlock && roofThingCount(kind) < (roofThingMax[kind] ?? 1 << 30);
+
+  /// The roof's area, m²: the building's footprint, larger by the slope.
+  double get roofAreaM2 {
+    final main = mainBuilding;
+    if (main == null) return 0;
+    final ring = [for (final p in _lonLat(main['outline'])) [p[1], p[0]]];
+    final flat = outlineArea(ring);
+    return roofDrawn == RoofShape.flat ? flat : flat / math.cos(roofPitchDeg * math.pi / 180);
+  }
+
+  /// The room one thing takes on the roof, with the free room round it, m².
+  static double roofThingRoomM2(String kind) {
+    final (w, d) = roofThingSize[kind] ?? (1.0, 1.0);
+    return (w + 2 * roofThingClearM) * (d + 2 * roofThingClearM);
+  }
+
+  /// Puts a thing on the roof at [x], [y] (m from the middle of the building), unless the
+  /// house has as many as it can, it is too near another one, or the roof has no room left;
+  /// [homeNotice] then says why.
+  void addRoofThing(String kind, double x, double y) {
+    homeNotice = null;
+    if (!canAdd(kind)) {
+      homeNotice = 'max';
+      return;
+    }
+    double reach(String k) {
+      final (w, d) = roofThingSize[k] ?? (1.0, 1.0);
+      return math.max(w, d) / 2;
+    }
+
+    var used = roofThingRoomM2(kind);
+    for (final t in roofThingsShown) {
+      final dx = (t['x'] as num) - x, dy = (t['y'] as num) - y;
+      final need = reach(kind) + reach(t['kind'] as String) + roofThingClearM;
+      if (dx * dx + dy * dy < need * need) {
+        homeNotice = 'tooClose';
+        return;
+      }
+      used += roofThingRoomM2(t['kind'] as String);
+    }
+    if (used > roofAreaM2 * roofUsableShare) {
+      homeNotice = 'full';
+      return;
+    }
+    _ownHome();
+    roofThings.add({'kind': kind, 'x': _round(x), 'y': _round(y)});
+  }
+
+  void removeRoofThing(int i) {
+    if (i >= 0 && i < roofThings.length) roofThings.removeAt(i);
+  }
+
+  /// A balcony on side [wall] of the outline, [along] it (0–1), on [level].
+  void addBalcony(int wall, double along, int level) {
+    if (!canAdd('balcony')) return;
+    _ownHome();
+    balconies.add({'wall': wall, 'along': _round(along.clamp(0.0, 1.0)), 'level': level.clamp(1, 200), 'widthM': 3.0});
+  }
+
+  void removeBalcony(int i) {
+    if (i >= 0 && i < balconies.length) balconies.removeAt(i);
+  }
+
+  void setBalconyWidth(int i, double m) {
+    if (i >= 0 && i < balconies.length) balconies[i]['widthM'] = m;
+  }
+
+  /// What was put on another building goes when the first thing is put on this one.
+  void _ownHome() {
+    final id = mainBuilding?['id'] as String?;
+    if (homeFor == id) return;
+    homeFor = id;
+    roofThings = [];
+    balconies = [];
+    flatSpot = null;
+    yard = null;
+  }
+
+  static double _round(double v) => (v * 100).round() / 100;
+
+  /// What the person marked on the map that stands or lies on the land (not trees): kind
+  /// (`building`, `pool`, `other`), corners [latitude, longitude] and height, m.
+  List<(String, List<List<double>>, double)> get thingShapes {
+    final out = <(String, List<List<double>>, double)>[];
+    for (var i = 0; i < things.length; i++) {
+      final t = i == editing ? _editorJson() : things[i];
+      final kind = t['newKind'];
+      if (kind != 'building' && kind != 'pool' && kind != 'other') continue;
+      final outline = [
+        if (t['newOutline'] is List)
+          for (final c in t['newOutline'] as List)
+            if (c is List && c.length == 2) [(c[0] as num).toDouble(), (c[1] as num).toDouble()],
+      ];
+      if (outline.length < 3) continue;
+      final shift = t['newShift'] is List && (t['newShift'] as List).length == 2
+          ? [for (final v in t['newShift'] as List) (v as num).toDouble()]
+          : const [0.0, 0.0];
+      final ring = [
+        for (final c in turned(outline, (t['newRotation'] as num?)?.toDouble() ?? 0)) [c[0] + shift[0], c[1] + shift[1]],
+      ];
+      final h = switch (kind) {
+        'building' => (t['newHeightM'] as num?)?.toDouble() ?? 3.0,
+        'pool' => 0.0,
+        _ => 2.0,
+      };
+      out.add((kind as String, ring, h));
+    }
+    return out;
+  }
   Set<Zone> zones = {};
   /// Parts of the plot that this place does not have (no front yard, the house on the boundary).
   Set<Zone> missing = {};
@@ -417,6 +768,71 @@ class HomeAnswers extends ChangeNotifier {
   /// The building the person said is theirs ("This is my building"), by id; it stays theirs
   /// when the map is read again, whichever building is nearest the place.
   String? aroundMine;
+
+  /// The person's plot round their building, corners [latitude, longitude], once they moved a
+  /// corner of our estimate ([plotShown] is the estimate until then); for the building [plotFor].
+  List<List<double>>? plot;
+  String? plotFor;
+
+  /// "I have no plot of my own" (a flat, a shared yard): no plot is shown.
+  bool noPlot = false;
+
+  /// The building said to be theirs (or the one at the place), if the map found one.
+  Map<String, dynamic>? get mainBuilding =>
+      around.where((b) => b['kind'] != 'tree' && b['main'] == true).firstOrNull;
+
+  Object? _plotKey;
+  List<List<double>> _plotEstimate = const [];
+
+  /// The plot shown on the map: the person's, else our estimate round their building (halfway
+  /// to the next building, up to the roads). Null without a building, or with [noPlot].
+  List<List<double>>? get plotShown {
+    final main = mainBuilding;
+    if (noPlot || main == null) return null;
+    final own = plot;
+    if (own != null && own.length >= 3 && plotFor == main['id']) return own;
+    final key = Object.hash(identityHashCode(around), around.length, identityHashCode(roads), main['id']);
+    if (key != _plotKey) {
+      _plotKey = key;
+      _plotEstimate = PlotEstimate.around(
+        house: _lonLat(main['outline']),
+        others: [
+          for (final b in around)
+            if (b['kind'] != 'tree' && !identical(b, main)) _lonLat(b['outline']),
+        ],
+        roads: roads,
+      );
+    }
+    return _plotEstimate.length >= 3 ? _plotEstimate : null;
+  }
+
+  /// The person moved a corner of the plot: it is theirs from now on.
+  void setPlot(List<List<double>> corners) {
+    if (corners.length < 3) return;
+    plot = corners;
+    plotFor = mainBuilding?['id'] as String?;
+    noPlot = false;
+  }
+
+  /// Back to our estimate.
+  void resetPlot() {
+    plot = null;
+    plotFor = null;
+  }
+
+  /// Whether the plot shown is the person's own (they moved its corners).
+  bool get plotByPerson => plot != null && plotFor != null && plotFor == mainBuilding?['id'];
+
+  /// Size of the plot shown, m².
+  double? get plotAreaM2 {
+    final shown = plotShown;
+    return shown == null ? null : outlineArea(shown);
+  }
+
+  static List<List<double>> _lonLat(Object? outline) => [
+        for (final p in (outline as List?) ?? const [])
+          if (p is List && p.length >= 2) [(p[0] as num).toDouble(), (p[1] as num).toDouble()],
+      ];
 
   /// "This is not my building" was pressed: the next building tapped becomes theirs. Not saved.
   bool aroundChoosing = false;
@@ -986,6 +1402,7 @@ class HomeAnswers extends ChangeNotifier {
             'areaM2': b.areaM2,
             'outline': b.outline,
             if (b.floors != null && b.floors! > 0) 'floors': b.floors,
+            if (b.roofShape != null) 'roofShape': b.roofShape,
             'heightM': h,
             'from': from,
           };
@@ -1567,12 +1984,24 @@ class HomeAnswers extends ChangeNotifier {
         'wind': wind?.name,
         'excludeSomewhere': excludeSomewhere,
         'roofShape': roofShape?.name,
+        'roofPitch': roofPitch?.name,
+        'roofThings': roofThingsShown,
+        'balconies': balconiesShown,
+        'homeFor': homeFor,
+        'flatSpot': flatSpotShown,
+        'flatFloor': noPlot ? flatFloor : null,
+        'yardShare': noPlot ? yardShare?.name : null,
+        'yard': yardShown,
         'zones': [for (final z in zones) z.name],
         'missing': [for (final z in missing) z.name],
         'newThing': newThing,
         'things': [for (var i = 0; i < things.length; i++) i == editing ? _editorJson() : things[i]],
         'around': around,
         'aroundMine': aroundMine,
+        'plot': plotShown,
+        'plotByPerson': plotByPerson,
+        'plotFor': plotFor,
+        'noPlot': noPlot,
         'editing': editing,
         'keeps': {for (final e in keeps.entries) e.key.name: e.value.toJson()},
       };
@@ -1675,6 +2104,28 @@ class HomeAnswers extends ChangeNotifier {
     wind = _enum(WindExposure.values, j['wind']);
     excludeSomewhere = j['excludeSomewhere'] as bool?;
     roofShape = _enum(RoofShape.values, j['roofShape']);
+    roofPitch = _enum(RoofPitch.values, j['roofPitch']);
+    roofThings = [
+      if (j['roofThings'] is List)
+        for (final t in j['roofThings'] as List)
+          if (t is Map && roofThingKinds.contains(t['kind']) && t['x'] is num && t['y'] is num) Map<String, dynamic>.from(t),
+    ];
+    balconies = [
+      if (j['balconies'] is List)
+        for (final b in j['balconies'] as List)
+          if (b is Map && b['wall'] is num && b['along'] is num && b['level'] is num && b['widthM'] is num)
+            Map<String, dynamic>.from(b),
+    ];
+    homeFor = j['homeFor'] as String?;
+    homeTool = null;
+    final spot = j['flatSpot'];
+    flatSpot = spot is Map && spot['wall'] is num && spot['along'] is num && spot['level'] is num
+        ? (Map<String, dynamic>.from(spot)..['windows'] = flatWindowsOf(Map<String, dynamic>.from(spot)))
+        : null;
+    yardShare = _enum(YardShare.values, j['yardShare']);
+    final y = j['yard'];
+    yard = y is Map && y['x'] is num && y['y'] is num ? Map<String, dynamic>.from(y) : null;
+    flatFloor = (j['flatFloor'] as num?)?.toInt();
     zones = _enumSet(Zone.values, j['zones']);
     missing = _enumSet(Zone.values, j['missing']);
     newThing = j['newThing'] as bool?;
@@ -1684,6 +2135,15 @@ class HomeAnswers extends ChangeNotifier {
           if (t is Map) Map<String, dynamic>.from(t),
     ];
     aroundMine = j['aroundMine'] as String?;
+    // Only a plot the person shaped is kept; the estimate is worked out again.
+    plot = j['plotByPerson'] == true && j['plot'] is List
+        ? [
+            for (final c in j['plot'] as List)
+              if (c is List && c.length >= 2) [(c[0] as num).toDouble(), (c[1] as num).toDouble()],
+          ]
+        : null;
+    plotFor = plot == null ? null : j['plotFor'] as String?;
+    noPlot = j['noPlot'] == true;
     around = [
       if (j['around'] is List)
         for (final b in j['around'] as List)

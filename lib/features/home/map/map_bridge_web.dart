@@ -37,6 +37,8 @@ extension type _WeShapeMapJs._(JSObject _) implements JSObject {
   external void setDrawMode(bool on, bool line);
   external void setOnDraw(JSFunction fn);
   external void setOnRoads(JSFunction fn);
+  external void setPlot(String json, String color, bool editable);
+  external void setOnPlot(JSFunction fn);
   external void requestRoads(double lon, double lat, double metres);
   external void zoomIn();
   external void zoomOut();
@@ -48,7 +50,7 @@ extension type _WeShapeMapJs._(JSObject _) implements JSObject {
 }
 
 /// Raise together with VERSION in assets/map/weshape_map.js whenever that file changes.
-const _bridgeVersion = 31;
+const _bridgeVersion = 32;
 
 Future<void>? _scriptLoading;
 
@@ -79,6 +81,7 @@ class _WebMapBridge implements MapBridge {
   final _clicks = StreamController<MapPoint>.broadcast();
   final _drawn = StreamController<List<List<double>>>.broadcast();
   final _roads = StreamController<List<(double, List<List<double>>)>>.broadcast();
+  final _plot = StreamController<List<List<double>>>.broadcast();
   final _error = ValueNotifier<String?>(null);
   late final Future<void> _ready = _loadScript();
   bool _disposed = false;
@@ -120,6 +123,12 @@ class _WebMapBridge implements MapBridge {
               final corners = jsonDecode(json.toDart) as List;
               _drawn.add([
                 for (final c in corners) [((c as List)[0] as num).toDouble(), (c[1] as num).toDouble()],
+              ]);
+            }).toJS));
+        _run((map) => map.setOnPlot(((JSString json) {
+              if (_plot.isClosed) return;
+              _plot.add([
+                for (final c in jsonDecode(json.toDart) as List) [((c as List)[0] as num).toDouble(), (c[1] as num).toDouble()],
               ]);
             }).toJS));
         _run((map) => map.setOnRoads(((JSString json) {
@@ -218,6 +227,13 @@ class _WebMapBridge implements MapBridge {
   Stream<List<(double, List<List<double>>)>> get roads => _roads.stream;
 
   @override
+  void setPlot(List<List<double>> corners, Color color, {bool editable = false}) =>
+      _run((m) => m.setPlot(corners.length < 3 ? '' : jsonEncode(corners), cssColor(color), editable));
+
+  @override
+  Stream<List<List<double>>> get plotMoved => _plot.stream;
+
+  @override
   void setDrawing(String geoJson, Color color) => _run((m) => m.setDrawing(geoJson, cssColor(color)));
 
   @override
@@ -249,6 +265,7 @@ class _WebMapBridge implements MapBridge {
     _clicks.close();
     _drawn.close();
     _roads.close();
+    _plot.close();
     _error.dispose();
   }
 }

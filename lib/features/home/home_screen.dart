@@ -180,7 +180,13 @@ class _HomeScreenState extends State<HomeScreen> {
                         picking: _picking,
                         onCancelPick: () => _go(HomeTab.assessment),
                         // The question about something new shows the map under its page.
-                        peek: _tab == HomeTab.assessment && _answers.screen == 'newThing' ? _answers.place : null,
+                        peek: _tab == HomeTab.assessment && (_answers.screen == 'newThing' || _answers.screen == 'plot')
+                            ? _answers.place
+                            : null,
+                        // The plot step: our estimate of the plot, its corners dragged by the person.
+                        peekPlot: _answers.screen == 'plot' ? _answers.plotShown : null,
+                        peekPlotEditable: _answers.screen == 'plot',
+                        onPeekPlot: (corners) => _answers.update((x) => x.setPlot(corners)),
                         peekMark: _answers.newThing == true &&
                                 _answers.editing != null &&
                                 _answers.newLat != null &&
@@ -194,7 +200,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         // A double click marks where a thing is, once the answer is "yes": it moves
                         // the one being worked on, or starts the next one.
                         onPeekMark: (lat, lon) {
-                          if (_answers.newThing != true || _answers.drawingNew) return;
+                          if (_answers.screen != 'newThing' || _answers.newThing != true || _answers.drawingNew) return;
                           _answers.update((x) => x.markAt(lat, lon));
                         },
                         // Its outline, drawn as a rectangle by dragging.
@@ -211,8 +217,8 @@ class _HomeScreenState extends State<HomeScreen> {
                           }
                         },
                         onPeekTap: (lat, lon, building) {
-                          // Nothing while the surroundings load.
-                          if (_answers.aroundLoading) return;
+                          // Nothing while the surroundings load, nor on the plot step.
+                          if (_answers.aroundLoading || _answers.screen != 'newThing') return;
                           // A tree the person marked: open it again.
                           final mark = building == null ? null : RegExp(r'^thing-(\d+)').firstMatch(building);
                           if (mark != null) {

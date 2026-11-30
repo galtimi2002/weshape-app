@@ -514,6 +514,59 @@ class AppStrings {
     required this.newDrawLine,
     required this.newDrawLineHint,
     required this.newRowLength,
+    required this.plotTitle,
+    required this.plotNote,
+    required this.plotArea,
+    required this.plotReset,
+    required this.plotNone,
+    required this.homeTitle,
+    required this.homeNote,
+    required this.homeTurn,
+    required this.roofFromMap,
+    required this.roofPitchLabel,
+    required this.pitchLow,
+    required this.pitchMedium,
+    required this.pitchSteep,
+    required this.onRoofLabel,
+    required this.onRoofHint,
+    required this.onRoofHintTouch,
+    required this.roofChimney,
+    required this.roofSkylight,
+    required this.roofDormer,
+    required this.roofOther,
+    required this.onWallLabel,
+    required this.wallBalcony,
+    required this.onWallHint,
+    required this.onWallHintTouch,
+    required this.compassShort,
+    required this.levelN,
+    required this.blockTitle,
+    required this.blockNote,
+    required this.limitN,
+    required this.roofTooClose,
+    required this.roofFull,
+    required this.blockFloorsQ,
+    required this.flatFloorQ,
+    required this.flatFloorTooHigh,
+    required this.flatWhereLabel,
+    required this.flatTool,
+    required this.flatHint,
+    required this.flatHintTouch,
+    required this.flatAlongLabel,
+    required this.flatDepthLabel,
+    required this.flatArea,
+    required this.flatWindowsTool,
+    required this.flatWindowsHint,
+    required this.flatWindowsHintTouch,
+    required this.flatWindowsCount,
+    required this.yardLengthLabel,
+    required this.yardDragHint,
+    required this.yardQ,
+    required this.yardShared,
+    required this.yardOwn,
+    required this.yardTool,
+    required this.yardHint,
+    required this.yardHintTouch,
     required this.newDrawDone,
     required this.newRotate,
     required this.newRoadPushed,
@@ -1192,6 +1245,74 @@ class AppStrings {
   /// {length}: the line drawn.
   final String newRowLength;
   String newRowLengthFor(String length) => newRowLength.replaceAll('{length}', length);
+
+  /// The plot step: our estimate of the person's plot, whose corners they drag.
+  final String plotTitle;
+  final String plotNote;
+  final String plotArea;
+  String plotAreaFor(String area) => plotArea.replaceAll('{area}', area);
+  final String plotReset;
+  final String plotNone;
+
+  /// The 3D picture of the person's home: its roof, what is on it, its balconies.
+  final String homeTitle;
+  final String homeNote;
+  final String homeTurn;
+  final String roofFromMap;
+  final String roofPitchLabel;
+  final String pitchLow;
+  final String pitchMedium;
+  final String pitchSteep;
+  final String onRoofLabel;
+  final String onRoofHint;
+  final String onRoofHintTouch;
+  final String roofChimney;
+  final String roofSkylight;
+  final String roofDormer;
+  final String roofOther;
+  final String onWallLabel;
+  final String wallBalcony;
+  final String onWallHint;
+  final String onWallHintTouch;
+  final String compassShort;
+  final String levelN;
+  String levelFor(String n) => levelN.replaceAll('{n}', n);
+
+  /// The 3D step for a flat in a block, and the most of one thing on a building.
+  final String blockTitle;
+  final String blockNote;
+  final String limitN;
+  String limitFor(String n) => limitN.replaceAll('{n}', n);
+
+  /// Why nothing went on the roof: too near another thing, or no room left.
+  final String roofTooClose;
+  final String roofFull;
+
+  /// A flat in a block: where it is, and the yard or garden that goes with it.
+  final String blockFloorsQ;
+  final String flatFloorQ;
+  final String flatFloorTooHigh;
+  final String flatWhereLabel;
+  final String flatTool;
+  final String flatHint;
+  final String flatHintTouch;
+  final String flatAlongLabel;
+  final String flatDepthLabel;
+  final String flatArea;
+  String flatAreaFor(String area) => flatArea.replaceAll('{area}', area);
+  final String flatWindowsTool;
+  final String flatWindowsHint;
+  final String flatWindowsHintTouch;
+  final String flatWindowsCount;
+  String flatWindowsCountFor(String n) => flatWindowsCount.replaceAll('{n}', n);
+  final String yardLengthLabel;
+  final String yardDragHint;
+  final String yardQ;
+  final String yardShared;
+  final String yardOwn;
+  final String yardTool;
+  final String yardHint;
+  final String yardHintTouch;
   final String newDrawDone;
   final String newRotate;
   final String newRoadPushed;
