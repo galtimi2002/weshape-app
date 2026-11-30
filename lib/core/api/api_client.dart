@@ -13,6 +13,7 @@ import '../models/solar.dart';
 import '../models/user_profile.dart';
 import '../models/wind.dart';
 import 'api_exception.dart';
+import 'installers.dart';
 import 'submitted_assessment.dart';
 
 /// Thin REST client for weshape-backend.
@@ -128,6 +129,23 @@ class ApiClient {
         for (final j in await _send('GET', '/api/v1/assessments') as List<dynamic>)
           SubmittedAssessment.fromJson(j as Map<String, dynamic>),
       ];
+
+  /// The installing companies in a country, narrowed by region and systems, alphabetical
+  /// (GET /api/v1/installers).
+  Future<InstallerList> installers({
+    required String country,
+    String? region,
+    Set<InstallerSystem> systems = const {},
+    String? language,
+  }) async {
+    final query = Uri(queryParameters: {
+      'country': country,
+      if (region != null) 'region': region,
+      if (systems.isNotEmpty) 'system': [for (final s in systems) s.code],
+      if (language != null) 'lang': language,
+    }).query;
+    return InstallerList.fromJson(await _send('GET', '/api/v1/installers?$query') as Map<String, dynamic>);
+  }
 
   Future<bool> signInHint(String email) async {
     try {

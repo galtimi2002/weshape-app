@@ -4,8 +4,8 @@ import '../../core/i18n/app_localizations.dart';
 import '../../core/i18n/app_strings.dart';
 import '../../core/theme/weshape_palette.dart';
 
-/// The three places of the signed-in app.
-enum HomeTab { map, assessment, saved }
+/// The places of the signed-in app.
+enum HomeTab { map, assessment, saved, installers }
 
 const _duration = Duration(milliseconds: 450);
 const _curve = Curves.easeOutCubic;
@@ -21,7 +21,7 @@ class HeaderTabs extends StatefulWidget {
   static const _gap = 22.0;
   static const _style = TextStyle(fontSize: 17, fontWeight: FontWeight.w300, letterSpacing: -0.2, height: 1.2);
 
-  static List<String> labels(AppStrings t) => [t.navMap, t.navAssessment, t.navSaved];
+  static List<String> labels(AppStrings t) => [t.navMap, t.navAssessment, t.navSaved, t.navInstallers];
 
   /// Width the tabs need, for deciding whether they fit in the header.
   static double widthFor(BuildContext context) {
@@ -167,7 +167,7 @@ class StripTabs extends StatefulWidget {
 }
 
 class _StripTabsState extends State<StripTabs> with _FontsChange {
-  static const _icons = [Icons.map_outlined, Icons.assignment_outlined, Icons.bookmark_border_rounded];
+  static const _icons = [Icons.map_outlined, Icons.assignment_outlined, Icons.bookmark_border_rounded, Icons.handyman_outlined];
   static const _style = TextStyle(fontSize: 14, fontWeight: FontWeight.w300, letterSpacing: -0.1, height: 1.2);
   static const _pad = 10.0;
   static const _icon = 16.0;
@@ -177,7 +177,7 @@ class _StripTabsState extends State<StripTabs> with _FontsChange {
   Widget build(BuildContext context) {
     final p = context.palette;
     final t = context.t;
-    final labels = [t.navMap, t.navAssessment, t.navSavedShort];
+    final labels = [t.navMap, t.navAssessment, t.navSavedShort, t.navInstallersShort];
     final iconsOnly = MediaQuery.sizeOf(context).width < 340;
     final widths = [
       for (final s in labels)

@@ -672,6 +672,29 @@ class AppStrings {
     required this.whyRules,
     required this.dirFront,
     required this.fuelsHint,
+    required this.navInstallers,
+    required this.navInstallersShort,
+    required this.installersCategory,
+    required this.installersCategoryCount,
+    required this.installersRegion,
+    required this.installersResults,
+    required this.installersNone,
+    required this.installersEmpty,
+    required this.installersWholeCountry,
+    required this.installersCall,
+    required this.installersCopy,
+    required this.installersCopied,
+    required this.sysRooftopPv,
+    required this.sysPlugInPv,
+    required this.sysBattery,
+    required this.sysSolarWaterHeater,
+    required this.sysAirHeatPump,
+    required this.sysGroundHeatPump,
+    required this.sysSmallWind,
+    required this.sysMicroHydro,
+    required this.sysLogBoiler,
+    required this.sysPelletBoiler,
+    required this.sysBiogas,
   });
 
   final String tagline;
@@ -1500,6 +1523,29 @@ class AppStrings {
   final String whyRules;
   final String dirFront;
   final String fuelsHint;
+  final String navInstallers;
+  final String navInstallersShort;
+  final String installersCategory;
+  final String installersCategoryCount;
+  final String installersRegion;
+  final String installersResults;
+  final String installersNone;
+  final String installersEmpty;
+  final String installersWholeCountry;
+  final String installersCall;
+  final String installersCopy;
+  final String installersCopied;
+  final String sysRooftopPv;
+  final String sysPlugInPv;
+  final String sysBattery;
+  final String sysSolarWaterHeater;
+  final String sysAirHeatPump;
+  final String sysGroundHeatPump;
+  final String sysSmallWind;
+  final String sysMicroHydro;
+  final String sysLogBoiler;
+  final String sysPelletBoiler;
+  final String sysBiogas;
 
   /// "Hi, Ada" in the current language.
   String greet(String name) => greeting.replaceAll('{name}', name);
@@ -1614,4 +1660,10 @@ class AppStrings {
 
   /// "≈ 59,400 family homes heated for a year"
   String homesHeatedFor(String n) => homesHeated.replaceAll('{n}', n);
+
+  /// "Results: 3" above the installers list.
+  String installersResultsFor(int n) => installersResults.replaceAll('{n}', '$n');
+
+  /// "Category (2)" on the phone's category list when more than one is ticked.
+  String installersCategoryCountFor(int n) => installersCategoryCount.replaceAll('{n}', '$n');
 }

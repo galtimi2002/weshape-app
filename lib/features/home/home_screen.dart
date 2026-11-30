@@ -17,11 +17,12 @@ import '../profile/profile_controller.dart';
 import '../assessment/assessment_flow.dart';
 import '../assessment/home_answers.dart';
 import '../assessment/saved_assessments_page.dart';
+import '../installers/installers_page.dart';
 import 'map/resource_map.dart';
 import 'nav_tabs.dart';
 
-/// The signed-in home: the header with the three tabs (map, assessment, saved
-/// assessments) and under it the resource map. The other two are full pages that slide
+/// The signed-in home: the header with the tabs (map, assessment, saved assessments,
+/// installers) and under it the resource map. The others are full pages that slide
 /// in over the map; the map stays alive underneath, so it keeps its place and selection.
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -147,6 +148,7 @@ class _HomeScreenState extends State<HomeScreen> {
           onBackToMap: () => _go(HomeTab.map),
         ),
       HomeTab.saved => SavedAssessmentsPage(key: const ValueKey('saved'), onNew: () => _go(HomeTab.assessment)),
+      HomeTab.installers => InstallersPage(key: const ValueKey('installers'), countryCode: profile.country),
     };
 
     return Scaffold(
