@@ -210,16 +210,22 @@ class ZoneKeep {
 /// The place being assessed.
 @immutable
 class AssessmentPlace {
-  const AssessmentPlace({required this.lat, required this.lon, this.title = '', this.detail = ''});
+  const AssessmentPlace({required this.lat, required this.lon, this.title = '', this.detail = '', this.country});
 
   final double lat;
   final double lon;
+
+  /// The country the place is in (ISO alpha-2), when known: how floors are numbered there.
+  final String? country;
+
+  AssessmentPlace withCountry(String? code) =>
+      AssessmentPlace(lat: lat, lon: lon, title: title, detail: detail, country: code ?? country);
 
   /// What the place is called ("Strada Memorandumului 12"); empty when no name was found.
   final String title;
   final String detail;
 
-  Map<String, Object?> toJson() => {'lat': lat, 'lon': lon, 'title': title, 'detail': detail};
+  Map<String, Object?> toJson() => {'lat': lat, 'lon': lon, 'title': title, 'detail': detail, 'country': country};
 
   static AssessmentPlace? fromJson(Object? json) {
     if (json is! Map) return null;
@@ -228,6 +234,7 @@ class AssessmentPlace {
       lon: (json['lon'] as num).toDouble(),
       title: json['title'] as String? ?? '',
       detail: json['detail'] as String? ?? '',
+      country: json['country'] as String?,
     );
   }
 }
@@ -456,13 +463,10 @@ class HomeAnswers extends ChangeNotifier {
 
   Map<String, dynamic>? get flatSpotShown =>
       noPlot && homeFor != null && homeFor == mainBuilding?['id'] ? flatSpot : null;
-  Map<String, dynamic>? get yardShown => noPlot &&
-          yardShare != null &&
-          yardShare != YardShare.none &&
-          homeFor != null &&
-          homeFor == mainBuilding?['id']
-      ? yard
-      : null;
+  /// Only a yard or garden of their own counts (Timi, 2026-11-30): one shared by the whole
+  /// block is not theirs to decide about, so it is taken as none.
+  Map<String, dynamic>? get yardShown =>
+      noPlot && yardShare == YardShare.own && homeFor != null && homeFor == mainBuilding?['id'] ? yard : null;
 
   /// Which floor their flat is on, as they typed it (0: the ground floor).
   int? flatFloor;
@@ -481,14 +485,17 @@ class HomeAnswers extends ChangeNotifier {
     flatFloor = n?.clamp(0, 199);
     final f = flatSpot;
     if (f == null || n == null) return;
-    if (f['level'] != n + 1) f['windows'] = <double>[];
+    if (f['level'] != n + 1) f['windows'] = <Map<String, double>>[];
     f['level'] = n + 1;
+    _followFlat();
   }
 
   /// Their flat is on side [wall] of the block, round [along] it (0–1), on the floor they
   /// typed (else on [level], where the tap was). Its size stays; the windows marked go when it
   /// moves to another side or level.
-  void setFlatSpot(int wall, double along, int level) {
+  /// [end]: put close to an end of that side (0 its start, 1 its end), the flat stays in that
+  /// corner of the building whatever its length.
+  void setFlatSpot(int wall, double along, int level, {int? end}) {
     _ownHome();
     final before = flatSpot;
     final lv = flatFloor != null ? flatFloor! + 1 : level.clamp(1, 200);
@@ -497,10 +504,23 @@ class HomeAnswers extends ChangeNotifier {
       'wall': wall,
       'along': _round(along.clamp(0.0, 1.0)),
       'level': lv,
+      if (end == 0 || end == 1) 'end': end,
       if (before?['widthM'] is num) 'widthM': before!['widthM'],
       if (before?['depthM'] is num) 'depthM': before!['depthM'],
-      'windows': same ? flatWindowsOf(before) : <double>[],
+      if (before?['heightM'] is num) 'heightM': before!['heightM'],
+      'windows': same ? flatWindowsOf(before) : <Map<String, double>>[],
     };
+    _followFlat(moved: true);
+  }
+
+  /// The least length and width of a flat, m (Timi, 2026-11-30): less is not taken.
+  static const flatMinM = 2.0;
+
+  /// Whether their flat is given smaller than [flatMinM] either way.
+  bool get flatTooSmall {
+    final f = flatSpot;
+    final w = (f?['widthM'] as num?)?.toDouble(), d = (f?['depthM'] as num?)?.toDouble();
+    return (w != null && w < flatMinM) || (d != null && d < flatMinM);
   }
 
   /// How long their flat is along that side, and how deep into the building, m (null: not
@@ -511,9 +531,165 @@ class HomeAnswers extends ChangeNotifier {
     if (m == null) {
       f.remove('widthM');
     } else {
-      f['widthM'] = m.clamp(1.0, 100.0);
+      f['widthM'] = m.clamp(0.1, 100.0);
+    }
+    _followFlat();
+  }
+
+  /// In a block: their flat has a balcony; it goes on their flat's side and floor by itself,
+  /// as long as the flat (shorter when they say so).
+  bool get flatHasBalcony => inBlock && balconiesShown.isNotEmpty;
+
+  void setFlatBalcony(bool on) {
+    final f = flatSpot;
+    if (!on || f == null) {
+      balconies = [];
+      return;
+    }
+    _ownHome();
+    balconies = [
+      {'wall': f['wall'], 'along': f['along'], 'level': f['level'], 'widthM': (f['widthM'] as num?)?.toDouble() ?? 3.0},
+    ];
+  }
+
+  /// A flat on a corner of the block may have a second balcony round the corner (Timi,
+  /// 2026-11-30): on side [cornerWall], [cornerAlong] it, as long as the flat is deep.
+  void setFlatBalconies(int count, {int? cornerWall, double? cornerAlong}) {
+    final f = flatSpot;
+    if (count <= 0 || f == null) {
+      balconies = [];
+      return;
+    }
+    setFlatBalcony(true);
+    if (count >= 2 && cornerWall != null && cornerAlong != null) {
+      balconies.add({
+        'wall': cornerWall,
+        'along': _round(cornerAlong.clamp(0.0, 1.0)),
+        'level': f['level'],
+        'widthM': (f['depthM'] as num?)?.toDouble() ?? 3.0,
+        'corner': true,
+      });
     }
   }
+
+  /// A corner flat with one balcony: the person says on which side it is ([corner]: round
+  /// the corner, on side [cornerWall] at [cornerAlong]; else on the flat's own side).
+  void setFlatBalconySide({required bool corner, int? cornerWall, double? cornerAlong}) {
+    if (!corner) {
+      setFlatBalcony(true);
+      return;
+    }
+    setFlatBalconies(2, cornerWall: cornerWall, cornerAlong: cornerAlong);
+    balconies.removeWhere((b) => b['corner'] != true);
+  }
+
+  /// Clears what was given in the 3D step (Timi, 2026-11-30), to start it again: the roof, what
+  /// is on it, the balconies, the flat and its yard; in a block, the floors typed too.
+  void resetHome() {
+    final main = mainBuilding;
+    if (inBlock && main != null && main['from'] == 'person') {
+      main.remove('floors');
+      setAroundHeight(main['id'] as String, null);
+    }
+    roofShape = null;
+    roofPitch = null;
+    roofThings = [];
+    balconies = [];
+    flatSpot = null;
+    flatFloor = null;
+    yard = null;
+    yardShare = null;
+    nextWindowW = null;
+    nextWindowH = null;
+    homeTool = null;
+    homeNotice = null;
+    homePage = 0;
+  }
+
+  /// In a block, clears only the part of the flat questions on screen ([page]): the floors,
+  /// the flat's sizes (its place stays), its windows and balconies, or its yard.
+  void resetFlatPage(int page) {
+    final f = flatSpot;
+    if (page == 1) homeTool = 'flat';
+    switch (page) {
+      case 0:
+        final main = mainBuilding;
+        if (main != null && main['from'] == 'person') {
+          main.remove('floors');
+          setAroundHeight(main['id'] as String, null);
+        }
+        flatFloor = null;
+        // The flat was marked on a floor given here: it goes with it.
+        flatSpot = null;
+        balconies = [];
+      case 1:
+        // Where the flat is and its sizes: the flat goes, and with it what hangs on it (its
+        // windows and balconies).
+        flatSpot = null;
+        balconies = [];
+      case 2:
+        if (f != null) f['windows'] = <Map<String, double>>[];
+        balconies = [];
+        nextWindowW = null;
+        nextWindowH = null;
+      case 3:
+        yard = null;
+        yardShare = null;
+    }
+    homeNotice = null;
+  }
+
+  /// How many balconies their flat has (a corner flat may have two).
+  int get flatBalconyCount => inBlock ? balconiesShown.length : 0;
+
+  /// Keeps their balcony on their flat when it moves or changes size (never longer than the
+  /// flat); the one round the corner stays only while the flat stays where it is.
+  void _followFlat({bool moved = false}) {
+    final f = flatSpot;
+    if (!inBlock || f == null || balconies.isEmpty) return;
+    // The one on the flat's own side, and the one round the corner, as there were.
+    final own = balconies.where((x) => x['corner'] != true).firstOrNull;
+    final corner = balconies.where((x) => x['corner'] == true).firstOrNull;
+    final most = (f['widthM'] as num?)?.toDouble();
+    final deep = (f['depthM'] as num?)?.toDouble();
+    balconies = [
+      if (own != null || (moved && corner != null))
+        () {
+          final width = ((own ?? corner)!['widthM'] as num).toDouble();
+          return <String, dynamic>{
+            'wall': f['wall'],
+            // A flat kept in a corner has its balcony there too (the picture keeps it on the side).
+            'along': switch (f['end']) { 0 => 0.0, 1 => 1.0, _ => f['along'] },
+            'level': f['level'],
+            'widthM': most != null && width > most ? most : width,
+          };
+        }(),
+      if (corner != null && !moved) {...corner, 'level': f['level'], if (deep != null) 'widthM': deep},
+    ];
+  }
+
+  /// How long their balcony is, m: at most as long as their flat.
+  void setFlatBalconyWidth(double? m) {
+    final f = flatSpot;
+    if (m == null || balconies.isEmpty || f == null) return;
+    final most = (f['widthM'] as num?)?.toDouble();
+    balconies.first['widthM'] = most != null && m > most ? most : m.clamp(0.5, 100.0);
+  }
+
+  /// The height of their flat's rooms, m (null: not given yet).
+  void setFlatHeight(double? m) {
+    final f = flatSpot;
+    if (f == null) return;
+    if (m == null) {
+      f.remove('heightM');
+    } else {
+      f['heightM'] = m.clamp(1.5, 10.0);
+    }
+  }
+
+  /// Which part of the flat questions shows (a block of flats: the building, where the flat
+  /// is, its windows, its yard, all of it to check). Not saved.
+  int homePage = 0;
 
   void setFlatDepth(double? m) {
     final f = flatSpot;
@@ -521,23 +697,78 @@ class HomeAnswers extends ChangeNotifier {
     if (m == null) {
       f.remove('depthM');
     } else {
-      f['depthM'] = m.clamp(1.0, 60.0);
+      f['depthM'] = m.clamp(0.1, 60.0);
     }
+    _followFlat();
   }
 
-  /// A window of theirs at [s] m along that side, from its first corner: one already there
-  /// (within 70 cm) goes, else a new one is put there.
-  void toggleFlatWindowAt(double s) {
+  /// The size of the next window they put on their flat, m (null: not given yet). Not saved.
+  double? nextWindowW;
+  double? nextWindowH;
+
+  /// Puts a window of the size given ([nextWindowW] × [nextWindowH]) with its middle [s] m
+  /// along that side and [z] m above the flat's floor; nothing when no size is given.
+  /// The space kept between two windows, m (none: side by side they may touch, so four
+  /// 2 × 2 m windows fill a 4 × 4 m side).
+  static const windowGapM = 0.0;
+
+  /// A window of the size given, its middle at [s] (m along the side) and [z] (m above the
+  /// flat's floor), on the flat's side that runs from [from] to [to] along the wall and is
+  /// [height] high. It must fit on that side and not cover another window (Timi, 2026-11-30:
+  /// four 2 × 2 m windows on a 4 × 4 m side at most); a tap near the edge moves it just inside,
+  /// a tap on a place taken moves it to the nearest free one. If none is left, or it is larger
+  /// than the side, none is added and [homeNotice] says why ('windowNoRoom', 'windowTooBig').
+  void addFlatWindow(double s, double z,
+      {required double from, required double to, required double height, bool corner = false}) {
     final f = flatSpot;
-    if (f == null) return;
-    final list = flatWindowsOf(f);
-    final near = list.indexWhere((w) => (w - s).abs() < 0.7);
-    if (near >= 0) {
-      list.removeAt(near);
-    } else {
-      list.add(_round(s));
+    final w = nextWindowW, h = nextWindowH;
+    if (f == null || w == null || h == null) return;
+    if (w > to - from + 1e-9 || h > height + 1e-9) {
+      homeNotice = 'windowTooBig';
+      return;
     }
-    f['windows'] = list..sort();
+    final windows = flatWindowsOf(f);
+    // Only the windows on the same side can be in the way.
+    final others = windows.where((o) => (o['corner'] == 1) == corner).toList();
+    bool free(double cs, double cz) => !others.any((o) =>
+        (cs - o['s']!).abs() < (w + o['w']!) / 2 + windowGapM - 1e-9 &&
+        (cz - o['z']!).abs() < (h + o['h']!) / 2 + windowGapM - 1e-9);
+    // Where the tap was, kept on the side; if another window is in the way there, the free
+    // place nearest to it (Timi, 2026-11-30: a tap a little off should still put it in).
+    final s0 = from + w / 2, s1 = to - w / 2, z0 = h / 2, z1 = height - h / 2;
+    var cs = s.clamp(s0, s1).toDouble(), cz = z.clamp(z0, z1).toDouble();
+    if (!free(cs, cz)) {
+      // Every 5 cm on the side, and right beside each window already there.
+      const step = 0.05;
+      List<double> places(double lo, double hi, Iterable<double> beside) => [
+            for (var i = 0; i <= ((hi - lo) / step).ceil(); i++) math.min(lo + i * step, hi),
+            for (final b in beside)
+              if (b >= lo - 1e-9 && b <= hi + 1e-9) b,
+          ];
+      final ss = places(s0, s1, [for (final o in others) ...[o['s']! - (o['w']! + w) / 2, o['s']! + (o['w']! + w) / 2]]);
+      final zs = places(z0, z1, [for (final o in others) ...[o['z']! - (o['h']! + h) / 2, o['z']! + (o['h']! + h) / 2]]);
+      double? best;
+      for (final ts in ss) {
+        for (final tz in zs) {
+          if (!free(ts, tz)) continue;
+          final d = (ts - s) * (ts - s) + (tz - z) * (tz - z);
+          if (best == null || d < best) {
+            best = d;
+            cs = ts;
+            cz = tz;
+          }
+        }
+      }
+      if (best == null) {
+        homeNotice = 'windowNoRoom';
+        return;
+      }
+    }
+    homeNotice = null;
+    f['windows'] = [
+      ...windows,
+      {'s': _round(cs), 'z': _round(cz), 'w': w, 'h': h, if (corner) 'corner': 1.0},
+    ];
   }
 
   void removeFlatWindow(int i) {
@@ -548,11 +779,25 @@ class HomeAnswers extends ChangeNotifier {
     f['windows'] = list;
   }
 
-  /// The windows marked as theirs on their flat's side: where each is, m along it (a flat
-  /// saved before they could be placed freely kept something else there: none).
-  static List<double> flatWindowsOf(Map<String, dynamic>? flat) {
-    final w = flat?['windows'];
-    return w is List ? [for (final v in w) if (v is num) v.toDouble()] : <double>[];
+  /// The windows they put on their flat: `s` (m along that side), `z` (its middle, m above
+  /// the flat's floor), `w` and `h` (its size, m); `corner` 1 for one on its side round the
+  /// corner (then `s` is m from the corner inwards). Anything else kept there (a flat saved
+  /// before windows had sizes) counts as none.
+  static List<Map<String, double>> flatWindowsOf(Map<String, dynamic>? flat) {
+    final list = flat?['windows'];
+    if (list is! List) return [];
+    return [
+      for (final v in list)
+        if (v is Map && v['s'] is num && v['z'] is num && v['w'] is num && v['h'] is num)
+          {
+            's': (v['s'] as num).toDouble(),
+            'z': (v['z'] as num).toDouble(),
+            'w': (v['w'] as num).toDouble(),
+            'h': (v['h'] as num).toDouble(),
+            // On the flat's side round the corner (a corner flat), `s` from the corner inwards.
+            if (v['corner'] == 1 || v['corner'] == true) 'corner': 1.0,
+          },
+    ];
   }
 
   /// The floor area of their flat, m², once both its length and depth are given.
@@ -681,8 +926,11 @@ class HomeAnswers extends ChangeNotifier {
   /// A balcony on side [wall] of the outline, [along] it (0–1), on [level].
   void addBalcony(int wall, double along, int level) {
     if (!canAdd('balcony')) return;
+    // In a block, their balconies are on their flat's floor.
+    final f = flatSpotShown;
+    final onLevel = inBlock && f != null ? (f['level'] as num).toInt() : level;
     _ownHome();
-    balconies.add({'wall': wall, 'along': _round(along.clamp(0.0, 1.0)), 'level': level.clamp(1, 200), 'widthM': 3.0});
+    balconies.add({'wall': wall, 'along': _round(along.clamp(0.0, 1.0)), 'level': onLevel.clamp(1, 200), 'widthM': 3.0});
   }
 
   void removeBalcony(int i) {
@@ -1414,6 +1662,20 @@ class HomeAnswers extends ChangeNotifier {
   /// Height of one level, m: what a counted row of windows adds (Timi, 2026-11-29).
   static const levelM = 4.0;
 
+  /// A building pulled down or a tree cut since the map was made (Timi, 2026-11-30): it no
+  /// longer shades anything, so it is left out of the picture, the map and the sums. Their own
+  /// building cannot go.
+  void setAroundGone(String id, bool gone) {
+    for (final b in around) {
+      if (b['id'] != id || b['main'] == true) continue;
+      if (gone) {
+        b['gone'] = true;
+      } else {
+        b.remove('gone');
+      }
+    }
+  }
+
   /// The person counted a building's levels (rows of windows): its height is levels × 4 m.
   void setAroundFloors(String id, int? n) {
     for (final b in around) {
@@ -1467,7 +1729,7 @@ class HomeAnswers extends ChangeNotifier {
       if (m == null || m <= 0) {
         final (h, from) = b['kind'] == 'tree'
             ? (typicalTreeM, 'typical')
-            : suggestedHeight(areaM2: (b['areaM2'] as num).toDouble());
+            : suggestedHeight(areaM2: (b['areaM2'] as num?)?.toDouble() ?? outlineArea([for (final p in _lonLat(b['outline'])) [p[1], p[0]]]));
         b['heightM'] = h;
         b['from'] = from;
       } else {
@@ -1518,7 +1780,7 @@ class HomeAnswers extends ChangeNotifier {
       for (final p in corners) [(cLat + p[1]) / 2, (cLon + p[0]) / 2],
     ];
     final inside = candidates.firstWhere((c) => aroundAt(c[0], c[1]) == id, orElse: () => [cLat, cLon]);
-    place = AssessmentPlace(lat: inside[0], lon: inside[1], title: before.title, detail: before.detail);
+    place = AssessmentPlace(lat: inside[0], lon: inside[1], title: before.title, detail: before.detail, country: before.country);
     for (final x in around) {
       if (x['kind'] != 'tree') x['main'] = x['id'] == id;
     }
@@ -1533,7 +1795,7 @@ class HomeAnswers extends ChangeNotifier {
   void choosePlaceAt(double lat, double lon) {
     final before = place;
     if (before == null) return;
-    place = AssessmentPlace(lat: lat, lon: lon, title: before.title, detail: before.detail);
+    place = AssessmentPlace(lat: lat, lon: lon, title: before.title, detail: before.detail, country: before.country);
     aroundMine = null;
     aroundPicked = null;
     aroundChoosing = false;
@@ -1869,12 +2131,27 @@ class HomeAnswers extends ChangeNotifier {
     _save = Timer(const Duration(milliseconds: 600), () async {
       try {
         final prefs = await SharedPreferences.getInstance();
+        // Kept for next time only once their own building is chosen (or there was none around
+        // to choose): a place picked on the map and nothing more is not kept (Timi, 2026-11-30).
+        if (!worthKeeping) {
+          await prefs.remove(_storageKey);
+          return;
+        }
         await prefs.setString(_storageKey, jsonEncode(toJson()));
       } catch (_) {
         // Storage can be off (private window): the answers still live for this visit.
       }
     });
   }
+
+  /// Whether the answers hold anything worth keeping on this device (Timi, 2026-11-30): something
+  /// that can shade them, put in by the person (their own building chosen, or new things
+  /// marked around it), or, with no building around to choose, the next question answered. A
+  /// place picked on the map and nothing more is not kept: anyone can pick it again.
+  bool get worthKeeping =>
+      mainBuilding != null ||
+      things.isNotEmpty ||
+      (newThing != null && !aroundLoading && !around.any((b) => b['kind'] != 'tree'));
 
   /// "I made a mistake": every answer back to its starting value, and the first question.
   void reset() {
@@ -2118,6 +2395,7 @@ class HomeAnswers extends ChangeNotifier {
     ];
     homeFor = j['homeFor'] as String?;
     homeTool = null;
+    homePage = 0;
     final spot = j['flatSpot'];
     flatSpot = spot is Map && spot['wall'] is num && spot['along'] is num && spot['level'] is num
         ? (Map<String, dynamic>.from(spot)..['windows'] = flatWindowsOf(Map<String, dynamic>.from(spot)))

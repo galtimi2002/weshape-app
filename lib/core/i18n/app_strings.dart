@@ -27,6 +27,7 @@ class AppStrings {
     required this.country,
     required this.selectCountry,
     required this.searchCountry,
+    required this.searchLanguage,
     required this.noResults,
     required this.languageHint,
     required this.confirmPassword,
@@ -95,6 +96,7 @@ class AppStrings {
     required this.zoomOut,
     required this.close,
     required this.noPlaceFound,
+    required this.addressNumberUnknown,
     required this.mapLoadFailed,
     required this.noSolarDataHere,
     required this.layerWindSpeed,
@@ -192,6 +194,8 @@ class AppStrings {
     required this.aroundMakeMine,
     required this.aroundNotMine,
     required this.aroundPickMine,
+    required this.aroundGoneBuilding,
+    required this.aroundGoneTree,
     required this.aroundChooseHint,
     required this.aroundBuilding,
     required this.aroundTree,
@@ -236,6 +240,8 @@ class AppStrings {
     required this.stepNumber,
     required this.toFirst,
     required this.resetAnswers,
+    required this.resetStep,
+    required this.resetStepAll,
     required this.resetTitle,
     required this.resetBody,
     required this.resetConfirm,
@@ -547,17 +553,52 @@ class AppStrings {
     required this.roofFull,
     required this.blockFloorsQ,
     required this.flatFloorQ,
+    required this.floorRuleGroundOne,
+    required this.floorRuleGroundZero,
+    required this.floorRuleSkips,
+    required this.floorRuleCount,
     required this.flatFloorTooHigh,
     required this.flatWhereLabel,
+    required this.flatApproxNote,
+    required this.flatShapesSoon,
     required this.flatTool,
     required this.flatHint,
     required this.flatHintTouch,
-    required this.flatAlongLabel,
-    required this.flatDepthLabel,
+    required this.groundFloor,
+    required this.floorN,
+    required this.flatLengthA,
+    required this.flatWidthB,
+    required this.flatHeightC,
+    required this.flatWindowsTitle,
+    required this.windowSizeLabel,
+    required this.windowSizeFirst,
+    required this.windowRow,
+    required this.flatHasBalcony,
+    required this.flatBalconyQ,
+    required this.balconyOne,
+    required this.balconyTwo,
+    required this.flatCornerNote,
+    required this.balconySideHint,
+    required this.balconySideHintTouch,
+    required this.balconyLengthLabel,
+    required this.yardNoneOrShared,
+    required this.yardOnlyOwnNote,
+    required this.needFloors,
+    required this.needFlat,
+    required this.flatTooSmall,
+    required this.needMainBuilding,
+    required this.needWindow,
+    required this.needYardAnswer,
+    required this.needYard,
+    required this.flatSummaryTitle,
+    required this.flatSummaryFix,
+    required this.summaryBlock,
     required this.flatArea,
     required this.flatWindowsTool,
     required this.flatWindowsHint,
     required this.flatWindowsHintTouch,
+    required this.windowTooBig,
+    required this.windowNoRoom,
     required this.flatWindowsCount,
     required this.yardLengthLabel,
     required this.yardDragHint,
@@ -655,6 +696,7 @@ class AppStrings {
   final String country;
   final String selectCountry;
   final String searchCountry;
+  final String searchLanguage;
   final String noResults;
   final String languageHint;
   final String confirmPassword;
@@ -735,6 +777,9 @@ class AppStrings {
   final String zoomOut;
   final String close;
   final String noPlaceFound;
+
+  /// A house number typed that the map does not know: choose the street or village.
+  final String addressNumberUnknown;
   final String mapLoadFailed;
   final String noSolarDataHere;
 
@@ -874,6 +919,10 @@ class AppStrings {
   /// Choosing another building as theirs: one button, then a tap on the building (Timi, 2026-11-29).
   final String aroundNotMine;
   final String aroundPickMine;
+
+  /// A building pulled down / a tree cut since the map was made: it shades nothing any more.
+  final String aroundGoneBuilding;
+  final String aroundGoneTree;
   final String aroundChooseHint;
   /// {n}: its number in the list.
   final String aroundBuilding;
@@ -937,6 +986,12 @@ class AppStrings {
   final String stepNumber;
   final String toFirst;
   final String resetAnswers;
+
+  /// Clears only what was given in the step on screen.
+  final String resetStep;
+
+  /// Clears every part of a step made of parts (the flat in a block).
+  final String resetStepAll;
   final String resetTitle;
   final String resetBody;
   final String resetConfirm;
@@ -1291,18 +1346,78 @@ class AppStrings {
   /// A flat in a block: where it is, and the yard or garden that goes with it.
   final String blockFloorsQ;
   final String flatFloorQ;
+
+  /// Where floors are numbered otherwise (ground floor 1, numbers left out): how they are
+  /// numbered there, and that we ask the real level all the same.
+  final String floorRuleGroundOne;
+  String floorRuleGroundOneFor(String country) => floorRuleGroundOne.replaceAll('{country}', country);
+  final String floorRuleGroundZero;
+  String floorRuleGroundZeroFor(String country) => floorRuleGroundZero.replaceAll('{country}', country);
+  final String floorRuleSkips;
+  String floorRuleSkipsFor(String list) => floorRuleSkips.replaceAll('{list}', list);
+  final String floorRuleCount;
+  String floorRuleCountFor(String label, String real) =>
+      floorRuleCount.replaceAll('{label}', label).replaceAll('{real}', real);
   final String flatFloorTooHigh;
   final String flatWhereLabel;
+
+  /// Before the flat is marked: a rough rectangle is enough (round blocks, odd shapes).
+  final String flatApproxNote;
+
+  /// Coming later: flats of other shapes (round, half-round …), beside [comingSoon].
+  final String flatShapesSoon;
   final String flatTool;
   final String flatHint;
   final String flatHintTouch;
-  final String flatAlongLabel;
-  final String flatDepthLabel;
+
+  /// The flat questions one part after the other: floors, its sizes A, B, C, the check.
+  final String groundFloor;
+  final String floorN;
+  String floorFor(String n) => floorN.replaceAll('{n}', n);
+  final String flatLengthA;
+  final String flatWidthB;
+  final String flatHeightC;
+  final String flatWindowsTitle;
+  final String windowSizeLabel;
+  final String windowSizeFirst;
+  final String windowRow;
+  final String flatHasBalcony;
+  final String flatBalconyQ;
+  final String balconyOne;
+  final String balconyTwo;
+  final String flatCornerNote;
+  final String balconySideHint;
+  final String balconySideHintTouch;
+  final String balconyLengthLabel;
+  final String yardNoneOrShared;
+  final String yardOnlyOwnNote;
+
+  /// What a part of the flat questions still needs before going on.
+  final String needFloors;
+
+  /// The step about new things cannot go on until the person's own building is chosen.
+  final String needMainBuilding;
+  final String needFlat;
+
+  /// A flat less than 2 m long or wide is not taken.
+  final String flatTooSmall;
+  final String needWindow;
+  final String needYardAnswer;
+  final String needYard;
+  String windowRowFor(String n, String size) => windowRow.replaceAll('{n}', n).replaceAll('{size}', size);
+  final String flatSummaryTitle;
+  final String flatSummaryFix;
+  final String summaryBlock;
+  String summaryBlockFor(String n) => summaryBlock.replaceAll('{n}', n);
   final String flatArea;
   String flatAreaFor(String area) => flatArea.replaceAll('{area}', area);
   final String flatWindowsTool;
   final String flatWindowsHint;
   final String flatWindowsHintTouch;
+
+  /// Why a tap put no window on the flat: too big for its side, or it would cover another.
+  final String windowTooBig;
+  final String windowNoRoom;
   final String flatWindowsCount;
   String flatWindowsCountFor(String n) => flatWindowsCount.replaceAll('{n}', n);
   final String yardLengthLabel;

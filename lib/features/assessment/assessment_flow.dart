@@ -10,6 +10,7 @@ import '../../core/api/api_client.dart';
 import '../../core/api/api_exception.dart';
 import '../../core/i18n/app_localizations.dart';
 import '../../core/i18n/app_strings.dart';
+import '../../core/i18n/countries.dart';
 import '../../core/i18n/local_calendars.dart';
 import '../../core/report/report_file.dart';
 import '../../core/settings/settings_controller.dart';
@@ -22,6 +23,7 @@ import '../home/map/geocoder.dart';
 import '../home/map/map_peek.dart';
 import 'controls.dart';
 import 'currencies.dart';
+import 'floor_numbers.dart';
 import 'home_3d.dart';
 import 'home_answers.dart';
 import 'page_frame.dart';
@@ -1091,7 +1093,8 @@ class _PlaceStepState extends State<_PlaceStep> {
     try {
       final found = await _geocoder.reverse(place.lat, place.lon, language: context.read<SettingsController>().languageCode);
       if (!mounted || found == null || !identical(widget.answers.place, place)) return;
-      widget.answers.update((a) => a.place = AssessmentPlace(lat: place.lat, lon: place.lon, title: found.title, detail: found.detail));
+      widget.answers.update((a) => a.place =
+          AssessmentPlace(lat: place.lat, lon: place.lon, title: found.title, detail: found.detail, country: found.countryCode));
     } catch (_) {
       // No name: the card says "Selected point".
     }
@@ -1127,7 +1130,8 @@ class _PlaceStepState extends State<_PlaceStep> {
   }
 
   void _choose(Place place) {
-    widget.answers.update((a) => a.place = AssessmentPlace(lat: place.lat, lon: place.lon, title: place.title, detail: place.detail));
+    widget.answers.update((a) => a.place =
+        AssessmentPlace(lat: place.lat, lon: place.lon, title: place.title, detail: place.detail, country: place.countryCode));
     setState(() {
       _results = const [];
       _controller.clear();
@@ -1187,10 +1191,14 @@ class _PlaceStepState extends State<_PlaceStep> {
             child: Text(t.noPlaceFound, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: p.muted)),
           ),
         if (_results.isNotEmpty)
-          Container(
-            margin: const EdgeInsets.only(top: 6),
-            decoration: BoxDecoration(color: p.surface, borderRadius: BorderRadius.circular(10), border: Border.all(color: p.border)),
-            child: Column(
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            // A Material of its own, so the results' tap ripples show on the white box.
+            child: Material(
+              color: p.surface,
+              clipBehavior: Clip.antiAlias,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10), side: BorderSide(color: p.border)),
+              child: Column(
               children: [
                 for (final r in _results)
                   ListTile(
@@ -1200,6 +1208,23 @@ class _PlaceStepState extends State<_PlaceStep> {
                     subtitle: r.detail.isEmpty ? null : Text(r.detail, style: TextStyle(fontSize: 12, color: p.muted)),
                     onTap: () => _choose(r),
                   ),
+              ],
+            ),
+            ),
+          ),
+        // A house number typed that the map does not know (villages often have none on it,
+        // "Jebucu 1"): say so, the house is marked on the map later.
+        if (_results.isNotEmpty &&
+            RegExp(r'\d').hasMatch(_controller.text) &&
+            !_results.any((r) => r.number != null))
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(Icons.info_outline_rounded, size: 17, color: p.muted),
+                const SizedBox(width: 8),
+                Expanded(child: Text(t.addressNumberUnknown, style: TextStyle(fontSize: 13, color: p.muted))),
               ],
             ),
           ),
@@ -3360,6 +3385,9 @@ class _OverMapPageState extends State<_OverMapPage> {
   }
 }
 
+/// Places whose country was looked up already (for how floors are numbered there).
+final _countryAsked = <AssessmentPlace>{};
+
 /// The person's building in 3D (Timi, 2026-11-29): its real outline and height, with the plot,
 /// the roads, the trees and the buildings round it. Only the building changes: its roof (shape
 /// and pitch), what is on the roof (a tap puts it there) and its balconies.
@@ -3376,10 +3404,59 @@ class _HomeStep extends StatelessWidget {
     return list[((deg + 22.5) / 45).floor() % 8].trim();
   }
 
+  /// Whether their flat reaches a corner of the block that turns outwards, and if so on which
+  /// end of its side (1: where the side ends, 0: where it starts), the side round the corner
+  /// and where on it a balcony goes (as far from the corner as half the flat's depth): a
+  /// second balcony may go there (Timi, 2026-11-30).
+  static (int, int, double)? _cornerOf(HomeModel? model, Map<String, dynamic>? f) {
+    if (model == null || f == null) return null;
+    final pts = model.outline;
+    final n = pts.length;
+    final i = (f['wall'] as num).toInt();
+    if (i < 0 || i >= n) return null;
+    final d = pts[(i + 1) % n] - pts[i];
+    final len = d.length;
+    final w = math.min((f['widthM'] as num?)?.toDouble() ?? 4.0, len);
+    final from = switch (f['end']) {
+      0 => 0.0,
+      1 => len - w,
+      _ => ((f['along'] as num).toDouble() * len - w / 2).clamp(0.0, len - w).toDouble(),
+    };
+    final deep = (f['depthM'] as num?)?.toDouble() ?? 4.0;
+    bool outwards(V3 p, V3 q) => p.x * q.y - p.y * q.x > 0;
+    if (from + w > len - 0.3) {
+      final j = (i + 1) % n;
+      final next = pts[(j + 1) % n] - pts[j];
+      if (next.length > 0.5 && outwards(d, next)) return (1, j, deep / 2 / next.length);
+    }
+    if (from < 0.3) {
+      final j = (i - 1 + n) % n;
+      final before = pts[i] - pts[j];
+      if (before.length > 0.5 && outwards(before, d)) return (0, j, 1 - deep / 2 / before.length);
+    }
+    return null;
+  }
+
   void _tap(HomeModel m, String hit, V3 at) {
     final a = answers;
     final tool = a.homeTool;
     if (tool == null) return;
+    if (tool == 'flatBalconySide') {
+      // One balcony on a corner flat: on the side tapped.
+      final c = _cornerOf(m, a.flatSpotShown);
+      final flat = m.flat;
+      if (c == null || flat == null) return;
+      final (end, wall, along) = c;
+      final round = hit == 'flatSide:$end' || hit == 'wall:$wall';
+      final own = hit == 'flat:0' || hit == 'wall:${flat.wall}';
+      if (round || own) {
+        a.update((x) {
+          x.setFlatBalconySide(corner: round, cornerWall: wall, cornerAlong: along);
+          x.homeTool = 'flatWindows';
+        });
+      }
+      return;
+    }
     if (tool == 'yard') {
       if (hit == 'ground') a.update((x) => x.setYardAt(at.x, at.y));
       return;
@@ -3391,11 +3468,20 @@ class _HomeStep extends StatelessWidget {
         // On one of their windows: it goes.
         final i = int.tryParse(hit.substring(11));
         if (i != null) a.update((x) => x.removeFlatWindow(i));
-      } else if (hit == 'flat:0') {
-        // On the flat's band: a window there, where the tap was along the side.
-        final pa = m.outline[flat.wall], pb = m.outline[(flat.wall + 1) % m.outline.length];
-        final along = (at - pa).dot((pb - pa).unit);
-        a.update((x) => x.toggleFlatWindowAt(along));
+      } else {
+        // On the flat's side on the wall, or on its side round the corner: a window of the
+        // size given, its middle where the tap was, kept on that side.
+        final box = HomeScene.flatBox(m);
+        if (box == null) return;
+        final above = at.z - box.z0;
+        final height = box.top - box.z0;
+        if (hit == 'flat:0') {
+          a.update((x) => x.addFlatWindow((at - box.a).dot(box.t), above, from: box.from, to: box.to, height: height));
+        } else if (box.corner != null && hit == 'flatSide:${box.corner}') {
+          final edge = box.corner == 1 ? box.p1 : box.p0;
+          a.update((x) => x.addFlatWindow((edge - at).dot(box.out), above,
+              from: 0, to: box.depth, height: height, corner: true));
+        }
       }
       return;
     }
@@ -3409,7 +3495,10 @@ class _HomeStep extends StatelessWidget {
       if (len2 < 1e-6) return;
       final along = (at - pa).dot(d) / len2;
       final level = (at.z / HomeAnswers.levelM).floor() + 1;
-      a.update((x) => tool == 'flat' ? x.setFlatSpot(i, along, level) : x.addBalcony(i, along, level));
+      // Put near an end of the wall (within 1.5 m): kept in that corner (Timi, 2026-11-30).
+      final len = math.sqrt(len2);
+      final end = along * len < 1.5 ? 0 : (1 - along) * len < 1.5 ? 1 : null;
+      a.update((x) => tool == 'flat' ? x.setFlatSpot(i, along, level, end: end) : x.addBalcony(i, along, level));
     } else if (hit.startsWith('roof:') && !a.inBlock) {
       a.update((x) => x.addRoofThing(tool, at.x, at.y));
     }
@@ -3500,10 +3589,399 @@ class _HomeStep extends StatelessWidget {
         ],
       );
     }
+    if (block) {
+      // A flat in a block: one part after the other (Timi, 2026-11-30): the building, where
+      // the flat is and how big, its windows and balconies close up, its yard, then all of it
+      // to check.
+      final page = a.homePage.clamp(0, 4);
+      final f = a.flatSpotShown;
+      // How floors are numbered where the building is: its country, looked up once if the
+      // place came without one.
+      final place = a.place;
+      if (place != null && place.country == null && _countryAsked.add(place)) {
+        final api = context.read<ApiClient>();
+        Future(() async {
+          try {
+            final found = await Geocoder(api).reverse(place.lat, place.lon);
+            final code = found?.countryCode;
+            if (code != null && identical(a.place, place)) a.update((x) => x.place = place.withCountry(code));
+          } catch (_) {
+            // Unknown: counted as most of the world counts (ground floor 0, nothing left out).
+          }
+        });
+      }
+      final numbering = FloorNumbering.of(place?.country);
+      final hasYard = a.yardShare == YardShare.own;
+      final corner = _cornerOf(model, f);
+      String floorName(int level) => level <= 1 ? t.groundFloor : t.floorFor('${level - 1}');
+      void go(int to) => a.update((x) {
+            x.homePage = to;
+            x.homeNotice = null;
+            x.homeTool = switch (to) {
+              1 => 'flat',
+              2 => 'flatWindows',
+              3 => hasYard ? 'yard' : null,
+              _ => null,
+            };
+          });
+      Widget sizeField(String label, double? value, void Function(double?) set) => Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(label, style: TextStyle(fontSize: 13.5, color: p.muted)),
+              const SizedBox(height: 4),
+              MeasureField(value: value, measure: Measure.length, width: 120, onChanged: (v) => a.update((_) => set(v))),
+            ],
+          );
+      String? m(double? v) => v == null ? null : context.units.round(v, Measure.length);
+      final dots = Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          for (var i = 0; i < 5; i++)
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              margin: const EdgeInsets.symmetric(horizontal: 3),
+              width: i == page ? 18 : 8,
+              height: 8,
+              decoration: BoxDecoration(
+                color: i == page ? p.primary : p.muted.withValues(alpha: 0.35),
+                borderRadius: BorderRadius.circular(4),
+              ),
+            ),
+        ],
+      );
+      final body = switch (page) {
+        0 => <Widget>[
+            // Always the real levels (ground floor 0). Where floors are numbered otherwise, a
+            // note tells how, so people count the real level themselves (Timi, 2026-11-30: not
+            // every block has a lift).
+            FieldLabel(t.blockFloorsQ),
+            NumberField(
+              value: a.blockFloors == null ? null : (a.blockFloors! - 1).toDouble(),
+              width: 110,
+              onChanged: (v) => a.update((x) => x.setBlockFloors(v == null || v < 0 ? null : v.round().clamp(0, 199) + 1)),
+            ),
+            const SizedBox(height: 14),
+            FieldLabel(t.flatFloorQ),
+            NumberField(
+              value: a.flatFloor?.toDouble(),
+              width: 110,
+              onChanged: (v) => a.update((x) => x.setFlatFloor(v == null || v < 0 ? null : v.round())),
+            ),
+            if (!numbering.isPlain)
+              () {
+                final country = Countries.nameOf(place!.country!, context.read<SettingsController>().languageCode);
+                const example = 15;
+                final skipped = numbering.skippedUpTo(30);
+                return Padding(
+                  padding: const EdgeInsets.only(top: 10),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(Icons.info_outline_rounded, size: 18, color: p.muted),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          [
+                            if (numbering.groundIsOne) t.floorRuleGroundOneFor(country) else t.floorRuleGroundZeroFor(country),
+                            if (skipped.isNotEmpty) t.floorRuleSkipsFor(skipped.join(', ')),
+                            t.floorRuleCountFor('$example', '${numbering.realOf(example)}'),
+                          ].join(' '),
+                          style: TextStyle(fontSize: 13, color: p.muted),
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              }(),
+          ],
+        1 => <Widget>[
+            // Round blocks and odd-shaped flats: a rough rectangle is enough (Timi, 2026-11-30).
+            _NoteLine(t.flatApproxNote),
+            const SizedBox(height: 8),
+            // Coming later (Timi, 2026-11-30): drawing flats that are not rectangles.
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  decoration: BoxDecoration(color: p.primary.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(6)),
+                  child: Text(t.comingSoon, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: p.primary)),
+                ),
+                Text(t.flatShapesSoon, style: TextStyle(fontSize: 13, color: p.muted)),
+              ],
+            ),
+            const SizedBox(height: 12),
+            FieldLabel(t.flatWhereLabel),
+            hint(phone ? t.flatHintTouch : t.flatHint),
+            if (f != null) ...[
+              row('${t.flatTool}${sideOf((f['wall'] as num).toInt())} · ${floorName((f['level'] as num).toInt())}',
+                  () => a.update((z) {
+                        z.flatSpot = null;
+                        z.balconies = [];
+                      })),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 16,
+                runSpacing: 10,
+                children: [
+                  sizeField(t.flatLengthA, (f['widthM'] as num?)?.toDouble(), a.setFlatWidth),
+                  sizeField(t.flatWidthB, (f['depthM'] as num?)?.toDouble(), a.setFlatDepth),
+                  sizeField(t.flatHeightC, (f['heightM'] as num?)?.toDouble(), a.setFlatHeight),
+                ],
+              ),
+              if (a.flatAreaM2 case final area?)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(t.flatAreaFor(context.units.round(area, Measure.area)),
+                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: p.text)),
+                ),
+            ],
+          ],
+        2 => <Widget>[
+            FieldLabel(t.windowSizeLabel),
+            Wrap(
+              spacing: 16,
+              runSpacing: 10,
+              children: [
+                sizeField(t.widthLabel, a.nextWindowW, (v) => a.nextWindowW = v),
+                sizeField(t.heightLabel, a.nextWindowH, (v) => a.nextWindowH = v),
+              ],
+            ),
+            if (a.nextWindowW == null || a.nextWindowH == null)
+              notice(t.windowSizeFirst)
+            else
+              hint(phone ? t.flatWindowsHintTouch : t.flatWindowsHint),
+            if (a.homeNotice == 'windowTooBig') notice(t.windowTooBig),
+            if (a.homeNotice == 'windowNoRoom') notice(t.windowNoRoom),
+            for (final (i, w) in HomeAnswers.flatWindowsOf(f).indexed)
+              row(
+                t.windowRowFor('${i + 1}', '${m(w['w'])} × ${m(w['h'])}'),
+                () => a.update((z) => z.removeFlatWindow(i)),
+              ),
+            _gap,
+            // Their balcony goes on their flat by itself; only its length can be shorter. On a
+            // corner, one may go round it too.
+            if (corner != null) ...[
+              FieldLabel(t.flatBalconyQ),
+              ChoiceChips<int>(
+                values: const [0, 1, 2],
+                label: (n) => switch (n) {
+                  0 => t.no,
+                  1 => t.balconyOne,
+                  _ => t.balconyTwo,
+                },
+                selected: tool == 'flatBalconySide' ? 1 : a.flatBalconyCount.clamp(0, 2),
+                onSelect: (n) => a.update((x) {
+                  if (n == 1) {
+                    // One: the person taps the side it is on.
+                    x.balconies = [];
+                    x.homeTool = 'flatBalconySide';
+                  } else {
+                    x.setFlatBalconies(n, cornerWall: corner.$2, cornerAlong: corner.$3);
+                    x.homeTool = 'flatWindows';
+                  }
+                }),
+              ),
+              if (tool == 'flatBalconySide') hint(phone ? t.balconySideHintTouch : t.balconySideHint),
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(t.flatCornerNote, style: TextStyle(fontSize: 13, color: p.muted)),
+              ),
+            ] else
+              CheckRow(
+                title: t.flatHasBalcony,
+                checked: a.flatHasBalcony,
+                onTap: () => a.update((x) => x.setFlatBalcony(!x.flatHasBalcony)),
+              ),
+            if (a.flatHasBalcony) ...[
+              const SizedBox(height: 10),
+              sizeField(t.balconyLengthLabel, (balconies.first['widthM'] as num).toDouble(), a.setFlatBalconyWidth),
+            ],
+          ],
+        3 => <Widget>[
+            FieldLabel(t.yardQ),
+            // A shared yard is the whole block's: it counts as none.
+            ChoiceChips<YardShare>(
+              values: const [YardShare.none, YardShare.own],
+              label: (v) => v == YardShare.own ? t.yardOwn : t.yardNoneOrShared,
+              selected: a.yardShare == null ? null : (a.yardShare == YardShare.own ? YardShare.own : YardShare.none),
+              onSelect: (v) => a.update((x) {
+                x.yardShare = v;
+                x.homeTool = v == YardShare.own ? 'yard' : null;
+              }),
+            ),
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(t.yardOnlyOwnNote, style: TextStyle(fontSize: 13, color: p.muted)),
+            ),
+            if (hasYard) ...[
+              hint(phone ? t.yardHintTouch : t.yardHint),
+              if (a.yardShown case final y?) ...[
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Text(t.yardDragHint, style: TextStyle(fontSize: 13.5, color: p.muted)),
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 16,
+                  runSpacing: 10,
+                  children: [
+                    sizeField(t.widthLabel, (y['widthM'] as num?)?.toDouble(), a.setYardWidth),
+                    sizeField(t.yardLengthLabel, (y['lengthM'] as num?)?.toDouble(), a.setYardLength),
+                  ],
+                ),
+                if (a.yardAreaM2 case final area?)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Text('≈ ${context.units.round(area, Measure.area)}',
+                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: p.text)),
+                  ),
+              ],
+            ],
+          ],
+        _ => <Widget>[
+            FieldLabel(t.flatSummaryTitle),
+            for (final line in [
+              if (a.blockFloors != null) t.summaryBlockFor('${a.blockFloors! - 1}'),
+              if (f != null) '${t.flatTool}${sideOf((f['wall'] as num).toInt())} · ${floorName((f['level'] as num).toInt())}',
+              if (f != null)
+                [
+                  m((f['widthM'] as num?)?.toDouble()) ?? '–',
+                  m((f['depthM'] as num?)?.toDouble()) ?? '–',
+                  m((f['heightM'] as num?)?.toDouble()) ?? '–',
+                ].join(' × '),
+              if (a.flatAreaM2 case final area?) t.flatAreaFor(context.units.round(area, Measure.area)),
+              t.flatWindowsCountFor('${HomeAnswers.flatWindowsOf(f).length}'),
+              '${t.wallBalcony}: ${a.flatHasBalcony ? t.yes : t.no}${a.flatBalconyCount > 1 ? ' (${a.flatBalconyCount})' : ''}',
+              if (a.yardShare != null)
+                '${t.yardQ} ${a.yardShare == YardShare.own ? t.yardOwn : t.yardNoneOrShared}'
+                    '${a.yardAreaM2 == null ? '' : ' (≈ ${context.units.round(a.yardAreaM2!, Measure.area)})'}',
+            ])
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(Icons.check_rounded, size: 18, color: p.primary),
+                    const SizedBox(width: 8),
+                    Expanded(child: Text(line, style: TextStyle(fontSize: 14, color: p.text))),
+                  ],
+                ),
+              ),
+            const SizedBox(height: 14),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: OutlinedButton.icon(
+                onPressed: () => go(0),
+                icon: const Icon(Icons.edit_outlined, size: 18),
+                label: Text(t.flatSummaryFix),
+              ),
+            ),
+          ],
+      };
+      // What each part still needs before going on.
+      final ownYard = a.yardShown;
+      final String? missing = switch (page) {
+        0 when a.blockFloors == null || a.flatFloor == null => t.needFloors,
+        0 when a.flatFloor! >= a.blockFloors! => t.flatFloorTooHigh,
+        1 when f == null || f['widthM'] == null || f['depthM'] == null || f['heightM'] == null => t.needFlat,
+        1 when a.flatTooSmall => t.flatTooSmall,
+        2 when HomeAnswers.flatWindowsOf(f).isEmpty => t.needWindow,
+        2 when tool == 'flatBalconySide' && a.flatBalconyCount == 0 => t.balconySideHint,
+        3 when a.yardShare == null => t.needYardAnswer,
+        3 when a.yardShare == YardShare.own && (ownYard == null || ownYard['widthM'] == null || ownYard['lengthM'] == null) => t.needYard,
+        _ => null,
+      };
+      return _StepPage(
+        nav: nav,
+        title: t.blockTitle,
+        note: t.blockNote,
+        // The step goes on once all of it was checked.
+        canContinue: page == 4,
+        children: [
+          if (model != null)
+            HomeView3D(
+              model: model,
+              // Close up on the flat once it is placed, so its sizes are easy to tell apart.
+              zoomFlat: page == 2 || (page == 1 && f != null),
+              highlight: page == 1 || tool == 'flatBalconySide' ? 'wall' : null,
+              // Close up, the sizes given instead of the letters.
+              labelText: {
+                // The land shown, in the person's units.
+                if (scene != null)
+                  if (m(2 * scene.extent) case final v?) 'land': v,
+                if (page >= 1 && page <= 2 && f != null) ...{
+                  if (m((f['widthM'] as num?)?.toDouble()) case final v?) 'A': v,
+                  if (m((f['depthM'] as num?)?.toDouble()) case final v?) 'B': v,
+                  if (m((f['heightM'] as num?)?.toDouble()) case final v?) 'C': v,
+                },
+              },
+              onTap: (hit, at) => _tap(model, hit, at),
+              onDragYard: page == 3 && a.yardShown != null ? (q) => a.update((x) => x.setYardAt(q.x, q.y)) : null,
+              northLabel: t.compassShort.split(',').first.trim(),
+              turnLabel: t.homeTurn,
+            ),
+          const SizedBox(height: 12),
+          dots,
+          // Starting this part again: only what was given in it goes.
+          // Or all of it, back to the first part.
+          Wrap(
+            alignment: WrapAlignment.end,
+            spacing: 4,
+            children: [
+              if (page < 4)
+                TextButton.icon(
+                  onPressed: () => a.update((x) => x.resetFlatPage(page)),
+                  icon: const Icon(Icons.restart_alt_rounded, size: 18),
+                  label: Text(t.resetStep),
+                ),
+              TextButton.icon(
+                style: TextButton.styleFrom(foregroundColor: p.error),
+                onPressed: () => a.update((x) {
+                  x.resetHome();
+                  x.homePage = 0;
+                }),
+                icon: const Icon(Icons.delete_sweep_outlined, size: 18),
+                label: Text(t.resetStepAll),
+              ),
+            ],
+          ),
+          ...body,
+          if (page < 4) ...[
+            const SizedBox(height: 20),
+            // What is still missing on this part: the small Tovább waits for it.
+            if (missing != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Text(missing, style: TextStyle(fontSize: 13, color: p.error)),
+              ),
+            Row(
+              children: [
+                if (page > 0)
+                  TextButton.icon(
+                    onPressed: () => go(page - 1),
+                    icon: const Icon(Icons.arrow_back_rounded, size: 18),
+                    label: Text(t.back),
+                  ),
+                const Spacer(),
+                FilledButton.icon(
+                  onPressed: missing == null ? () => go(page + 1) : null,
+                  icon: const Icon(Icons.arrow_forward_rounded, size: 18),
+                  label: Text(t.assessContinue),
+                ),
+              ],
+            ),
+          ],
+        ],
+      );
+    }
     return _StepPage(
       nav: nav,
-      title: block ? t.blockTitle : t.homeTitle,
-      note: block ? t.blockNote : t.homeNote,
+      title: t.homeTitle,
+      note: t.homeNote,
       children: [
         if (model != null)
           HomeView3D(
@@ -3518,6 +3996,14 @@ class _HomeStep extends StatelessWidget {
             northLabel: t.compassShort.split(',').first.trim(),
             turnLabel: t.homeTurn,
           ),
+        Align(
+          alignment: Alignment.centerRight,
+          child: TextButton.icon(
+            onPressed: () => a.update((x) => x.resetHome()),
+            icon: const Icon(Icons.restart_alt_rounded, size: 18),
+            label: Text(t.resetStep),
+          ),
+        ),
         if (!block) ...[
         _gap,
         Row(
@@ -3574,82 +4060,6 @@ class _HomeStep extends StatelessWidget {
             return row('${thingLabel(th['kind'] as String)}$side', () => a.update((z) => z.removeRoofThing(i)));
           }(),
         ],
-        if (block) ...[
-          _gap,
-          FieldLabel(t.blockFloorsQ),
-          NumberField(
-            value: a.blockFloors?.toDouble(),
-            width: 110,
-            onChanged: (v) => a.update((x) => x.setBlockFloors(v == null || v < 1 ? null : v.round().clamp(1, 200))),
-          ),
-          const SizedBox(height: 14),
-          FieldLabel(t.flatFloorQ),
-          NumberField(
-            value: a.flatFloor?.toDouble(),
-            width: 110,
-            onChanged: (v) => a.update((x) => x.setFlatFloor(v == null || v < 0 ? null : v.round())),
-          ),
-          if (a.flatFloor != null && a.blockFloors != null && a.flatFloor! >= a.blockFloors!)
-            FieldWarning(t.flatFloorTooHigh),
-          _gap,
-          FieldLabel(t.flatWhereLabel),
-          toolChip('flat', t.flatTool),
-          if (tool == 'flat') hint(phone ? t.flatHintTouch : t.flatHint),
-          if (a.flatSpotShown case final f?) ...[
-            row('${t.flatTool}${sideOf((f['wall'] as num).toInt())} · ${t.levelFor('${(f['level'] as num).toInt()}')}',
-                () => a.update((z) => z.flatSpot = null)),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 16,
-              runSpacing: 10,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(t.flatAlongLabel, style: TextStyle(fontSize: 13.5, color: p.muted)),
-                    const SizedBox(height: 4),
-                    MeasureField(
-                      value: (f['widthM'] as num?)?.toDouble(),
-                      measure: Measure.length,
-                      width: 120,
-                      onChanged: (v) => a.update((x) => x.setFlatWidth(v)),
-                    ),
-                  ],
-                ),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(t.flatDepthLabel, style: TextStyle(fontSize: 13.5, color: p.muted)),
-                    const SizedBox(height: 4),
-                    MeasureField(
-                      value: (f['depthM'] as num?)?.toDouble(),
-                      measure: Measure.length,
-                      width: 120,
-                      onChanged: (v) => a.update((x) => x.setFlatDepth(v)),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-            if (a.flatAreaM2 case final area?)
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Text(t.flatAreaFor(context.units.round(area, Measure.area)),
-                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: p.text)),
-              ),
-            const SizedBox(height: 12),
-            toolChip('flatWindows', t.flatWindowsTool),
-            if (tool == 'flatWindows') hint(phone ? t.flatWindowsHintTouch : t.flatWindowsHint),
-            Padding(
-              padding: const EdgeInsets.only(top: 6),
-              child: Text(t.flatWindowsCountFor('${HomeAnswers.flatWindowsOf(f).length}'),
-                  style: TextStyle(fontSize: 14, color: p.muted)),
-            ),
-          ],
-        ],
         _gap,
         FieldLabel(t.onWallLabel),
         toolChip('balcony', t.wallBalcony),
@@ -3675,59 +4085,6 @@ class _HomeStep extends StatelessWidget {
               ),
             );
           }(),
-        if (block) ...[
-          _gap,
-          FieldLabel(t.yardQ),
-          ChoiceChips<YardShare>(
-            values: YardShare.values,
-            label: (v) => switch (v) {
-              YardShare.none => t.no,
-              YardShare.shared => t.yardShared,
-              YardShare.own => t.yardOwn,
-            },
-            selected: a.yardShare,
-            onSelect: (v) => a.update((x) {
-              x.yardShare = v;
-              if (v == YardShare.none && x.homeTool == 'yard') x.homeTool = null;
-            }),
-          ),
-          if (a.yardShare == YardShare.shared || a.yardShare == YardShare.own) ...[
-            const SizedBox(height: 12),
-            toolChip('yard', t.yardTool),
-            if (tool == 'yard') hint(phone ? t.yardHintTouch : t.yardHint),
-            if (a.yardShown case final y?) ...[
-              if (tool == 'yard') hint(t.yardDragHint),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 16,
-                runSpacing: 10,
-                children: [
-                  for (final (label, key) in [(t.widthLabel, 'widthM'), (t.yardLengthLabel, 'lengthM')])
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(label, style: TextStyle(fontSize: 13.5, color: p.muted)),
-                        const SizedBox(height: 4),
-                        MeasureField(
-                          value: (y[key] as num?)?.toDouble(),
-                          measure: Measure.length,
-                          width: 120,
-                          onChanged: (v) => a.update((x) => key == 'widthM' ? x.setYardWidth(v) : x.setYardLength(v)),
-                        ),
-                      ],
-                    ),
-                ],
-              ),
-              if (a.yardAreaM2 case final area?)
-                Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: Text('≈ ${context.units.round(area, Measure.area)}',
-                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: p.text)),
-                ),
-            ],
-          ],
-        ],
       ],
     );
   }
@@ -3983,6 +4340,22 @@ class _NewThingStepState extends State<_NewThingStep> {
       ],
     ];
     // Continue while still drawing keeps the drawing ("Done" is only needed to add more).
+    // Their own building must be chosen first (Timi, 2026-11-30): the plot, the 3D home and the
+    // shade all start from it. Only when no buildings were found around can it go on without.
+    final needsMine = !a.aroundLoading && a.mainBuilding == null && a.around.any((b) => b['kind'] != 'tree');
+    if (needsMine) {
+      question.addAll([
+        const SizedBox(height: 14),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(padding: const EdgeInsets.only(top: 1), child: Icon(Icons.error_outline_rounded, size: 17, color: p.error)),
+            const SizedBox(width: 8),
+            Expanded(child: Text(t.needMainBuilding, style: TextStyle(fontSize: 13.5, color: p.error))),
+          ],
+        ),
+      ]);
+    }
     final drawingNav = _Nav(
       index: nav.index,
       total: nav.total,
@@ -4001,7 +4374,7 @@ class _NewThingStepState extends State<_NewThingStep> {
     final buttons = _StepButtons(
       nav: drawingNav,
       // Waits for the buildings and trees around (at most 20 s, then goes on without them).
-      canContinue: !a.aroundLoading && (a.newThing == false || (yes && a.thingsComplete)),
+      canContinue: !a.aroundLoading && !needsMine && (a.newThing == false || (yes && a.thingsComplete)),
     );
 
     return _OverMapPage(question: question, buttons: buttons);
@@ -4219,9 +4592,13 @@ class _NewThingStepState extends State<_NewThingStep> {
           final from = b['from'] as String?;
           final number = a.aroundNumbers[id];
           final tree = b['kind'] == 'tree';
-          return InkWell(
+          final gone = b['gone'] == true;
+          return Opacity(
+            opacity: gone ? 0.6 : 1,
+            child: InkWell(
             onTap: () => a.update((x) {
               if (x.aroundChoosing && !tree) {
+                x.setAroundGone(id, false);
                 x.makeMine(id);
               } else {
                 x.aroundPicked = id;
@@ -4275,7 +4652,8 @@ class _NewThingStepState extends State<_NewThingStep> {
                   ),
                     ],
                   ),
-                  // Levels (rows of windows) × 4 m, or the height itself.
+                  // Levels (rows of windows) × 4 m, or the height itself; not for one gone.
+                  if (!gone)
                   Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -4314,9 +4692,26 @@ class _NewThingStepState extends State<_NewThingStep> {
                   ),
                     ],
                   ),
+                  // Pulled down or cut since the map was made (Timi, 2026-11-30): it shades
+                  // nothing any more. Not for their own building.
+                  if (b['main'] != true)
+                    Padding(
+                      padding: const EdgeInsetsDirectional.only(start: 8),
+                      child: FilterChip(
+                        label: Text(tree ? t.aroundGoneTree : t.aroundGoneBuilding),
+                        avatar: Icon(tree ? Icons.content_cut_rounded : Icons.delete_outline_rounded, size: 16),
+                        showCheckmark: false,
+                        selected: gone,
+                        onSelected: (v) => a.update((x) {
+                          x.setAroundGone(id, v);
+                          x.aroundPicked = id;
+                        }),
+                      ),
+                    ),
                 ],
               ),
             ),
+          ),
           );
     }
 

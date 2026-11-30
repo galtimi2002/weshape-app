@@ -20,7 +20,8 @@ Map<String, String> _load(String code) {
   for (final l in file.readAsLinesSync()) {
     final m = line.firstMatch(l);
     if (m == null) continue;
-    out[m.group(1)!] = m.group(2)!.replaceAllMapped(RegExp(r'\\(.)'), (e) => e.group(1)!);
+    // Unescaped as Dart would: \n is a line break, any other \x is x.
+    out[m.group(1)!] = m.group(2)!.replaceAllMapped(RegExp(r'\\(.)'), (e) => e.group(1) == 'n' ? '\n' : e.group(1)!);
   }
   return out;
 }
@@ -41,7 +42,7 @@ final Map<String, (String, RegExp)> _otherForm = {
   'es': ('tú', _words('usted|ustedes')),
   'it': ('tu', _words('Lei|Suo|Sua|Suoi|Sue')),
   'pt': ('você', _words('tu|teu|tua|teus|tuas')),
-  'ro': ('tu', _words('dumneavoastră|dvs')),
+  'ro': ('tu', _words('dumneavoastră|dvs|Faceți|Modificați|Ștergeți|Introduceți|Alegeți|Apăsați|Încercați|Selectați|Verificați|Adăugați|Marcați')),
   'pl': ('ty', _words('Pan|Pani|Państwo|Pana')),
   'hr': ('vi', _words('ti|tvoj|tvoja|tvoje|tvoju|tebi|tebe')),
   'ru': ('вы', _words('ты|твой|твоя|твоё|твои|тебя|тебе')),
@@ -78,6 +79,8 @@ const _latinOk = {
   'C', 'PV', 'k', 'LPG', 'email', 'Email',
   // US units in the unit picker and the note on cords of firewood.
   'ft', 'mi', 'F', 'cord',
+  // The letters written on the 3D picture of a flat (its sizes A, B, C), the same everywhere.
+  'A', 'B',
 };
 
 final _nonLatinScripts = RegExp(

@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart' show mapEquals;
 import 'package:flutter/material.dart';
 
 import 'home_answers.dart';
@@ -44,7 +45,11 @@ enum Surface {
   other,
   slab,
   rail,
+  balcony,
   flatMark,
+
+  /// The parts of their flat inside the building (seen through the wall, faintly).
+  flatGhost,
   flatWindow,
   trunk,
   leaves,
@@ -150,13 +155,41 @@ class Balcony {
 /// along that side.
 @immutable
 class FlatMark {
-  const FlatMark(this.wall, this.along, this.level, this.widthM, this.windows);
+  const FlatMark(this.wall, this.along, this.level, this.widthM, this.windows, {this.depthM, this.heightM, this.end});
+
+  /// Kept in the corner at this end of its side (0 its start, 1 its end), when put there.
+  final int? end;
 
   final int wall;
   final double along;
   final int level;
   final double? widthM;
-  final List<double> windows;
+
+  /// Their windows: middle along the side and above the flat's floor, width and height, m;
+  /// and whether it is on the flat's side round the corner (then from the corner inwards).
+  final List<(double, double, double, double, bool)> windows;
+
+  /// How deep into the building it goes, and how high its rooms are, m (null: not given).
+  final double? depthM;
+  final double? heightM;
+}
+
+
+/// Where the person's flat is drawn: its side on the wall from [p0] to [p1] (from [from] to
+/// [to] m along that wall, which starts at [a] and runs [t]; [out] away from the building),
+/// [depth] m into the building ([q0], [q1]), from [z0] to [top] m high; [corner]: which end
+/// (0 at [p0], 1 at [p1]) is on a corner of the building, its side there outside too.
+class FlatBox {
+  const FlatBox(this.a, this.t, this.out, this.len, this.from, this.to, this.depth, this.z0, this.top, this.corner);
+
+  final V3 a, t, out;
+  final double len, from, to, depth, z0, top;
+  final int? corner;
+
+  V3 get p0 => a + t * from + out * 0.02;
+  V3 get p1 => a + t * to + out * 0.02;
+  V3 get q0 => p0 - out * depth;
+  V3 get q1 => p1 - out * depth;
 }
 
 /// Everything the picture shows, in m from the middle of the person's building.
@@ -232,7 +265,7 @@ class HomeModel {
     final plot = a.plotShown;
     final trees = <(V3, double)>[
       for (final b in a.around)
-        if (b['kind'] == 'tree' && b['lat'] is num && b['lon'] is num)
+        if (b['kind'] == 'tree' && b['gone'] != true && b['lat'] is num && b['lon'] is num)
           (ll((b['lat'] as num).toDouble(), (b['lon'] as num).toDouble()), (b['heightM'] as num?)?.toDouble() ?? 8),
       for (final t in a.markedTrees) (ll(t.lat, t.lon), t.heightM ?? 8),
     ];
@@ -244,7 +277,7 @@ class HomeModel {
       plot: plot == null ? const [] : [for (final c in plot) ll(c[0], c[1])],
       neighbours: [
         for (final b in a.around)
-          if (b['kind'] != 'tree' && b['main'] != true) (ringOf(b['outline']), (b['heightM'] as num?)?.toDouble() ?? 7),
+          if (b['kind'] != 'tree' && b['main'] != true && b['gone'] != true) (ringOf(b['outline']), (b['heightM'] as num?)?.toDouble() ?? 7),
       ],
       trees: trees,
       things: [
@@ -267,7 +300,13 @@ class HomeModel {
                 (f['along'] as num).toDouble(),
                 (f['level'] as num).toInt(),
                 (f['widthM'] as num?)?.toDouble(),
-                HomeAnswers.flatWindowsOf(f),
+                [
+                  for (final w in HomeAnswers.flatWindowsOf(f))
+                    (w['s']!, w['z']!, w['w']!, w['h']!, w['corner'] == 1),
+                ],
+                depthM: (f['depthM'] as num?)?.toDouble(),
+                heightM: (f['heightM'] as num?)?.toDouble(),
+                end: (f['end'] as num?)?.toInt(),
               );
       }(),
       yard: () {
@@ -335,6 +374,13 @@ class _Wing {
 class HomeScene {
   HomeScene._(this.model, this.extent, this.ground, this.solids, this._wing, this.ridgeM);
 
+  /// Letters written on the picture, where the person reads a size (A, B, C of their flat).
+  final List<(V3, String)> labels = [];
+
+  /// The middle of their flat, and which way its side looks (to turn the picture to it).
+  V3? flatMiddle;
+  V3? flatOut;
+
   final HomeModel model;
 
   /// Half the side of the square of land shown, m.
@@ -379,6 +425,51 @@ class HomeScene {
     final la = wing.halfAlong + _overhang, lb = wing.halfAcross + _overhang;
     if (model.roof == RoofShape.hip && a.abs() - (la - lb) > b.abs()) return a >= 0 ? wing.along : wing.along * -1;
     return b >= 0 ? wing.across : wing.across * -1;
+  }
+
+  /// Where the flat of [m] is drawn (also where a tap on it lands); null without one.
+  /// Until its sizes are given it is about 4 × 4 m and one level high.
+  static FlatBox? flatBox(HomeModel m) {
+    final flat = m.flat;
+    final pts = m.outline;
+    final n = pts.length;
+    if (flat == null || flat.wall < 0 || flat.wall >= n) return null;
+    final a = pts[flat.wall], d = pts[(flat.wall + 1) % n] - a;
+    final len = d.length;
+    if (len <= 0.5) return null;
+    final t = d.unit, out = V3(d.y, -d.x).unit;
+    final w = math.min(flat.widthM ?? 4.0, len);
+    final from = switch (flat.end) {
+      0 => 0.0,
+      1 => len - w,
+      _ => (flat.along * len - w / 2).clamp(0.0, len - w).toDouble(),
+    };
+    final h = m.heightM;
+    final levels = math.max(1, (h / levelM).round());
+    final lv = math.min(flat.level - 1, levels - 1);
+    var z0 = lv * h / levels;
+    final z1 = (lv + 1) * h / levels;
+    final rooms = flat.heightM ?? (z1 - z0 - 0.1);
+    var top = math.min(z0 + rooms, h);
+    // On the top floor the flat reaches up to the roof: its rooms counted down from there
+    // (Timi, 2026-11-30), not up from where the floor would be by the level's share.
+    if (lv == levels - 1) {
+      top = h;
+      z0 = math.max(0.0, h - rooms);
+    }
+    final depth = flat.depthM ?? 4.0;
+    // A corner of the building turning outwards at an end the flat reaches.
+    bool outwards(V3 p, V3 q) => p.x * q.y - p.y * q.x > 0;
+    int? corner;
+    if (from + w > len - 0.3) {
+      final next = pts[(flat.wall + 2) % n] - pts[(flat.wall + 1) % n];
+      if (next.length > 0.5 && outwards(d, next)) corner = 1;
+    }
+    if (corner == null && from < 0.3) {
+      final before = a - pts[(flat.wall - 1 + n) % n];
+      if (before.length > 0.5 && outwards(before, d)) corner = 0;
+    }
+    return FlatBox(a, t, out, len, from, from + w, depth, z0, top, corner);
   }
 
   static HomeScene build(HomeModel m) {
@@ -514,8 +605,12 @@ class HomeScene {
     }
 
     // Balconies: a slab and a railing.
+    // In a block, the flat's balconies hang at its floor (on the top floor counted down from
+    // the roof), and the one on its own side in front of it.
+    final flatAt = flatBox(m);
     for (var i = 0; i < m.balconies.length; i++) {
       final bal = m.balconies[i];
+      final ofFlat = flatAt != null && m.flat != null && bal.level == m.flat!.level;
       if (bal.wall < 0 || bal.wall >= pts.length) continue;
       final a = pts[bal.wall], b = pts[(bal.wall + 1) % pts.length];
       final d = b - a;
@@ -523,14 +618,17 @@ class HomeScene {
       if (len < 0.5) continue;
       final t = d.unit, out = V3(d.y, -d.x).unit;
       final w = math.min(bal.widthM, len);
-      final centre = a + t * (bal.along.clamp(w / 2 / len, 1 - w / 2 / len) * len);
-      final z0 = bal.level <= 1 ? 0.3 : (bal.level - 1) * levelM;
+      final onFlat = ofFlat && bal.wall == m.flat!.wall;
+      final centre = onFlat
+          ? a + t * ((flatAt.from + flatAt.to) / 2).clamp(w / 2, len - w / 2).toDouble()
+          : a + t * (bal.along.clamp(w / 2 / len, 1 - w / 2 / len) * len);
+      final z0 = ofFlat ? math.max(0.3, flatAt.z0) : (bal.level <= 1 ? 0.3 : (bal.level - 1) * levelM);
       if (z0 >= h) continue;
       const depth = 1.3, rail = 1.0;
       final id = 'balcony:$i';
       final p0 = centre - t * (w / 2), p1 = centre + t * (w / 2);
       final q0 = p0 + out * depth, q1 = p1 + out * depth;
-      const surface = Surface.rail;
+      const surface = Surface.balcony;
       solids.add(Solid([
         ..._slab([p0, p1, q1, q0], z0 - 0.18, z0, id),
         Face([q0.at(z0), q1.at(z0), q1.at(z0 + rail), q0.at(z0 + rail)], surface, hit: id, normal: out, twoSided: true),
@@ -539,39 +637,62 @@ class HomeScene {
       ]));
     }
 
-    // In a block: their flat, a stretch of its side one level high, marked in colour, with
-    // the windows of that stretch (the ones marked as theirs stand out).
+    // In a block: their flat, a box in the building, its side on the wall marked in colour
+    // (and its side round the corner too, for a corner flat), with the windows put there.
+    final box = flatBox(m);
     final flat = m.flat;
-    if (flat != null && flat.wall >= 0 && flat.wall < pts.length) {
-      final a = pts[flat.wall], b = pts[(flat.wall + 1) % pts.length];
-      final d = b - a;
-      final len = d.length;
-      if (len > 0.5) {
-        final t = d.unit, out = V3(d.y, -d.x).unit;
-        // Until its length is given, a narrow band marks where it is.
-        final w = math.min(flat.widthM ?? 2.0, len);
-        final from = (flat.along * len - w / 2).clamp(0.0, len - w);
-        final lv = math.min(flat.level - 1, levels - 1);
-        final z0 = lv * h / levels, z1 = (lv + 1) * h / levels;
-        final p0 = a + t * from + out * 0.05, p1 = a + t * (from + w) + out * 0.05;
-        final faces = [
-          Face([p0.at(z0 + 0.1), p1.at(z0 + 0.1), p1.at(z1 - 0.1), p0.at(z1 - 0.1)], Surface.flatMark, hit: 'flat:0', normal: out),
-        ];
-        // Their windows, where they put them.
-        final wz0 = z0 + math.min(0.9, (z1 - z0) * 0.25), wz1 = wz0 + math.min(1.4, (z1 - z0) * 0.45);
-        for (var i = 0; i < flat.windows.length; i++) {
-          final at = flat.windows[i].clamp(0.6, math.max(0.6, len - 0.6)).toDouble();
-          final c = a + t * at + out * 0.08;
-          faces.add(Face(
-            [(c - t * 0.6).at(wz0), (c + t * 0.6).at(wz0), (c + t * 0.6).at(wz1), (c - t * 0.6).at(wz1)],
-            Surface.flatWindow,
-            hit: 'flatWindow:$i',
-            normal: out,
-            layer: 1,
-          ));
+    if (box != null && flat != null) {
+      final t = box.t, out = box.out;
+      final p0 = box.p0, p1 = box.p1, q0 = box.q0, q1 = box.q1;
+      final z0 = box.z0, top = box.top;
+      final corner = box.corner;
+      final faces = [
+        Face([p0.at(z0 + 0.1), p1.at(z0 + 0.1), p1.at(top), p0.at(top)], Surface.flatMark, hit: 'flat:0', normal: out),
+        // Inside the building: seen faintly through the wall, drawn before the sides on the
+        // walls so the flat sits in the building and does not stand out of it.
+        Face([q1.at(z0 + 0.1), q0.at(z0 + 0.1), q0.at(top), q1.at(top)], Surface.flatGhost,
+            normal: out * -1, twoSided: true, layer: -1),
+        Face([p1.at(z0 + 0.1), q1.at(z0 + 0.1), q1.at(top), p1.at(top)], corner == 1 ? Surface.flatMark : Surface.flatGhost,
+            hit: 'flatSide:1', normal: t, twoSided: corner != 1, layer: corner == 1 ? 0 : -1),
+        Face([q0.at(z0 + 0.1), p0.at(z0 + 0.1), p0.at(top), q0.at(top)], corner == 0 ? Surface.flatMark : Surface.flatGhost,
+            hit: 'flatSide:0', normal: t * -1, twoSided: corner != 0, layer: corner == 0 ? 0 : -1),
+        Face([p0.at(top), p1.at(top), q1.at(top), q0.at(top)], Surface.flatGhost, up: true, twoSided: true, layer: -1),
+        Face([q0.at(z0 + 0.1), q1.at(z0 + 0.1), p1.at(z0 + 0.1), p0.at(z0 + 0.1)], Surface.flatGhost,
+            normal: const V3(0, 0, -1), twoSided: true, layer: -1),
+      ];
+      scene.labels
+        ..add((((p0 + p1) * 0.5).at(z0), 'A'))
+        ..add((((p1 + q1) * 0.5).at(z0), 'B'))
+        ..add((p1.at((z0 + top) / 2), 'C'));
+      scene.flatMiddle = ((p0 + p1) * 0.5).at((z0 + top) / 2);
+      scene.flatOut = out;
+      // Their windows, where they put them and as big as they said.
+      for (var i = 0; i < flat.windows.length; i++) {
+        final (at, mid, ww, wh, round) = flat.windows[i];
+        final zb = (z0 + mid - wh / 2).clamp(z0, top), zt = (z0 + mid + wh / 2).clamp(z0, top);
+        late final V3 c, dir, normal;
+        if (round && corner != null) {
+          // On the side round the corner: from the corner inwards.
+          final edge = corner == 1 ? p1 : p0;
+          normal = corner == 1 ? t : t * -1;
+          dir = out * -1;
+          c = edge + dir * at.clamp(0.0, box.depth) + normal * 0.03;
+        } else if (!round) {
+          normal = out;
+          dir = t;
+          c = box.a + t * at.clamp(0.0, box.len) + out * 0.03;
+        } else {
+          continue;
         }
-        solids.add(Solid(faces, shadow: false));
+        faces.add(Face(
+          [(c - dir * (ww / 2)).at(zb), (c + dir * (ww / 2)).at(zb), (c + dir * (ww / 2)).at(zt), (c - dir * (ww / 2)).at(zt)],
+          Surface.flatWindow,
+          hit: 'flatWindow:$i',
+          normal: normal,
+          layer: 1,
+        ));
       }
+      solids.add(Solid(faces, shadow: false));
     }
 
     // Around: the other buildings, what the person marked, the trees.
@@ -589,8 +710,13 @@ class HomeScene {
         solids.add(Solid(_prism(ring, 0, height.clamp(1.0, 400.0), Surface.thing, Surface.thing)));
       }
     }
+    // A tree standing in a building on the map data (or so close its crown would go through
+    // a wall) is left out: it cannot really be there (Timi, 2026-11-30).
+    final blocks = [pts, for (final (outline, _) in m.neighbours) HomeModel._ccw(outline)];
     for (final (at, height) in m.trees) {
       if (!near(at, 2)) continue;
+      final crown = (height * 0.25).clamp(1.5, 4.0);
+      if (blocks.any((b) => b.length >= 3 && (_inside(b, at.x, at.y) || _distanceTo(b, at) < crown))) continue;
       solids.add(Solid(_tree(at, height.clamp(2.0, 60.0))));
     }
     return scene;
@@ -610,10 +736,10 @@ class HomeScene {
   }
 
   static List<Face> _slab(List<V3> ring, double z0, double z1, String hit) => [
-        Face([for (final p in ring) p.at(z1)], Surface.slab, hit: hit, up: true),
+        Face([for (final p in ring) p.at(z1)], Surface.balcony, hit: hit, up: true),
         for (var i = 0; i < ring.length; i++)
           Face([ring[i].at(z0), ring[(i + 1) % ring.length].at(z0), ring[(i + 1) % ring.length].at(z1), ring[i].at(z1)],
-              Surface.slab, hit: hit, twoSided: true),
+              Surface.balcony, hit: hit, twoSided: true),
       ];
 
   static List<Face> _prism(List<V3> ring, double z0, double z1, Surface side, Surface top) => [
@@ -722,6 +848,20 @@ class HomeScene {
     return inside;
   }
 
+  /// How far [p] is from the nearest side of [poly] (on the ground), m.
+  static double _distanceTo(List<V3> poly, V3 p) {
+    var best = double.infinity;
+    for (var i = 0; i < poly.length; i++) {
+      final a = poly[i], b = poly[(i + 1) % poly.length];
+      final ab = V3(b.x - a.x, b.y - a.y), ap = V3(p.x - a.x, p.y - a.y);
+      final len2 = ab.x * ab.x + ab.y * ab.y;
+      final k = len2 < 1e-9 ? 0.0 : ((ap.x * ab.x + ap.y * ab.y) / len2).clamp(0.0, 1.0);
+      final dx = ap.x - ab.x * k, dy = ap.y - ab.y * k;
+      best = math.min(best, math.sqrt(dx * dx + dy * dy));
+    }
+    return best;
+  }
+
   static bool _inside(List<V3> poly, double x, double y) => _insideUv([for (final p in poly) (p.x, p.y)], x, y);
 
   /// The part of the segment [a]–[b] inside the square of half side [e], if any.
@@ -755,19 +895,27 @@ const _sun = V3(-0.3, -0.64, 0.71);
 /// How the picture is seen: turned [azimuthDeg] round the building, from [elevationDeg] up,
 /// fitted into [size].
 class HomeView {
-  HomeView(this.scene, this.size, this.azimuthDeg, {this.elevationDeg = 34}) {
+  HomeView(this.scene, this.size, this.azimuthDeg, {this.elevationDeg = 34, V3? focus, double focusRadius = 7}) {
     final a = azimuthDeg * math.pi / 180, el = elevationDeg * math.pi / 180;
     _ca = math.cos(a);
     _sa = math.sin(a);
     _ce = math.cos(el);
     _se = math.sin(el);
     // Fit the land and the top of the building into the picture.
+    // Or, close up, the space round [focus].
     final e = scene.extent;
-    final probe = [
-      for (final x in [-e, e])
-        for (final y in [-e, e]) V3(x, y, -_slabM),
-      V3(0, 0, scene.ridgeM + 1.5),
-    ];
+    final r = focusRadius;
+    final probe = focus != null
+        ? [
+            for (final x in [-r, r])
+              for (final y in [-r, r])
+                for (final z in [-r * 0.6, r * 0.6]) focus + V3(x, y, z),
+          ]
+        : [
+            for (final x in [-e, e])
+              for (final y in [-e, e]) V3(x, y, -_slabM),
+            V3(0, 0, scene.ridgeM + 1.5),
+          ];
     var x0 = double.infinity, x1 = -double.infinity, y0 = double.infinity, y1 = -double.infinity;
     for (final p in probe) {
       final (u, v) = _raw(p);
@@ -864,7 +1012,9 @@ class HomeColors {
       Surface.other: Color(0xFF9AA3B2),
       Surface.slab: Color(0xFFD5D9E1),
       Surface.rail: Color(0xFFDDE2EA),
+      Surface.balcony: Color(0xFF9A6B45),
       Surface.flatMark: Color(0xFF2F6FED),
+      Surface.flatGhost: Color(0xFF2F6FED),
       Surface.flatWindow: Color(0xFFFFC53D),
       Surface.trunk: Color(0xFF8A6A4E),
       Surface.leaves: Color(0xFF79B672),
@@ -899,7 +1049,9 @@ class HomeColors {
       Surface.other: Color(0xFF6C7484),
       Surface.slab: Color(0xFF8A909C),
       Surface.rail: Color(0xFF959CA9),
+      Surface.balcony: Color(0xFF7A5435),
       Surface.flatMark: Color(0xFF7FA6FF),
+      Surface.flatGhost: Color(0xFF7FA6FF),
       Surface.flatWindow: Color(0xFFE0A82E),
       Surface.trunk: Color(0xFF5E4836),
       Surface.leaves: Color(0xFF4E8A4B),
@@ -929,7 +1081,11 @@ class HomePainter extends CustomPainter {
     required this.drawn,
     this.highlight,
     this.northLabel = 'N',
+    this.labelText = const {},
   });
+
+  /// What to write instead of a letter on the picture (`A` → `12 m`), when known.
+  final Map<String, String> labelText;
 
   final HomeScene scene;
   final HomeView view;
@@ -944,7 +1100,7 @@ class HomePainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     drawn.clear();
     final c = colors;
-    final sky = RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(18));
+    final sky = RRect.fromRectAndRadius(Offset.zero & size, Radius.zero);
     canvas.save();
     canvas.clipRRect(sky);
     canvas.drawRRect(
@@ -973,6 +1129,16 @@ class HomePainter extends CustomPainter {
           Paint()..color = lit ? c.landSide : c.landSideDark);
     }
     canvas.drawPath(_path([for (final p in top) view.project(p)]), Paint()..color = c.land);
+    // How long and wide the land shown is, beside its two near sides (Timi, 2026-11-30): so
+    // the size of the ground in the picture can be read.
+    final landText = labelText['land'] ?? '${(2 * e).round()} m';
+    for (var i = 0; i < 4; i++) {
+      final a = top[i], b = top[(i + 1) % 4];
+      final out = V3(b.y - a.y, -(b.x - a.x)).unit;
+      if (out.dot(view.toEye) <= 0) continue;
+      final at = view.project(((a + b) * 0.5 + out * 1.2).at(-s));
+      _plainLabel(canvas, size, at, landText, c);
+    }
 
     // On the land: the plot, the roads, pools.
     for (final (ring, kind) in scene.ground) {
@@ -1041,7 +1207,7 @@ class HomePainter extends CustomPainter {
 
     // Everything standing, far to near; each one's faces far to near, the back ones left out.
     final eye = view.toEye;
-    final solids = [...scene.solids]..sort((a, b) => view.depth(b.centre).compareTo(view.depth(a.centre)));
+    final solids = _farToNear(scene.solids, view);
     // What stands on the building comes right after it.
     final building = scene.solids.first;
     final onHouse = scene.solids
@@ -1071,7 +1237,21 @@ class HomePainter extends CustomPainter {
         final screen = [for (final p in f.points) view.project(p)];
         final path = _path(screen);
         var base = _lit(c.surfaces[f.surface]!, f.normal);
-        if (f.surface == Surface.flatMark) base = base.withValues(alpha: 0.4);
+        if (f.surface == Surface.flatMark) base = base.withValues(alpha: 0.55);
+        if (f.surface == Surface.flatGhost) {
+          // Only its outline and a breath of colour: it is behind the wall.
+          final path = _path(screen);
+          canvas.drawPath(path, Paint()..color = c.surfaces[Surface.flatGhost]!.withValues(alpha: 0.08));
+          canvas.drawPath(
+            path,
+            Paint()
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = 1
+              ..color = c.surfaces[Surface.flatGhost]!.withValues(alpha: 0.45),
+          );
+          drawn.add(HomeDrawn(f, screen, path));
+          continue;
+        }
         final fill = Paint()..isAntiAlias = true;
         _shadeFace(fill, f, screen, base);
         canvas.drawPath(path, fill);
@@ -1094,19 +1274,26 @@ class HomePainter extends CustomPainter {
             path,
             Paint()
               ..style = PaintingStyle.stroke
-              ..strokeWidth = 2
-              ..color = c.mark.withValues(alpha: 0.85),
+              ..strokeWidth = 1.2
+              ..color = c.mark.withValues(alpha: 0.45),
           );
         }
         drawn.add(HomeDrawn(f, screen, path));
       }
+    }
+    // The flat's sizes, as letters (or as the sizes given, close up), in pills kept inside
+    // the picture.
+    for (final (at, letter) in scene.labels) {
+      final text = labelText[letter] ?? letter;
+      _plainLabel(canvas, size, view.project(at), text, c);
     }
     canvas.restore();
 
     // North.
     final n = view.north;
     final dir = n.distance < 1e-6 ? const Offset(0, -1) : n / n.distance;
-    const centre = Offset(34, 34);
+    // Far enough in that the letter beside it stays inside the picture whichever way north is.
+    const centre = Offset(46, 46);
     canvas.drawCircle(centre, 20, Paint()..color = c.dark ? const Color(0xCC1E283C) : const Color(0xE6FFFFFF));
     final tip = centre + dir * 14, tail = centre - dir * 10, side = Offset(-dir.dy, dir.dx) * 5;
     canvas.drawPath(_path([tip, tail + side, centre - dir * 4, tail - side]), Paint()..color = c.dark ? const Color(0xFFE0E6F0) : const Color(0xFF3A4660));
@@ -1116,7 +1303,33 @@ class HomePainter extends CustomPainter {
           style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: c.dark ? const Color(0xFFE0E6F0) : const Color(0xFF3A4660))),
       textDirection: TextDirection.ltr,
     )..layout();
-    tp.paint(canvas, centre + dir * 29 - Offset(tp.width / 2, tp.height / 2));
+    tp.paint(canvas, centre + dir * 30 - Offset(tp.width / 2, tp.height / 2));
+  }
+
+  /// A size written on the picture: plain text, dark on the light picture and light on the
+  /// dark one, with only a soft shadow to keep it readable (Timi, 2026-11-30: no coloured
+  /// pills), kept inside the picture.
+  static void _plainLabel(Canvas canvas, Size size, Offset o, String text, HomeColors c) {
+    final ink = c.dark ? const Color(0xFFFFFFFF) : const Color(0xFF111827);
+    final halo = c.dark ? const Color(0xCC000000) : const Color(0xE6FFFFFF);
+    final tp = TextPainter(
+      text: TextSpan(
+        text: text,
+        style: TextStyle(
+          fontSize: 12.5,
+          fontWeight: FontWeight.w500,
+          color: ink,
+          shadows: [Shadow(color: halo, blurRadius: 3), Shadow(color: halo, blurRadius: 1.5)],
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    final w = tp.width, hgt = tp.height;
+    final centre = Offset(
+      o.dx.clamp(w / 2 + 4, math.max(w / 2 + 4, size.width - w / 2 - 4)),
+      o.dy.clamp(hgt / 2 + 4, math.max(hgt / 2 + 4, size.height - hgt / 2 - 4)),
+    );
+    tp.paint(canvas, centre - Offset(tp.width / 2, tp.height / 2));
   }
 
   /// A sloping or standing face fades from a little lighter at its top to a little darker at
@@ -1177,6 +1390,84 @@ class HomePainter extends CustomPainter {
 
   static Path _path(List<Offset> pts) => Path()..addPolygon(pts, true);
 
+  /// Everything standing, in the order to draw it: what is behind first. Each one stands on
+  /// the ground, so two whose ground plans can be told apart by a line are ordered by which
+  /// side of that line is farther from the eye (a tall block and a tree beside it no longer
+  /// swap as the picture turns, as ordering by their middles did); the rest by their middles.
+  static List<Solid> _farToNear(List<Solid> all, HomeView view) {
+    final n = all.length;
+    final far = Offset(view._sa, view._ca); // along the ground, away from the eye
+    final plans = <List<Offset>>[];
+    final boxes = <Rect>[];
+    final depth = <double>[];
+    for (final s in all) {
+      final pts = [for (final f in s.faces) for (final p in f.points) Offset(p.x, p.y)];
+      plans.add(pts.length >= 3 ? _hull(pts) : pts);
+      final screen = [for (final f in s.faces) for (final p in f.points) view.project(p)];
+      var r = Rect.fromPoints(screen.first, screen.first);
+      for (final q in screen) {
+        r = r.expandToInclude(Rect.fromPoints(q, q));
+      }
+      boxes.add(r);
+      depth.add(view.depth(s.centre));
+    }
+    // Whether plan [a] is wholly on one side of a line and [b] on the other: then +1 if [a] is
+    // the farther one, -1 if [b] is, 0 if they cannot be told apart that way.
+    int apart(List<Offset> a, List<Offset> b) {
+      for (final poly in [a, b]) {
+        for (var i = 0; i < poly.length; i++) {
+          final e = poly[(i + 1) % poly.length] - poly[i];
+          if (e.distance < 1e-6) continue;
+          final nrm = Offset(-e.dy, e.dx) / e.distance;
+          double lo(List<Offset> q) => q.map((p) => p.dx * nrm.dx + p.dy * nrm.dy).reduce(math.min);
+          double hi(List<Offset> q) => q.map((p) => p.dx * nrm.dx + p.dy * nrm.dy).reduce(math.max);
+          final along = far.dx * nrm.dx + far.dy * nrm.dy;
+          if (along.abs() < 1e-6) continue;
+          if (hi(a) <= lo(b) + 0.05) return along < 0 ? 1 : -1;
+          if (hi(b) <= lo(a) + 0.05) return along > 0 ? 1 : -1;
+        }
+      }
+      return 0;
+    }
+
+    // Which must be drawn before which, for those that cover each other on the screen.
+    final before = List.generate(n, (_) => <int>[]);
+    final waiting = List.filled(n, 0);
+    for (var i = 0; i < n; i++) {
+      if (plans[i].length < 3) continue;
+      for (var j = i + 1; j < n; j++) {
+        if (plans[j].length < 3 || !boxes[i].overlaps(boxes[j])) continue;
+        final k = apart(plans[i], plans[j]);
+        if (k == 0) continue;
+        final (first, then) = k > 0 ? (i, j) : (j, i);
+        before[first].add(then);
+        waiting[then]++;
+      }
+    }
+    // Draw what nothing else must come before, farthest first; should the rules go round in a
+    // circle, the farthest of what is left goes next.
+    final done = List.filled(n, false);
+    final out = <Solid>[];
+    for (var step = 0; step < n; step++) {
+      var pick = -1;
+      for (var i = 0; i < n; i++) {
+        if (done[i] || waiting[i] > 0) continue;
+        if (pick < 0 || depth[i] > depth[pick]) pick = i;
+      }
+      if (pick < 0) {
+        for (var i = 0; i < n; i++) {
+          if (!done[i] && (pick < 0 || depth[i] > depth[pick])) pick = i;
+        }
+      }
+      done[pick] = true;
+      out.add(all[pick]);
+      for (final j in before[pick]) {
+        waiting[j]--;
+      }
+    }
+    return out;
+  }
+
   static List<Offset> _hull(List<Offset> pts) {
     if (pts.length < 3) return pts;
     final p = [...pts]..sort((a, b) => a.dx != b.dx ? a.dx.compareTo(b.dx) : a.dy.compareTo(b.dy));
@@ -1199,7 +1490,11 @@ class HomePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(HomePainter old) =>
-      old.scene != scene || old.view.azimuthDeg != view.azimuthDeg || old.colors != colors || old.highlight != highlight;
+      old.scene != scene ||
+      old.view.azimuthDeg != view.azimuthDeg ||
+      old.colors != colors ||
+      old.highlight != highlight ||
+      !mapEquals(old.labelText, labelText);
 }
 
 /// What a tap on the picture is on: [hit] (see [Face.hit]) and the point of it, in m.
@@ -1216,7 +1511,15 @@ class HomeView3D extends StatefulWidget {
     this.northLabel = 'N',
     this.turnLabel = '',
     this.onDragYard,
+    this.zoomFlat = false,
+    this.labelText = const {},
   });
+
+  /// What to write instead of the letters A, B, C of the flat (its sizes, close up).
+  final Map<String, String> labelText;
+
+  /// Close up on the person's flat, turned to face it (to mark its windows).
+  final bool zoomFlat;
 
   final HomeModel model;
   final String? highlight;
@@ -1248,6 +1551,24 @@ class _HomeView3DState extends State<HomeView3D> {
   }
 
   HomeView? _view;
+
+  /// The side of the flat the picture was last turned to.
+  V3? _turnedTo;
+
+  /// Close up, the picture looks at the side of the building the flat is on (else it would be
+  /// seen through the building): when first shown close, and whenever the flat moves to
+  /// another side.
+  void _faceFlat() {
+    final out = scene.flatOut;
+    if (!widget.zoomFlat || out == null) {
+      if (!widget.zoomFlat) _turnedTo = null;
+      return;
+    }
+    final last = _turnedTo;
+    if (last != null && (last.x - out.x).abs() < 1e-6 && (last.y - out.y).abs() < 1e-6) return;
+    _turnedTo = out;
+    _azimuth = (math.atan2(-out.x, -out.y) * 180 / math.pi + 20 + 360) % 360;
+  }
 
   /// While a drag moves the yard: from the ground under the pointer to the yard's middle.
   V3? _yardGrip;
@@ -1281,6 +1602,8 @@ class _HomeView3DState extends State<HomeView3D> {
     for (final d in _drawn.reversed) {
       if (!d.path.contains(at)) continue;
       final hit = d.face.hit;
+      // The flat's parts inside the building do not stop a tap on the wall behind them.
+      if (hit == null && d.face.surface == Surface.flatGhost) continue;
       if (hit == null) return;
       onTap(hit, _pointOn(d, at));
       return;
@@ -1316,6 +1639,7 @@ class _HomeView3DState extends State<HomeView3D> {
           drawn: _drawn,
           highlight: widget.highlight,
           northLabel: widget.northLabel,
+          labelText: widget.labelText,
         ),
       );
 
@@ -1325,7 +1649,8 @@ class _HomeView3DState extends State<HomeView3D> {
     return LayoutBuilder(builder: (context, box) {
       final width = math.min(box.maxWidth, 560.0);
       final size = Size(width, width * 0.8);
-      final view = _view = HomeView(scene, size, _azimuth);
+      _faceFlat();
+      final view = _view = HomeView(scene, size, _azimuth, focus: widget.zoomFlat ? scene.flatMiddle : null);
       Widget turn(IconData icon, double by) => Material(
             color: dark ? const Color(0xCC1E283C) : const Color(0xE6FFFFFF),
             shape: const CircleBorder(),

@@ -63,9 +63,10 @@ void main() {
 
     await tester.tap(find.text('English'));
     await tester.pumpAndSettle();
-    // With 59 languages the menu scrolls, so bring Magyar into view first.
-    await tester.ensureVisible(find.text('Magyar').last);
+    // The search field finds it by its English name too.
+    await tester.enterText(find.byType(TextField), 'hungar');
     await tester.pumpAndSettle();
+    expect(find.text('Deutsch'), findsNothing);
     await tester.tap(find.text('Magyar').last);
     await tester.pumpAndSettle();
 

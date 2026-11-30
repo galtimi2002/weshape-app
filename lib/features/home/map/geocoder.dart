@@ -4,7 +4,8 @@ import '../../../core/api/api_client.dart';
 
 /// A place found by the address search.
 class Place {
-  const Place({required this.title, required this.detail, required this.lat, required this.lon, this.countryCode});
+  const Place(
+      {required this.title, required this.detail, required this.lat, required this.lon, this.countryCode, this.number});
 
   /// What the person would call it: "Strada Memorandumului 12" or "Cluj-Napoca".
   final String title;
@@ -16,6 +17,9 @@ class Place {
 
   /// ISO 3166-1 alpha-2, upper case, when known.
   final String? countryCode;
+
+  /// Its house number, when the map knows one (else the place is a street or a settlement).
+  final String? number;
 
   /// Title and detail together, without repeating the same name.
   String get fullName => detail.isEmpty ? title : '$title, $detail';
@@ -160,6 +164,7 @@ class Geocoder {
       lat: (coords[1] as num).toDouble(),
       lon: (coords[0] as num).toDouble(),
       countryCode: s('countrycode')?.toUpperCase(),
+      number: number,
     );
   }
 }

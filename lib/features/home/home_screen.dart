@@ -245,6 +245,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           for (final b in _answers.around) b['id'] as String: (b['heightM'] as num).toDouble(),
                         },
                         peekMarkedTrees: _answers.markedTrees,
+                        peekGone: {for (final b in _answers.around) if (b['gone'] == true) b['id'] as String},
                         peekSelected: _answers.aroundPicked,
                       ),
                     ),

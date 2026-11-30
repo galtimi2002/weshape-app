@@ -3,9 +3,9 @@ import 'package:provider/provider.dart';
 
 import '../../features/profile/profile_controller.dart';
 import '../i18n/app_localizations.dart';
-import '../i18n/languages.dart';
 import '../settings/settings_controller.dart';
 import '../theme/weshape_palette.dart';
+import 'language_picker.dart';
 
 enum LanguageMenuStyle {
   /// Flag, language name and a chevron: roomy headers.
@@ -32,25 +32,15 @@ class LanguageMenu extends StatelessWidget {
     final p = context.palette;
     final t = context.t;
 
-    return PopupMenuButton<String>(
-      tooltip: t.language,
-      position: PopupMenuPosition.under,
-      offset: const Offset(0, 6),
-      constraints: const BoxConstraints(minWidth: 220, maxWidth: 240),
-      onSelected: (code) => context.read<ProfileController>().changeLanguage(code),
-      itemBuilder: (context) => [
-        PopupMenuItem<String>(
-          enabled: false,
-          height: 30,
-          child: Text(t.language, style: TextStyle(fontSize: 12, color: p.muted)),
-        ),
-        for (final lang in AppLanguages.all)
-          PopupMenuItem<String>(
-            value: lang.code,
-            height: 40,
-            child: _LanguageRow(language: lang, selected: lang.code == current.code),
-          ),
-      ],
+    // A search field over the list: there are too many languages to scroll through.
+    return Tooltip(
+      message: t.language,
+      child: InkWell(
+      borderRadius: BorderRadius.circular(10),
+      onTap: () async {
+        final code = await showLanguagePicker(context, current.code);
+        if (code != null && context.mounted) await context.read<ProfileController>().changeLanguage(code);
+      },
       child: Container(
         padding: EdgeInsets.symmetric(horizontal: style == LanguageMenuStyle.flagOnly ? 7 : 10, vertical: 6),
         decoration: BoxDecoration(
@@ -76,33 +66,7 @@ class LanguageMenu extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
-}
-
-class _LanguageRow extends StatelessWidget {
-  const _LanguageRow({required this.language, required this.selected});
-
-  final AppLanguage language;
-  final bool selected;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.palette;
-    return Row(
-      children: [
-        Text(language.flag, style: const TextStyle(fontSize: 18)),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Text(
-            language.nativeName,
-            style: TextStyle(fontSize: 14, color: p.text, fontWeight: selected ? FontWeight.w600 : FontWeight.w400),
-          ),
-        ),
-        Text(language.shortCode, style: TextStyle(fontSize: 11, color: p.muted, letterSpacing: 0.5)),
-        const SizedBox(width: 8),
-        Icon(Icons.check_rounded, size: 16, color: selected ? p.primary : Colors.transparent),
-      ],
+      ),
     );
   }
 }

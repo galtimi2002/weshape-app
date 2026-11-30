@@ -61,7 +61,7 @@ void main() {
     final hits = {for (final s in scene.solids) for (final f in s.faces) f.hit};
     expect(hits, containsAll(['roof:0', 'roof:1', 'wall:0', 'roofThing:0', 'roofThing:1', 'balcony:0']));
     expect(scene.ground.map((g) => g.$2), containsAll(['plot', 'road']));
-    expect(scene.solids.any((s) => s.faces.any((f) => f.surface == Surface.rail)), isTrue);
+    expect(scene.solids.any((s) => s.faces.any((f) => f.surface == Surface.balcony)), isTrue);
   });
 
   test('the answers build the picture from the building said to be theirs', () {
@@ -193,19 +193,33 @@ void main() {
     expect(a.flatSpot!['level'], 5);
     // No size until it is given.
     expect(a.flatAreaM2, isNull);
-    a.setFlatWidth(8);
+    // Less than 2 m either way is not taken.
+    a.setFlatWidth(1.5);
     a.setFlatDepth(10);
+    expect(a.flatTooSmall, isTrue);
+    a.setFlatWidth(8);
+    expect(a.flatTooSmall, isFalse);
+    a.setFlatHeight(2.7);
     expect(a.flatAreaM2, 80);
-    a.toggleFlatWindowAt(12.0);
-    a.toggleFlatWindowAt(15.5);
-    a.toggleFlatWindowAt(12.3);
-    expect(a.flatSpot!['windows'], [15.5]);
+    // No size given: no window.
+    a.addFlatWindow(12.0, 1.5, from: 10, to: 18, height: 2.7);
+    expect(HomeAnswers.flatWindowsOf(a.flatSpot), isEmpty);
+    a.nextWindowW = 0.5;
+    a.nextWindowH = 2;
+    a.addFlatWindow(12.0, 1.2, from: 10, to: 18, height: 2.7);
+    a.nextWindowW = 1.2;
+    a.nextWindowH = 1.4;
+    a.addFlatWindow(15.5, 1.5, from: 10, to: 18, height: 2.7);
+    a.removeFlatWindow(0);
+    expect(HomeAnswers.flatWindowsOf(a.flatSpot), [
+      {'s': 15.5, 'z': 1.5, 'w': 1.2, 'h': 1.4},
+    ]);
     // Moved to another floor: its size stays, its windows go.
     a.setFlatFloor(5);
     expect(a.flatSpot!['widthM'], 8);
     expect(a.flatSpot!['windows'], isEmpty);
     a.setFlatFloor(4);
-    a.toggleFlatWindowAt(15.5);
+    a.addFlatWindow(15.5, 1.5, from: 10, to: 18, height: 2.7);
     a.yardShare = YardShare.own;
     a.setYardAt(0, -15);
     expect(a.yardAreaM2, isNull);
@@ -218,17 +232,120 @@ void main() {
     expect(scene.ground.map((g) => g.$2), contains('yard'));
     expect(scene.solids.any((s) => s.faces.any((f) => f.hit == 'flat:0')), isTrue);
     expect(scene.solids.any((s) => s.faces.any((f) => f.hit == 'flatWindow:0')), isTrue);
+    // Its sizes are written on it: A along the wall, B into the building, C up.
+    expect(scene.labels.map((l) => l.$2), containsAll(['A', 'B', 'C']));
+    expect(scene.flatMiddle, isNotNull);
     // A block has no ready-made rows of windows.
     expect(scene.solids.first.faces.every((f) => f.decals.isEmpty), isTrue);
     final back = HomeAnswers.fromJsonForTest(a.toJson());
     expect(back.flatSpotShown?['level'], 5);
     expect(back.flatAreaM2, 80);
     expect(back.flatFloor, 4);
-    expect(back.flatSpot!['windows'], [15.5]);
+    expect(HomeAnswers.flatWindowsOf(back.flatSpot).single['w'], 1.2);
+    // In a block, their balcony goes on their flat by itself, as long as the flat at most.
+    a.setFlatBalcony(true);
+    expect(a.balconiesShown.single['level'], 5);
+    expect(a.balconiesShown.single['widthM'], 8);
+    a.setFlatBalconyWidth(20);
+    expect(a.balconiesShown.single['widthM'], 8);
+    a.setFlatBalconyWidth(3);
+    expect(a.balconiesShown.single['widthM'], 3);
+    // On a corner, a second balcony round it, as long as the flat is deep; it goes when the
+    // flat moves.
+    a.setFlatBalconies(2, cornerWall: 1, cornerAlong: 0.4);
+    expect(a.flatBalconyCount, 2);
+    expect(a.balconiesShown.last['widthM'], 10);
+    // One, round the corner: only that one.
+    a.setFlatBalconySide(corner: true, cornerWall: 1, cornerAlong: 0.4);
+    expect(a.balconiesShown.single['corner'], true);
+    a.setFlatSpot(0, 0.6, 1);
+    expect(a.flatBalconyCount, 1);
+    expect(a.balconiesShown.single['wall'], 0);
+    a.setFlatSpot(0, 0.3, 1);
+    // A shared yard counts as none.
+    a.yardShare = YardShare.shared;
+    expect(a.yardShown, isNull);
+    a.yardShare = YardShare.own;
     expect(back.yardShare, YardShare.own);
     expect((back.yardShown?['lengthM'] as num?)?.toDouble(), 10);
+    // One part cleared: only what was given in it goes.
+    final part = HomeAnswers.fromJsonForTest(a.toJson())..resetFlatPage(1);
+    expect(part.flatSpotShown, isNull);
+    expect(part.balconiesShown, isEmpty);
+    expect(part.flatFloor, 4);
+    expect(part.yardShare, YardShare.own);
+    // The step cleared: what was given in it goes, the floors typed too.
+    final again = HomeAnswers.fromJsonForTest(a.toJson())..resetHome();
+    expect(again.flatSpotShown, isNull);
+    expect(again.flatFloor, isNull);
+    expect(again.balconiesShown, isEmpty);
+    expect(again.yardShare, isNull);
+    expect(again.mainBuilding!['from'], isNot('person'));
     // No yard: none is shown.
     a.yardShare = YardShare.none;
     expect(HomeModel.of(a)!.yard, isEmpty);
+  });
+
+  test('windows fit on the flat and do not cover each other', () {
+    final a = HomeAnswers()
+      ..flatSpot = {'wall': 0, 'along': 0.5, 'level': 2, 'widthM': 4.0, 'depthM': 4.0, 'heightM': 4.0}
+      ..nextWindowW = 2
+      ..nextWindowH = 2;
+    void add(double s, double z) => a.addFlatWindow(s, z, from: 0, to: 4, height: 4);
+    // Four 2 × 2 m windows fill a 4 × 4 m side: taps near the corners land just inside.
+    add(0.2, 0.2);
+    add(3.8, 0.2);
+    expect(HomeAnswers.flatWindowsOf(a.flatSpot).length, 2);
+    expect(HomeAnswers.flatWindowsOf(a.flatSpot).first['s'], 1);
+    add(0.2, 3.8);
+    add(3.8, 3.8);
+    expect(HomeAnswers.flatWindowsOf(a.flatSpot).length, 4);
+    // A fifth: no room.
+    add(2, 2);
+    expect(a.homeNotice, 'windowNoRoom');
+    expect(HomeAnswers.flatWindowsOf(a.flatSpot).length, 4);
+    // Larger than the side: none.
+    a.nextWindowW = 5;
+    add(2, 2);
+    expect(a.homeNotice, 'windowTooBig');
+    expect(HomeAnswers.flatWindowsOf(a.flatSpot).length, 4);
+    // On the side round the corner: its own room, the windows on the wall not in the way.
+    a.nextWindowW = 2;
+    a.addFlatWindow(1, 1, from: 0, to: 4, height: 4, corner: true);
+    expect(a.homeNotice, isNull);
+    expect(HomeAnswers.flatWindowsOf(a.flatSpot).last['corner'], 1);
+    expect(HomeAnswers.flatWindowsOf(a.flatSpot).length, 5);
+  });
+
+  test('no tree stands in the building', () {
+    bool hasTree(V3 at) => HomeScene.build(HomeModel(outline: box, heightM: 8, roof: RoofShape.flat, pitchDeg: 0, trees: [(at, 10)]))
+        .solids
+        .any((s) => s.faces.any((f) => f.surface == Surface.leaves));
+    expect(hasTree(const V3(0, 0)), isFalse);
+    expect(hasTree(const V3(9, 9)), isTrue);
+  });
+
+  test('a place picked and nothing more is not kept', () {
+    final a = HomeAnswers()..place = const AssessmentPlace(lat: 46.77, lon: 23.6);
+    expect(a.worthKeeping, isFalse);
+    a.around = [
+      {'id': 'b1', 'kind': 'building', 'main': true, 'outline': <List<double>>[]},
+    ];
+    expect(a.worthKeeping, isTrue);
+  });
+
+  test('a building pulled down or a tree cut is marked gone, never their own', () {
+    final a = HomeAnswers()
+      ..around = [
+        {'id': 'me', 'kind': 'building', 'main': true},
+        {'id': 'old', 'kind': 'building'},
+        {'id': 't1', 'kind': 'tree'},
+      ];
+    a.setAroundGone('old', true);
+    a.setAroundGone('t1', true);
+    a.setAroundGone('me', true);
+    expect(a.around.where((b) => b['gone'] == true).map((b) => b['id']), ['old', 't1']);
+    a.setAroundGone('old', false);
+    expect(a.around[1].containsKey('gone'), isFalse);
   });
 }

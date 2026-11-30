@@ -35,7 +35,8 @@ if problems:
 
 
 def dart(s: str) -> str:
-    return "'" + s.replace("\\", "\\\\").replace("'", "\\'").replace("$", "\\$") + "'"
+    # A line break in the text (steps on lines of their own) is written as \n.
+    return "'" + s.replace("\\", "\\\\").replace("'", "\\'").replace("$", "\\$").replace("\n", "\\n") + "'"
 
 
 out_dir = ROOT / "lib/core/i18n/strings"

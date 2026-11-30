@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart' show mapEquals;
+import 'package:flutter/foundation.dart' show mapEquals, setEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -57,6 +57,7 @@ class ResourceMap extends StatefulWidget {
     this.peekNumbers,
     this.peekHeights,
     this.peekMarkedTrees = const [],
+    this.peekGone = const {},
     this.peekSelected,
     this.peekPlot,
     this.peekPlotEditable = false,
@@ -128,6 +129,9 @@ class ResourceMap extends StatefulWidget {
 
   /// While [peek]: the trees the person marked, standing in 3D once their height is set.
   final List<MapTree> peekMarkedTrees;
+
+  /// While [peek]: buildings pulled down and trees cut since the map was made (by id): not shown.
+  final Set<String> peekGone;
 
   static String _treesKey(List<MapTree> trees) => [for (final t in trees) '${t.id}@${t.lat},${t.lon}:${t.heightM}'].join('|');
 
@@ -408,6 +412,7 @@ class _ResourceMapState extends State<ResourceMap> {
             !mapEquals(widget.peekNumbers, oldWidget.peekNumbers) ||
             !mapEquals(widget.peekHeights, oldWidget.peekHeights) ||
             ResourceMap._treesKey(widget.peekMarkedTrees) != ResourceMap._treesKey(oldWidget.peekMarkedTrees) ||
+            !setEquals(widget.peekGone, oldWidget.peekGone) ||
             widget.peekSelected != oldWidget.peekSelected)) {
       _showPeekBuildings();
     }
@@ -540,6 +545,7 @@ class _ResourceMapState extends State<ResourceMap> {
           heights: widget.peekHeights,
           selected: widget.peekSelected,
           trees: [..._peekTrees, ...widget.peekMarkedTrees],
+          gone: widget.peekGone,
         ),
         context.palette.primary);
   }

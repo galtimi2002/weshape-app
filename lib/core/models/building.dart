@@ -113,7 +113,7 @@ class BuildingsAt {
   /// GeoJSON for the map: the building with `main: 1`, the others with `main: 0`, and
   /// the place itself as a point when given. [labels] (by id) are written on the buildings
   /// (their heights), after their [numbers] in the list; [heights] (m) raise them in 3D;
-  /// [selected] is outlined more strongly.
+  /// [selected] is outlined more strongly; what is [gone] (pulled down, cut) is left out.
   String toGeoJson({
     double? pointLat,
     double? pointLon,
@@ -122,13 +122,16 @@ class BuildingsAt {
     Map<String, double>? heights,
     String? selected,
     List<MapTree> trees = const [],
+    Set<String> gone = const {},
   }) =>
       jsonEncode({
         'type': 'FeatureCollection',
         'features': [
           if (building != null) _feature(building!, 1, labels, numbers, heights, selected),
-          for (final b in nearby) _feature(b, 0, labels, numbers, heights, selected),
+          for (final b in nearby)
+            if (!gone.contains(b.id)) _feature(b, 0, labels, numbers, heights, selected),
           for (final t in trees)
+            if (!gone.contains(t.id))
             ...t.features(
               heightM: heights?[t.id] ?? t.heightM ?? 8,
               label: labels?[t.id],
