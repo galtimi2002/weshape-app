@@ -8,7 +8,7 @@ What it looks for, per language:
   - keys missing or extra compared with English;
   - placeholders ({n}, {total}, {m}, {speed}, {country} ...) that differ from English;
   - texts left in English (same as the English text, and long enough to be a sentence);
-  - the form of address: each language speaks to the user one way (tu or vous, du or Sie),
+  - the form of address: each language speaks to the user one way (tu, du, ты; or the polite form where that is the custom),
     and a text that uses the other one is reported;
   - texts much longer than English where space is short (chips, buttons, labels);
   - French spacing: a non-breaking space before ? ! : ;
@@ -27,31 +27,36 @@ T: dict[str, dict[str, str]] = {}
 exec((HERE / "translations.py").read_text(encoding="utf-8"))  # defines T
 
 # How the app speaks to the user in each language, and the words that give the other way
-# away. Only languages where the two forms are told apart by distinct words are checked.
+# away. The app speaks informally (tu, du, ты…) wherever that is the friendly, usual tone for
+# an app, and stays polite where the informal form would sound rude: Turkish (siz),
+# Indonesian and Malay (Anda). Only languages where the two forms are told apart by distinct
+# words are checked. The same rules are in test/translation_quality_test.dart.
+I = "(?i)"
 ADDRESS = {
     # language: (what the app uses, regex of words that belong to the other form)
-    "de": ("Sie", r"\b(du|dich|dir|dein|deine|deinen|deinem|deiner|deines|Hilf|prüft|Tippe|Wähle|Gib|Sieh|Klicke|Melde|Prüfe|Versuche es|Erstelle|Warte|Verwende|Nutze)\b"),
-    "nl": ("u", r"\b(je|jij|jou|jouw)\b"),
-    "fr": ("vous", r"\b(tu|ton|ta|tes|toi|te)\b"),
+    "de": ("du", r"\b(Sie|Ihr|Ihre|Ihren|Ihrem|Ihrer|Ihres|Ihnen)\b"),
+    "nl": ("je", r"\b(u|uw|U|Uw)\b"),
+    "fr": ("tu", I + r"\b(vous|votre|vos)\b"),
     "es": ("tú", r"\b(usted|ustedes)\b"),
     "it": ("tu", r"\b(Lei|Suo|Sua|Suoi|Sue)\b"),
-    "pt": ("você", r"\b(tu|teu|tua|teus|tuas)\b"),
+    "pt": ("tu", I + r"\b(você|vocês|o senhor|a senhora)\b"),
     "ro": ("tu", r"\b(dumneavoastră|dvs\.?)\b"),
-    "pl": ("ty", r"\b(Pan|Pani|Państwo|Pana|Pani)\b"),
-    "hr": ("vi", r"\b(ti|tvoj|tvoja|tvoje|tvoju|tebi|tebe)\b|^(Nacrtaj|Označi|Snimi|Pomozi|Odaberi|Dodirni|Pogledaj|Okreni|Unesi|Upiši|Klikni)\b"),
-    "ru": ("вы", r"\b(ты|твой|твоя|твоё|твои|тебя|тебе)\b"),
-    "el": ("εσείς", r"\b(εσύ|σου|σε ξαναβλέπουμε|Βοήθησέ|Τράβηξε|Δείξε|δείξε|Χρησιμοποίησε|Περίμενε|Δοκίμασε|δοκίμασε|Έλεγξε|Συνδέσου|Επίλεξε|Σχεδίασέ|Σημείωσέ|Πάτησε|Γράψε)\b"),
-    "cs": ("vy", r"\b(ty|tvůj|tvoje|tvého|tobě|tebe)\b"),
-    "sk": ("vy", r"\b(ty|tvoj|tvoje|tebe|tebou)\b"),
-    "sl": ("vi", r"\b(ti|tvoj|tvoja|tvoje|tebe|tebi)\b"),
-    "bg": ("вие", r"\b(ти|твой|твоя|твоето|теб)\b"),
-    "uk": ("ви", r"\b(ти|твій|твоя|твоє|тебе|тобі)\b"),
-    "be": ("вы", r"\b(ты|твой|твая|цябе|табе)\b"),
-    "sr": ("ви", r"\b(ти|твој|твоја|тебе|теби)\b"),
-    "mk": ("вие", r"\b(ти|твој|твоја|тебе)\b"),
-    "bs": ("vi", r"\b(ti|tvoj|tvoja|tvoje|tebe|tebi)\b"),
-    "lt": ("jūs", r"\b(tu|tavo|tave|tau)\b"),
-    "lv": ("jūs", r"\b(tu|tavs|tava|tevi|tev)\b"),
+    "pl": ("ty", r"\b(Pan|Pani|Państwo|Pana)\b"),
+    "cs": ("ty", I + r"\b(vy|vás|vám|vámi|váš|vaše|vašeho|vašemu|vašem|vaši|vašich|vašim|jste|byste)\b"),
+    "sk": ("ty", I + r"\b(vy|vás|vám|vami|váš|vaše|vášho|vášmu|vašom|vašu|vaši|vašich|vašim|ste)\b"),
+    "sl": ("ti", I + r"\b(vi|vam|vami|vaš|vaša|vaše|vašo|vašega|vašemu|vašem|vaši|vaših|vašim|ste|boste)\b"),
+    "hr": ("ti", I + r"\b(vi|vas|vam|vama|vaš|vaša|vaše|vašu|vašeg|vašem|vašoj|vašim|vaših|ste|biste)\b"),
+    "bs": ("ti", I + r"\b(vi|vas|vam|vama|vaš|vaša|vaše|vašu|vašeg|vašem|vašoj|vašim|vaših|ste|biste)\b"),
+    "sr": ("ти", I + r"\b(ви|вас|вам|вама|ваш|ваша|ваше|вашу|вашег|вашем|вашој|вашим|ваших|сте|бисте)\b"),
+    "mk": ("ти", I + r"\b(вие|вас|ваш|ваша|ваше|вашата|вашиот|вашите|вашето|сте)\b"),
+    "bg": ("ти", I + r"\b(вие|вас|ви|ваш|ваша|ваше|ваши|вашата|вашия|вашият|вашите|сте|бихте)\b"),
+    "ru": ("ты", I + r"\b(вы|вас|вам|вами|ваш|ваша|ваше|ваши|вашего|вашей|вашу|вашем|вашему|вашим|ваших)\b"),
+    "uk": ("ти", I + r"\b(ви|вас|вам|вами|ваш|ваша|ваше|ваші|вашого|вашої|вашу|вашому|вашій|вашою|вашим|ваших|вашими)\b"),
+    "be": ("ты", I + r"\b(вы|вас|вам|вамі|ваш|ваша|вашы|вашага|вашай|вашу|вашым|вашых|вашымі)\b"),
+    "lt": ("tu", I + r"\b(jūs|jus|jums|jūsų|jumis)\b"),
+    "lv": ("tu", I + r"\b(jūs|jums|jūsu|jūsus|jūsējā|jūsējās|jūsējām)\b"),
+    "el": ("εσύ", I + r"\b(σας|εσείς|είστε)\b"),
+    "cy": ("ti", I + r"\b(chi|eich|chwi|arnoch|gennych|atoch|ichi|ydych|rydych|oeddech)\b"),
     "et": ("sina", r"\b(Teie|Teid|Teil)\b"),
     "nb": ("du", r"\b(Dem|Deres)\b"),
     "ca": ("tu", r"\b(vostè|vostès)\b"),
@@ -59,6 +64,8 @@ ADDRESS = {
     "lb": ("du", r"\b(Dir|Iech|Ären)\b"),
     "sq": ("ti", r"\b(Ju|juaj)\b"),
     "tr": ("siz", r"\b(sen|senin|sana|seni|hesabın|şifreni|ülkeni|bağlantını)\b|\b(dene|gir|seç|kontrol et)\.?$|^\w+ (çiz|işaretle|çek|döndür|bak|dokun|aç|oku)$"),
+    "id": ("Anda", I + r"\b(kamu|kau|engkau)\b"),
+    "ms": ("anda", I + r"\b(kamu|kau|engkau)\b"),
 }
 
 # Keys whose text sits in a chip, a button or a short label.

@@ -1,5 +1,5 @@
 // Checks every language's interface text for the kinds of mistakes that slipped in before:
-// the wrong form of address (du instead of Sie in German), a word left in English, a missing
+// the wrong form of address (Sie instead of du in German), a word left in English, a missing
 // or misspelt placeholder, a Latin letter hidden inside a Cyrillic word, broken month lists.
 //
 // The texts are read from the generated lib/core/i18n/strings/strings_<code>.dart files, so
@@ -34,36 +34,78 @@ RegExp _words(String alternatives, {bool caseSensitive = true}) => RegExp(
     );
 
 /// How the app addresses the user in each language, and the words that would give the
-/// other form away. Only languages where the two forms use clearly different words.
+/// other form away. The app speaks informally (tu, du, ты…) wherever that is the friendly,
+/// usual tone for an app, and stays polite where the informal form would sound rude:
+/// Turkish (siz), Indonesian and Malay (Anda). Only languages where the two forms use
+/// clearly different words are listed.
 final Map<String, (String, RegExp)> _otherForm = {
-  'de': ('Sie', _words('du|dich|dir|dein|deine|deinen|deinem|deiner|deines|Hilf|Tippe|Wähle|Gib|Sieh|Klicke|Melde|Prüfe|Versuche es|Erstelle|Warte|Verwende|Nutze')),
-  'nl': ('u', _words('je|jij|jou|jouw')),
-  'fr': ('vous', _words('tu|ton|ta|tes|toi|te')),
+  'de': ('du', _words('Sie|Ihr|Ihre|Ihren|Ihrem|Ihrer|Ihres|Ihnen')),
+  'nl': ('je', _words('u|uw|U|Uw')),
+  'fr': ('tu', _words('vous|votre|vos', caseSensitive: false)),
   'es': ('tú', _words('usted|ustedes')),
   'it': ('tu', _words('Lei|Suo|Sua|Suoi|Sue')),
-  'pt': ('você', _words('tu|teu|tua|teus|tuas')),
+  'pt': ('tu', _words('você|vocês|o senhor|a senhora', caseSensitive: false)),
   'ro': ('tu', _words('dumneavoastră|dvs|Faceți|Modificați|Ștergeți|Introduceți|Alegeți|Apăsați|Încercați|Selectați|Verificați|Adăugați|Marcați')),
   'pl': ('ty', _words('Pan|Pani|Państwo|Pana')),
-  'hr': ('vi', _words('ti|tvoj|tvoja|tvoje|tvoju|tebi|tebe')),
-  'ru': ('вы', _words('ты|твой|твоя|твоё|твои|тебя|тебе')),
-  'tr': ('siz', _words('sen|senin|sana|seni|hesabın|şifreni|ülkeni|bağlantını')),
-  'cs': ('vy', _words('ty|tvůj|tvoje|tvého|tobě|tebe')),
-  'sk': ('vy', _words('ty|tvoj|tvoje|tebe|tebou')),
-  'sl': ('vi', _words('ti|tvoj|tvoja|tvoje|tebe|tebi')),
-  'bg': ('вие', _words('ти|твой|твоя|твоето|теб')),
-  'uk': ('ви', _words('ти|твій|твоя|твоє|тебе|тобі')),
-  'be': ('вы', _words('ты|твой|твая|цябе|табе')),
-  'sr': ('ви', _words('ти|твој|твоја|тебе|теби')),
-  'mk': ('вие', _words('ти|твој|твоја|тебе')),
-  'bs': ('vi', _words('ti|tvoj|tvoja|tvoje|tebe|tebi')),
-  'lt': ('jūs', _words('tu|tavo|tave|tau')),
-  'lv': ('jūs', _words('tu|tavs|tava|tevi|tev')),
+  'cs': ('ty', _words('vy|vás|vám|vámi|váš|vaše|vašeho|vašemu|vašem|vaši|vašich|vašim|jste|byste', caseSensitive: false)),
+  'sk': ('ty', _words('vy|vás|vám|vami|váš|vaše|vášho|vášmu|vašom|vašu|vaši|vašich|vašim|ste', caseSensitive: false)),
+  'sl': ('ti', _words('vi|vam|vami|vaš|vaša|vaše|vašo|vašega|vašemu|vašem|vaši|vaših|vašim|ste|boste', caseSensitive: false)),
+  'hr': ('ti', _words('vi|vas|vam|vama|vaš|vaša|vaše|vašu|vašeg|vašem|vašoj|vašim|vaših|ste|biste', caseSensitive: false)),
+  'bs': ('ti', _words('vi|vas|vam|vama|vaš|vaša|vaše|vašu|vašeg|vašem|vašoj|vašim|vaših|ste|biste', caseSensitive: false)),
+  'sr': ('ти', _words('ви|вас|вам|вама|ваш|ваша|ваше|вашу|вашег|вашем|вашој|вашим|ваших|сте|бисте', caseSensitive: false)),
+  'mk': ('ти', _words('вие|вас|ваш|ваша|ваше|вашата|вашиот|вашите|вашето|сте', caseSensitive: false)),
+  'bg': ('ти', _words('вие|вас|ви|ваш|ваша|ваше|ваши|вашата|вашия|вашият|вашите|сте|бихте', caseSensitive: false)),
+  'ru': ('ты', _words('вы|вас|вам|вами|ваш|ваша|ваше|ваши|вашего|вашей|вашу|вашем|вашему|вашим|ваших', caseSensitive: false)),
+  'uk': ('ти', _words('ви|вас|вам|вами|ваш|ваша|ваше|ваші|вашого|вашої|вашу|вашому|вашій|вашою|вашим|ваших|вашими', caseSensitive: false)),
+  'be': ('ты', _words('вы|вас|вам|вамі|ваш|ваша|вашы|вашага|вашай|вашу|вашым|вашых|вашымі', caseSensitive: false)),
+  'lt': ('tu', _words('jūs|jus|jums|jūsų|jumis', caseSensitive: false)),
+  'lv': ('tu', _words('jūs|jums|jūsu|jūsus|jūsējā|jūsējās|jūsējām', caseSensitive: false)),
+  'el': ('εσύ', _words('σας|εσείς|είστε', caseSensitive: false)),
+  'cy': ('ti', _words('chi|eich|chwi|arnoch|gennych|atoch|ichi|ydych|rydych|oeddech', caseSensitive: false)),
   'et': ('sina', _words('Teie|Teid|Teil')),
   'nb': ('du', _words('Dem|Deres')),
   'ca': ('tu', _words('vostè|vostès')),
   'gl': ('ti', _words('vostede|vostedes')),
   'lb': ('du', _words('Dir|Iech|Ären')),
   'sq': ('ti', _words('Ju|juaj')),
+  'tr': ('siz', _words('sen|senin|sana|seni|hesabın|şifreni|ülkeni|bağlantını')),
+  'id': ('Anda', _words('kamu|kau|engkau', caseSensitive: false)),
+  'ms': ('anda', _words('kamu|kau|engkau', caseSensitive: false)),
+};
+
+/// The words of the informal form, per language that uses it. Each such language must use
+/// them across the app, so a text that simply avoids addressing the user does not hide a
+/// language that was never switched over.
+final Map<String, RegExp> _informalWords = {
+  'de': _words('du|dich|dir|dein|deine|deinen|deinem|deiner|deines'),
+  'nl': _words('je|jij|jou|jouw'),
+  'fr': _words('tu|toi|ton|ta|tes|te'),
+  'es': _words('tú|tu|tus|te|ti'),
+  'it': _words('tu|tuo|tua|tuoi|tue|ti'),
+  'pt': _words('tu|teu|tua|teus|tuas|te'),
+  'ro': _words('tu|tău|ta|tale|tăi|te|îți|ți'),
+  'pl': _words('ty|twój|twoja|twoje|twojego|twoim|ci|cię|ciebie'),
+  'cs': _words('ty|tvůj|tvoje|tvého|tvému|tvém|tvou|tvoji|tvá|tvé|tvých|tvým|ti|tě|tebe|tobě|jsi'),
+  'sk': _words('ty|tvoj|tvoja|tvoje|tvojho|tvojmu|tvojom|tvoju|tvojej|tvojich|ti|ťa|teba|tebe|si'),
+  'sl': _words('ti|te|tvoj|tvoja|tvoje|tvojo|tvojega|tvojemu|tvojem|tvoji|tvojih|tebe|tebi|zate|si'),
+  'hr': _words('ti|te|tvoj|tvoja|tvoje|tvoju|tvog|tvom|tvoga|tvojoj|tvojih|tvojim|tebe|tebi|si'),
+  'bs': _words('ti|te|tvoj|tvoja|tvoje|tvoju|tvog|tvom|tvoga|tvojoj|tvojih|tvojim|tebe|tebi|si'),
+  'sr': _words('ти|те|твој|твоја|твоје|твоју|твог|твом|твојој|твојих|твојим|тебе|теби|си'),
+  'mk': _words('ти|те|твој|твоја|твое|твојот|твојата|твоето|твоите|тебе'),
+  'bg': _words('ти|те|твой|твоя|твоят|твоето|твоите|теб'),
+  'ru': _words('ты|тебя|тебе|тобой|твой|твоя|твоё|твои|твоего|твоей|твоему|твоих|твоим|твою|твоём'),
+  'uk': _words('ти|тебе|тобі|твій|твоя|твоє|твої|твого|твоєї|твоїй|твоєю|твоїм|твоїх|твоїми|твою|твоєму'),
+  'be': _words('ты|цябе|табе|твой|твая|тваё|твае|твайго|тваёй|тваім|тваіх|тваю'),
+  'lt': _words('tu|tau|tave|tavo'),
+  'lv': _words('tu|tev|tevi|tavs|tava|tavu|tavā|tavam|tavas|tavai|taviem|tavējā|tavējām'),
+  'el': _words('σου|σε|εσύ'),
+  'cy': _words('ti|di|dy'),
+  'et': _words('sa|sina|sul|sind|sinu|oma'),
+  'nb': _words('du|deg|din|ditt|dine'),
+  'ca': _words('tu|teu|teva|teus|teves|et|t'),
+  'gl': _words('ti|teu|túa|teus|túas|che|te'),
+  'lb': _words('du|dech|der|däin|däi|deng|s du'),
+  'sq': _words('ti|tënd|tënde|të|tu'),
 };
 
 const _cyrillic = {'ru', 'uk', 'bg', 'sr', 'mk', 'be'};
@@ -151,7 +193,7 @@ void main() {
     }
   });
 
-  test('each language addresses the user one way only (e.g. Sie in German, never du)', () {
+  test('each language addresses the user one way only (du in German, never Sie)', () {
     final problems = <String>[];
     _otherForm.forEach((c, rule) {
       final (form, other) = rule;
@@ -163,15 +205,59 @@ void main() {
     expect(problems, isEmpty);
   });
 
-  test('German speaks formally: the polite Sie and Ihr are capitalised', () {
-    // "Wählen sie …" or "Ihrem Konto" written in lower case would read as "they / their".
-    final lowSie = RegExp(r'(^|[.!?:]\s+)\p{Lu}\p{L}*en sie(?![\p{L}])', unicode: true);
-    final lowIhr = RegExp(
-        r'(?<![\p{L}])ihr(e|em|en|er|es)? (Konto|Passwort|Adresse|E-Mail|Haus|Dach|Land|Antworten|Profil|Verbindung|Posteingang|Ort|Grundstück|Rechnung)',
-        unicode: true);
+  test('the informal languages really use the informal form, all through the app', () {
+    // At least this many texts must address the user with the informal words: far fewer
+    // would mean the language was left behind when the app switched to the friendly tone.
+    const enough = 20;
+    final problems = <String>[];
+    _informalWords.forEach((c, words) {
+      final n = all[c]!.values.where(words.hasMatch).length;
+      if (n < enough) problems.add('$c: only $n texts use the informal form');
+    });
+    expect(problems, isEmpty);
+  });
+
+  test('the polite languages stay polite: Turkish, Indonesian, Malay', () {
+    // These keep the polite form on purpose; a single informal word would sound rude.
+    for (final c in ['tr', 'id', 'ms']) {
+      expect(_informalWords.containsKey(c), isFalse, reason: '$c must stay polite');
+      expect(_otherForm[c]!.$1, isNot(equals('tu')));
+    }
+  });
+
+  test('every informal language is checked for the polite words too', () {
+    final missing = _informalWords.keys.where((c) => !_otherForm.containsKey(c)).toList();
+    expect(missing, isEmpty);
+  });
+
+  test('German writes du and dein in lower case inside a sentence', () {
+    // "Prüfe Deine Verbindung" is the old letter-writing style; the app writes "deine".
+    final capital = RegExp(r'(?<=[\p{L}\p{N},;–] )(Du|Dich|Dir|Dein|Deine|Deinen|Deinem|Deiner|Deines)(?![\p{L}])', unicode: true);
     final problems = <String>[];
     all['de']!.forEach((k, v) {
-      if (lowSie.hasMatch(v) || lowIhr.hasMatch(v)) problems.add('de.$k: "$v"');
+      final m = capital.firstMatch(v);
+      if (m != null) problems.add('de.$k: "${m.group(0)}" in "$v"');
+    });
+    expect(problems, isEmpty);
+  });
+
+  test('the informal Slavic texts avoid guessing the user is a man or a woman', () {
+    // "Ты уверен", "Zakreslil jsi": a past tense or an adjective about the user carries a
+    // gender in these languages. The texts are written around it ("Всё нарисовано
+    // правильно?"); only the user's own answer "Не уверен" may keep the usual form.
+    final gendered = <String, RegExp>{
+      'ru': _words('ты (?:\\p{L}+л|уверен|уверена|готов|готова)'),
+      'uk': _words('ти (?:\\p{L}+в|\\p{L}+ла|впевнений|впевнена)'),
+      'cs': _words('\\p{L}+l(?:a)? jsi|jsi \\p{L}+l(?:a)?'),
+      'sk': _words('\\p{L}+l(?:a)? si'),
+      'pl': _words('\\p{L}+łeś|\\p{L}+łaś'),
+    };
+    final problems = <String>[];
+    gendered.forEach((c, r) {
+      all[c]!.forEach((k, v) {
+        final m = r.firstMatch(v);
+        if (m != null) problems.add('$c.$k: "${m.group(0)}"');
+      });
     });
     expect(problems, isEmpty);
   });
@@ -245,10 +331,10 @@ void main() {
         'rememberMe': 'Angemeldet bleiben',
         'backToMap': 'Zurück zur Karte',
         'switchToDark': 'Zum dunklen Modus wechseln',
-        'signInSubtitle': 'Melden Sie sich bei Ihrem Konto an',
-        'placeHint': 'Geben Sie die Adresse ein oder wählen Sie einen Punkt auf der Karte.',
-        'cutsTitle': 'Wie oft fällt bei Ihnen der Strom aus?',
-        'srcHint': 'Wählen Sie nur, was Sie ersetzen möchten. Was bleiben kann, wie es ist, lassen Sie weg.',
+        'signInSubtitle': 'Melde dich bei deinem Konto an',
+        'placeHint': 'Gib die Adresse ein oder wähle einen Punkt auf der Karte.',
+        'cutsTitle': 'Wie oft fällt bei dir der Strom aus?',
+        'srcHint': 'Wähle nur, was du ersetzen möchtest. Was bleiben kann, wie es ist, lässt du weg.',
         'stepNumber': 'Schritt {n}',
       },
       'hu': {
