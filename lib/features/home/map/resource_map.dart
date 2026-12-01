@@ -12,6 +12,7 @@ import '../../../core/api/api_client.dart';
 import '../../../core/api/api_exception.dart';
 import '../../../core/i18n/app_localizations.dart';
 import '../../../core/i18n/app_strings.dart';
+import '../../../core/widgets/beckon.dart';
 import '../../../core/i18n/countries.dart';
 import '../../../core/models/bio.dart';
 import '../../../core/models/building.dart';
@@ -1635,6 +1636,21 @@ class _ResultCard extends StatelessWidget {
   bool get _isGeo => resource == _Resource.geothermal;
   bool get _isBio => resource == _Resource.biomass;
 
+  /// The card has its answer: the place's data, or why there is none. Until then (still loading) the "Assess this
+  /// place" button is not shown, so it appears, and starts to move, with the answer (Timi, 2026-12-01).
+  bool get _answered =>
+      selection.error != null ||
+      (_isBio
+              ? selection.bio
+              : _isGeo
+                  ? selection.geo
+                  : _isHydro
+                      ? selection.hydro
+                      : _isWind
+                          ? selection.wind
+                          : selection.point) !=
+          null;
+
   @override
   Widget build(BuildContext context) {
     final t = context.t;
@@ -1701,17 +1717,26 @@ class _ResultCard extends StatelessWidget {
               padding: const EdgeInsets.only(right: 6),
               child: _body(t, p, accent),
             ),
-            if (onAssess != null)
+            if (onAssess != null && _answered)
               Padding(
-                padding: const EdgeInsets.only(top: 8, right: 6),
+                padding: const EdgeInsets.only(top: 0),
                 child: Align(
                   alignment: AlignmentDirectional.centerEnd,
-                  child: TextButton(
+                  // A frame with a ring growing out of it, like the place's dot on the map (Timi, 2026-12-01).
+                  child: Beckon(
+                    key: const ValueKey('assess-place'),
+                    // Dark blue, light blue, pale grey; lighter blues in the dark theme.
+                    colors: Theme.of(context).brightness == Brightness.dark
+                        ? const [Color(0xFF9DB8E6), Color(0xFF5F86C9), Color(0xFF4A5568)]
+                        : const [Color(0xFF1E3A6E), Color(0xFF6F9BE0), Color(0xFFC9D1DE)],
+                    child: TextButton(
                     onPressed: onAssess,
                     style: TextButton.styleFrom(
                       foregroundColor: p.primary,
                       textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
                       visualDensity: VisualDensity.compact,
+                      shape: const StadiumBorder(),
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
@@ -1722,6 +1747,7 @@ class _ResultCard extends StatelessWidget {
                         const Icon(Icons.arrow_forward_rounded, size: 16),
                       ],
                     ),
+                  ),
                   ),
                 ),
               ),
