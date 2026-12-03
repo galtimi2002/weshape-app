@@ -715,6 +715,18 @@ class AppStrings {
     required this.roofSumNote,
     required this.roofSumFix,
     required this.roofSumNoPanels,
+    required this.gardenFromPlot,
+    required this.gardenFreeQ,
+    required this.gardenFreeAll,
+    required this.gardenFreePart,
+    required this.gardenFreeNone,
+    required this.gardenDrawButton,
+    required this.gardenDrawAgain,
+    required this.gardenDrawn,
+    required this.gardenDrawTitle,
+    required this.gardenDrawNote,
+    required this.gardenDrawClear,
+    required this.landElsewhereSoon,
   });
 
   final String tagline;
@@ -1586,6 +1598,18 @@ class AppStrings {
   final String roofSumNote;
   final String roofSumFix;
   final String roofSumNoPanels;
+  final String gardenFromPlot;
+  final String gardenFreeQ;
+  final String gardenFreeAll;
+  final String gardenFreePart;
+  final String gardenFreeNone;
+  final String gardenDrawButton;
+  final String gardenDrawAgain;
+  final String gardenDrawn;
+  final String gardenDrawTitle;
+  final String gardenDrawNote;
+  final String gardenDrawClear;
+  final String landElsewhereSoon;
 
   /// "Hi, Ada" in the current language.
   String greet(String name) => greeting.replaceAll('{name}', name);
@@ -1597,6 +1621,13 @@ class AppStrings {
 
   /// "Worked out from your drawing: 50 cm stays free along the edges, 1 m round …"
   String roofSumNoteFor(String edge, String clear) => roofSumNote.replaceAll('{edge}', edge).replaceAll('{clear}', clear);
+
+  /// "Your garden or yard is about 600 m²: your plot (800 m²) less the house (200 m²)."
+  String gardenFromPlotFor(String garden, String plot, String house) =>
+      gardenFromPlot.replaceAll('{garden}', garden).replaceAll('{plot}', plot).replaceAll('{house}', house);
+
+  /// "Free: about 120 m²"
+  String gardenDrawnFor(String area) => gardenDrawn.replaceAll('{area}', area);
 
   /// "about 60 m²"
   String aboutM2For(String area) => aboutM2.replaceAll('{area}', area);

@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/models/building.dart';
 import '../../core/units/units.dart';
+import 'free_area.dart';
 import 'plot_estimate.dart';
 
 /// Who the assessment is for (question 1). Only [home] is open for now.
@@ -71,6 +72,10 @@ enum Space { roof, garden, land, balcony, notSure, nowhere }
 
 /// [none]: only for the garden, when someone who was not sure has no garden or yard after all.
 enum AreaSize { small, medium, large, none }
+
+/// How much of their garden or yard is free for equipment (Gál Timea, 2026-12-03): all of it,
+/// a part they draw on the plot, or none.
+enum GardenFree { all, part, none }
 
 enum Facing { south, eastWest, north, flat }
 
@@ -1078,12 +1083,15 @@ class HomeAnswers extends ChangeNotifier {
     plot = corners;
     plotFor = mainBuilding?['id'] as String?;
     noPlot = false;
+    // The garden is the plot less the house: its free room follows a new plot.
+    if (gardenFree != null) _gardenToSize();
   }
 
   /// Back to our estimate.
   void resetPlot() {
     plot = null;
     plotFor = null;
+    if (gardenFree != null) _gardenToSize();
   }
 
   /// Whether the plot shown is the person's own (they moved its corners).
@@ -1094,6 +1102,103 @@ class HomeAnswers extends ChangeNotifier {
     final shown = plotShown;
     return shown == null ? null : outlineArea(shown);
   }
+
+  /// Their building's outline as [latitude, longitude] corners (empty without one).
+  List<List<double>> get houseOutline => [for (final p in _lonLat(mainBuilding?['outline'])) [p[1], p[0]]];
+
+  /// The area of their building on the ground, m².
+  double get houseFootprintM2 => outlineArea(houseOutline);
+
+  /// A house with its plot on the map: the garden's size comes from it, and the person says how
+  /// much of it is free instead of picking a size (Gál Timea, 2026-12-03). Not in a block.
+  bool get gardenFromPlot => type != BuildingType.flat && !noPlot && mainBuilding != null && plotShown != null;
+
+  /// The garden or yard: the plot less the house, m² (null without a plot).
+  double? get gardenM2 {
+    final plot = plotAreaM2;
+    return plot == null ? null : math.max(0.0, plot - houseFootprintM2);
+  }
+
+  /// How much of it is free, and the parts drawn when only some of it is ([latitude, longitude]
+  /// corners each).
+  GardenFree? gardenFree;
+  List<List<List<double>>> gardenParts = [];
+
+  /// The free room in the garden, m²: all of it, none, or the parts drawn on the plot (outside
+  /// the house).
+  double get gardenFreeM2 => switch (gardenFree) {
+        GardenFree.all => gardenM2 ?? 0,
+        GardenFree.part => FreeArea.of(gardenParts, within: plotShown, out: [houseOutline]),
+        GardenFree.none || null => 0,
+      };
+
+  /// Their answer to "how much of it is free"; the garden's size follows it, as the report reads
+  /// the size: the free m², or "none".
+  void setGardenFree(GardenFree? v) {
+    gardenFree = v;
+    if (v != GardenFree.part) gardenParts = [];
+    _gardenToSize();
+  }
+
+  /// One more part drawn on the plot (a rectangle's corners).
+  void addGardenPart(List<List<double>> corners) {
+    if (corners.length < 3) return;
+    gardenParts = [...gardenParts, [for (final c in corners) List.of(c)]];
+    _gardenToSize();
+  }
+
+  void clearGardenParts() {
+    gardenParts = [];
+    _gardenToSize();
+  }
+
+  void _gardenToSize() {
+    final size = sizeOf(Space.garden);
+    switch (gardenFree) {
+      case GardenFree.none:
+        size
+          ..size = AreaSize.none
+          ..exactM2 = null;
+      case GardenFree.all || GardenFree.part:
+        final m2 = gardenFreeM2.roundToDouble();
+        size
+          ..size = null
+          ..exactM2 = m2 > 0 ? m2 : null;
+      case null:
+        size
+          ..size = null
+          ..exactM2 = null;
+    }
+  }
+
+  /// The free parts drawn, as GeoJSON for the map; null when there are none.
+  String? get gardenPartsGeoJson => gardenParts.isEmpty
+      ? null
+      : jsonEncode({
+          'type': 'FeatureCollection',
+          'features': [
+            for (final p in gardenParts) ...[
+              {
+                'type': 'Feature',
+                'properties': <String, Object?>{},
+                'geometry': {
+                  'type': 'Polygon',
+                  'coordinates': [
+                    [for (final c in [...p, p.first]) [c[1], c[0]]],
+                  ],
+                },
+              },
+              {
+                'type': 'Feature',
+                'properties': <String, Object?>{},
+                'geometry': {
+                  'type': 'LineString',
+                  'coordinates': [for (final c in [...p, p.first]) [c[1], c[0]]],
+                },
+              },
+            ],
+          ],
+        });
 
   static List<List<double>> _lonLat(Object? outline) => [
         for (final p in (outline as List?) ?? const [])
@@ -2298,6 +2403,8 @@ class HomeAnswers extends ChangeNotifier {
         'plotByPerson': plotByPerson,
         'plotFor': plotFor,
         'noPlot': noPlot,
+        'gardenFree': gardenFree?.name,
+        'gardenParts': gardenParts,
         'editing': editing,
         'keeps': {for (final e in keeps.entries) e.key.name: e.value.toJson()},
       };
@@ -2441,6 +2548,16 @@ class HomeAnswers extends ChangeNotifier {
         : null;
     plotFor = plot == null ? null : j['plotFor'] as String?;
     noPlot = j['noPlot'] == true;
+    gardenFree = _enum(GardenFree.values, j['gardenFree']);
+    gardenParts = [
+      if (j['gardenParts'] is List)
+        for (final p in j['gardenParts'] as List)
+          if (p is List)
+            [
+              for (final c in p)
+                if (c is List && c.length >= 2) [(c[0] as num).toDouble(), (c[1] as num).toDouble()],
+            ],
+    ];
     around = [
       if (j['around'] is List)
         for (final b in j['around'] as List)

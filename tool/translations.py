@@ -717,6 +717,18 @@ T["en"] = dict(
     roofSumNote='Worked out from your drawing: {edge} stays free along the edges, {clear} round what stands on the roof.',
     roofSumFix='Not right? Fix it on the drawing',
     roofSumNoPanels="I wouldn't put panels on the roof",
+    gardenFromPlot='Your garden or yard is about {garden}: your plot ({plot}) less the house ({house}).',
+    gardenFreeQ='How much of it is free for equipment?',
+    gardenFreeAll='All of it',
+    gardenFreePart="Only part of it: I'll draw it",
+    gardenFreeNone='None of it',
+    gardenDrawButton='Draw it on the map',
+    gardenDrawAgain='Draw it again',
+    gardenDrawn='Free: about {area}',
+    gardenDrawTitle='Draw the free part of your garden',
+    gardenDrawNote='Press and drag on your plot to draw a rectangle; you can draw several. Only what is on your plot and off the house counts.',
+    gardenDrawClear='Clear and start again',
+    landElsewhereSoon='Land of your own elsewhere: mark it on the map',
 )
 
 T["hu"] = dict(
@@ -1430,6 +1442,18 @@ T["hu"] = dict(
     roofSumNote='A rajzod alapján számoltuk: a széleken {edge}, a tetőn lévő dolgok körül {clear} szabadon marad.',
     roofSumFix='Nem jó? Javítsd a rajzon',
     roofSumNoPanels='Nem tennék napelemet a tetőre',
+    gardenFromPlot='A kerted vagy udvarod kb. {garden}: a telked ({plot}) a ház ({house}) nélkül.',
+    gardenFreeQ='Ebből mennyi szabad, ahová berendezést tehetnénk?',
+    gardenFreeAll='Az egész',
+    gardenFreePart='Csak egy része: berajzolom',
+    gardenFreeNone='Semmi',
+    gardenDrawButton='Berajzolom a térképen',
+    gardenDrawAgain='Újrarajzolom',
+    gardenDrawn='Szabad: kb. {area}',
+    gardenDrawTitle='Rajzold be a kert szabad részét',
+    gardenDrawNote='Nyomd le és húzd a telkeden, így egy téglalapot rajzolsz; többet is rajzolhatsz. Csak ami a telkeden és a házon kívül van, az számít.',
+    gardenDrawClear='Törlés, újrakezdem',
+    landElsewhereSoon='Saját föld máshol: jelöld be a térképen',
 )
 
 T["ro"] = dict(
@@ -2143,6 +2167,18 @@ T["ro"] = dict(
     roofSumNote='Calculat din desenul tău: {edge} rămân libere la margini, {clear} în jurul a ce e pe acoperiș.',
     roofSumFix='Nu e bine? Corectează pe desen',
     roofSumNoPanels='N-aș pune panouri pe acoperiș',
+    gardenFromPlot='Grădina sau curtea ta are cam {garden}: terenul tău ({plot}) fără casă ({house}).',
+    gardenFreeQ='Cât din ea e liber pentru echipamente?',
+    gardenFreeAll='Toată',
+    gardenFreePart='Doar o parte: o desenez',
+    gardenFreeNone='Nimic',
+    gardenDrawButton='Desenez pe hartă',
+    gardenDrawAgain='Desenez din nou',
+    gardenDrawn='Liber: cam {area}',
+    gardenDrawTitle='Desenează partea liberă a grădinii',
+    gardenDrawNote='Apasă și trage pe teren ca să desenezi un dreptunghi; poți desena mai multe. Contează doar ce e pe terenul tău și în afara casei.',
+    gardenDrawClear='Șterg și reîncep',
+    landElsewhereSoon='Teren propriu în altă parte: marchează-l pe hartă',
 )
 
 T["de"] = dict(
@@ -2856,6 +2892,18 @@ T["de"] = dict(
     roofSumNote='Aus deiner Zeichnung berechnet: {edge} bleiben an den Rändern frei, {clear} um alles auf dem Dach.',
     roofSumFix='Stimmt nicht? Korrigiere es in der Zeichnung',
     roofSumNoPanels='Ich würde keine Module aufs Dach setzen',
+    gardenFromPlot='Dein Garten oder Hof hat etwa {garden}: dein Grundstück ({plot}) ohne das Haus ({house}).',
+    gardenFreeQ='Wie viel davon ist frei für Anlagen?',
+    gardenFreeAll='Alles',
+    gardenFreePart='Nur ein Teil: ich zeichne ihn ein',
+    gardenFreeNone='Nichts',
+    gardenDrawButton='Auf der Karte einzeichnen',
+    gardenDrawAgain='Neu zeichnen',
+    gardenDrawn='Frei: etwa {area}',
+    gardenDrawTitle='Zeichne den freien Teil deines Gartens ein',
+    gardenDrawNote='Drücke und ziehe auf deinem Grundstück, um ein Rechteck zu zeichnen; du kannst mehrere zeichnen. Es zählt nur, was auf deinem Grundstück und außerhalb des Hauses liegt.',
+    gardenDrawClear='Löschen und neu anfangen',
+    landElsewhereSoon='Eigenes Land woanders: auf der Karte markieren',
 )
 
 T["fr"] = dict(
@@ -3569,6 +3617,18 @@ T["fr"] = dict(
     roofSumNote='Calculé d’après ton dessin\xa0: {edge} restent libres sur les bords, {clear} autour de ce qui est sur le toit.',
     roofSumFix='Pas juste\xa0? Corrige-le sur le dessin',
     roofSumNoPanels='Je ne mettrais pas de panneaux sur le toit',
+    gardenFromPlot='Ton jardin ou ta cour fait environ {garden}\xa0: ton terrain ({plot}) moins la maison ({house}).',
+    gardenFreeQ='Quelle part est libre pour des équipements\xa0?',
+    gardenFreeAll='Tout',
+    gardenFreePart='Une partie seulement\xa0: je la dessine',
+    gardenFreeNone='Rien',
+    gardenDrawButton='La dessiner sur la carte',
+    gardenDrawAgain='La redessiner',
+    gardenDrawn='Libre\xa0: environ {area}',
+    gardenDrawTitle='Dessine la partie libre de ton jardin',
+    gardenDrawNote='Appuie et fais glisser sur ton terrain pour dessiner un rectangle\xa0; tu peux en dessiner plusieurs. Seul ce qui est sur ton terrain et hors de la maison compte.',
+    gardenDrawClear='Effacer et recommencer',
+    landElsewhereSoon='Un terrain à toi ailleurs\xa0: le marquer sur la carte',
 )
 
 T["es"] = dict(
@@ -4282,6 +4342,18 @@ T["es"] = dict(
     roofSumNote='Calculado a partir de tu dibujo: quedan libres {edge} en los bordes y {clear} alrededor de lo que hay en el tejado.',
     roofSumFix='¿No es correcto? Corrígelo en el dibujo',
     roofSumNoPanels='No pondría paneles en el tejado',
+    gardenFromPlot='Tu jardín o patio tiene unos {garden}: tu parcela ({plot}) menos la casa ({house}).',
+    gardenFreeQ='¿Cuánto está libre para equipos?',
+    gardenFreeAll='Todo',
+    gardenFreePart='Solo una parte: la dibujo',
+    gardenFreeNone='Nada',
+    gardenDrawButton='Dibujarlo en el mapa',
+    gardenDrawAgain='Dibujarlo de nuevo',
+    gardenDrawn='Libre: unos {area}',
+    gardenDrawTitle='Dibuja la parte libre de tu jardín',
+    gardenDrawNote='Pulsa y arrastra sobre tu parcela para dibujar un rectángulo; puedes dibujar varios. Solo cuenta lo que está en tu parcela y fuera de la casa.',
+    gardenDrawClear='Borrar y empezar de nuevo',
+    landElsewhereSoon='Terreno propio en otro sitio: márcalo en el mapa',
 )
 
 T["it"] = dict(
@@ -4995,6 +5067,18 @@ T["it"] = dict(
     roofSumNote='Calcolato dal tuo disegno: restano liberi {edge} lungo i bordi e {clear} intorno a ciò che sta sul tetto.',
     roofSumFix='Non va bene? Correggilo sul disegno',
     roofSumNoPanels='Non metterei pannelli sul tetto',
+    gardenFromPlot='Il tuo giardino o cortile è di circa {garden}: il tuo terreno ({plot}) meno la casa ({house}).',
+    gardenFreeQ='Quanto ne è libero per gli impianti?',
+    gardenFreeAll='Tutto',
+    gardenFreePart='Solo una parte: la disegno',
+    gardenFreeNone='Niente',
+    gardenDrawButton='Disegnalo sulla mappa',
+    gardenDrawAgain='Ridisegnalo',
+    gardenDrawn='Libero: circa {area}',
+    gardenDrawTitle='Disegna la parte libera del tuo giardino',
+    gardenDrawNote='Premi e trascina sul tuo terreno per disegnare un rettangolo; puoi disegnarne più di uno. Conta solo ciò che è sul tuo terreno e fuori dalla casa.',
+    gardenDrawClear='Cancella e ricomincia',
+    landElsewhereSoon='Un tuo terreno altrove: segnalo sulla mappa',
 )
 
 T["pt"] = dict(
@@ -5708,6 +5792,18 @@ T["pt"] = dict(
     roofSumNote='Calculado a partir do teu desenho: ficam livres {edge} nas bordas e {clear} à volta do que está no telhado.',
     roofSumFix='Não está certo? Corrige no desenho',
     roofSumNoPanels='Não poria painéis no telhado',
+    gardenFromPlot='O teu jardim ou quintal tem cerca de {garden}: o teu terreno ({plot}) menos a casa ({house}).',
+    gardenFreeQ='Quanto dele está livre para equipamentos?',
+    gardenFreeAll='Tudo',
+    gardenFreePart='Só uma parte: desenho-a',
+    gardenFreeNone='Nada',
+    gardenDrawButton='Desenhar no mapa',
+    gardenDrawAgain='Desenhar de novo',
+    gardenDrawn='Livre: cerca de {area}',
+    gardenDrawTitle='Desenha a parte livre do teu jardim',
+    gardenDrawNote='Carrega e arrasta no teu terreno para desenhar um retângulo; podes desenhar vários. Só conta o que está no teu terreno e fora da casa.',
+    gardenDrawClear='Apagar e recomeçar',
+    landElsewhereSoon='Terreno teu noutro sítio: marca-o no mapa',
 )
 
 T["nl"] = dict(
@@ -6421,6 +6517,18 @@ T["nl"] = dict(
     roofSumNote='Berekend uit je tekening: {edge} blijft vrij langs de randen, {clear} rond wat op het dak staat.',
     roofSumFix='Klopt het niet? Pas het aan in de tekening',
     roofSumNoPanels='Ik zou geen panelen op het dak leggen',
+    gardenFromPlot='Je tuin of erf is ongeveer {garden}: je perceel ({plot}) min het huis ({house}).',
+    gardenFreeQ='Hoeveel daarvan is vrij voor installaties?',
+    gardenFreeAll='Alles',
+    gardenFreePart='Maar een deel: ik teken het in',
+    gardenFreeNone='Niets',
+    gardenDrawButton='Op de kaart intekenen',
+    gardenDrawAgain='Opnieuw tekenen',
+    gardenDrawn='Vrij: ongeveer {area}',
+    gardenDrawTitle='Teken het vrije deel van je tuin',
+    gardenDrawNote='Druk en sleep op je perceel om een rechthoek te tekenen; je kunt er meerdere tekenen. Alleen wat op je perceel en buiten het huis ligt, telt.',
+    gardenDrawClear='Wissen en opnieuw beginnen',
+    landElsewhereSoon='Eigen grond elders: markeer het op de kaart',
 )
 
 T["pl"] = dict(
@@ -7134,6 +7242,18 @@ T["pl"] = dict(
     roofSumNote='Obliczone z twojego rysunku: {edge} zostaje wolne przy krawędziach, {clear} wokół tego, co stoi na dachu.',
     roofSumFix='Coś nie tak? Popraw na rysunku',
     roofSumNoPanels='Nie chcę paneli na dachu',
+    gardenFromPlot='Twój ogród lub podwórko ma około {garden}: twoja działka ({plot}) bez domu ({house}).',
+    gardenFreeQ='Ile z tego jest wolne na urządzenia?',
+    gardenFreeAll='Całość',
+    gardenFreePart='Tylko część: narysuję ją',
+    gardenFreeNone='Nic',
+    gardenDrawButton='Narysuj na mapie',
+    gardenDrawAgain='Narysuj ponownie',
+    gardenDrawn='Wolne: około {area}',
+    gardenDrawTitle='Narysuj wolną część ogrodu',
+    gardenDrawNote='Naciśnij i przeciągnij na działce, aby narysować prostokąt; możesz narysować kilka. Liczy się tylko to, co jest na twojej działce i poza domem.',
+    gardenDrawClear='Wyczyść i zacznij od nowa',
+    landElsewhereSoon='Własna ziemia gdzie indziej: zaznacz ją na mapie',
 )
 
 T["hr"] = dict(
@@ -7847,6 +7967,18 @@ T["hr"] = dict(
     roofSumNote='Izračunato prema tvom crtežu: uz rubove ostaje slobodno {edge}, oko onoga što stoji na krovu {clear}.',
     roofSumFix='Nije točno? Ispravi na crtežu',
     roofSumNoPanels='Ne želim panele na krovu',
+    gardenFromPlot='Tvoj vrt ili dvorište ima oko {garden}: tvoja parcela ({plot}) bez kuće ({house}).',
+    gardenFreeQ='Koliko je od toga slobodno za uređaje?',
+    gardenFreeAll='Sve',
+    gardenFreePart='Samo dio: nacrtat ću ga',
+    gardenFreeNone='Ništa',
+    gardenDrawButton='Nacrtaj na karti',
+    gardenDrawAgain='Nacrtaj ponovno',
+    gardenDrawn='Slobodno: oko {area}',
+    gardenDrawTitle='Nacrtaj slobodni dio vrta',
+    gardenDrawNote='Pritisni i povuci po parceli da nacrtaš pravokutnik; možeš ih nacrtati više. Računa se samo ono što je na tvojoj parceli i izvan kuće.',
+    gardenDrawClear='Obriši i počni ispočetka',
+    landElsewhereSoon='Vlastito zemljište drugdje: označi ga na karti',
 )
 
 T["fi"] = dict(
@@ -8560,6 +8692,18 @@ T["fi"] = dict(
     roofSumNote='Laskettu piirroksestasi: reunoille jää vapaaksi {edge}, katolla olevien asioiden ympärille {clear}.',
     roofSumFix='Eikö täsmää? Korjaa piirrokseen',
     roofSumNoPanels='En laittaisi paneeleja katolle',
+    gardenFromPlot='Puutarhasi tai pihasi on noin {garden}: tonttisi ({plot}) ilman taloa ({house}).',
+    gardenFreeQ='Kuinka paljon siitä on vapaana laitteille?',
+    gardenFreeAll='Kaikki',
+    gardenFreePart='Vain osa: piirrän sen',
+    gardenFreeNone='Ei mitään',
+    gardenDrawButton='Piirrä kartalle',
+    gardenDrawAgain='Piirrä uudelleen',
+    gardenDrawn='Vapaana: noin {area}',
+    gardenDrawTitle='Piirrä puutarhan vapaa osa',
+    gardenDrawNote='Paina ja vedä tontillasi piirtääksesi suorakulmion; voit piirtää useita. Vain tontillasi ja talon ulkopuolella oleva lasketaan.',
+    gardenDrawClear='Tyhjennä ja aloita alusta',
+    landElsewhereSoon='Oma maa muualla: merkitse se kartalle',
 )
 
 T["ru"] = dict(
@@ -9273,6 +9417,18 @@ T["ru"] = dict(
     roofSumNote='Посчитано по твоему рисунку: по краям остаётся свободным {edge}, вокруг того, что стоит на крыше, — {clear}.',
     roofSumFix='Не так? Исправь на рисунке',
     roofSumNoPanels='Не хочу панели на крыше',
+    gardenFromPlot='Твой сад или двор — около {garden}: твой участок ({plot}) без дома ({house}).',
+    gardenFreeQ='Сколько из него свободно для оборудования?',
+    gardenFreeAll='Всё',
+    gardenFreePart='Только часть: нарисую её',
+    gardenFreeNone='Ничего',
+    gardenDrawButton='Нарисовать на карте',
+    gardenDrawAgain='Нарисовать заново',
+    gardenDrawn='Свободно: около {area}',
+    gardenDrawTitle='Нарисуй свободную часть сада',
+    gardenDrawNote='Нажми и потяни на участке, чтобы нарисовать прямоугольник; можно нарисовать несколько. Считается только то, что на твоём участке и вне дома.',
+    gardenDrawClear='Стереть и начать заново',
+    landElsewhereSoon='Своя земля в другом месте: отметь её на карте',
 )
 
 T["tr"] = dict(
@@ -9986,6 +10142,18 @@ T["tr"] = dict(
     roofSumNote='Çiziminizden hesaplandı: kenarlarda {edge}, çatıdakilerin çevresinde {clear} boş kalır.',
     roofSumFix='Doğru değil mi? Çizimde düzeltin',
     roofSumNoPanels='Çatıya panel koymazdım',
+    gardenFromPlot='Bahçeniz veya avlunuz yaklaşık {garden}: arsanız ({plot}) eksi ev ({house}).',
+    gardenFreeQ='Bunun ne kadarı ekipman için boş?',
+    gardenFreeAll='Hepsi',
+    gardenFreePart='Yalnızca bir kısmı: çizeceğim',
+    gardenFreeNone='Hiç',
+    gardenDrawButton='Haritada çizin',
+    gardenDrawAgain='Yeniden çizin',
+    gardenDrawn='Boş: yaklaşık {area}',
+    gardenDrawTitle='Bahçenizin boş kısmını çizin',
+    gardenDrawNote='Dikdörtgen çizmek için arsanızın üzerinde basılı tutup sürükleyin; birden fazla çizebilirsiniz. Yalnızca arsanızda ve evin dışında kalan kısım sayılır.',
+    gardenDrawClear='Temizleyip yeniden başlayın',
+    landElsewhereSoon='Başka yerde kendi araziniz: haritada işaretleyin',
 )
 
 T["zh"] = dict(
@@ -10699,6 +10867,18 @@ T["zh"] = dict(
     roofSumNote='根据您的绘图计算：边缘留空 {edge}，屋顶上的物体周围留空 {clear}。',
     roofSumFix='不对？在绘图中修改',
     roofSumNoPanels='我不会在屋顶上装光伏板',
+    gardenFromPlot='您的花园或院子约 {garden}：地块（{plot}）减去房屋（{house}）。',
+    gardenFreeQ='其中有多少空地可以放设备？',
+    gardenFreeAll='全部',
+    gardenFreePart='只有一部分：我来画',
+    gardenFreeNone='没有',
+    gardenDrawButton='在地图上画出来',
+    gardenDrawAgain='重新画',
+    gardenDrawn='空地：约 {area}',
+    gardenDrawTitle='画出花园中的空地',
+    gardenDrawNote='在您的地块上按住并拖动即可画出一个矩形；可以画多个。只计算地块内、房屋以外的部分。',
+    gardenDrawClear='清除并重新开始',
+    landElsewhereSoon='您在别处的土地：在地图上标出',
 )
 
 T["sv"] = dict(
@@ -11412,6 +11592,18 @@ T["sv"] = dict(
     roofSumNote='Beräknat från din ritning: {edge} lämnas fritt längs kanterna, {clear} runt det som står på taket.',
     roofSumFix='Stämmer det inte? Rätta det på ritningen',
     roofSumNoPanels='Jag skulle inte sätta paneler på taket',
+    gardenFromPlot='Din trädgård eller gård är ungefär {garden}: din tomt ({plot}) minus huset ({house}).',
+    gardenFreeQ='Hur mycket av den är fritt för utrustning?',
+    gardenFreeAll='Allt',
+    gardenFreePart='Bara en del: jag ritar in den',
+    gardenFreeNone='Inget',
+    gardenDrawButton='Rita på kartan',
+    gardenDrawAgain='Rita igen',
+    gardenDrawn='Fritt: ungefär {area}',
+    gardenDrawTitle='Rita den fria delen av trädgården',
+    gardenDrawNote='Tryck och dra på tomten för att rita en rektangel; du kan rita flera. Bara det som ligger på din tomt och utanför huset räknas.',
+    gardenDrawClear='Rensa och börja om',
+    landElsewhereSoon='Egen mark någon annanstans: markera den på kartan',
 )
 
 T["da"] = dict(
@@ -12125,6 +12317,18 @@ T["da"] = dict(
     roofSumNote='Beregnet ud fra din tegning: {edge} holdes fri langs kanterne, {clear} omkring det, der står på taget.',
     roofSumFix='Passer det ikke? Ret det på tegningen',
     roofSumNoPanels='Jeg ville ikke sætte paneler på taget',
+    gardenFromPlot='Din have eller gård er omkring {garden}: din grund ({plot}) minus huset ({house}).',
+    gardenFreeQ='Hvor meget af den er fri til udstyr?',
+    gardenFreeAll='Det hele',
+    gardenFreePart='Kun en del: jeg tegner den',
+    gardenFreeNone='Intet',
+    gardenDrawButton='Tegn på kortet',
+    gardenDrawAgain='Tegn igen',
+    gardenDrawn='Fri: omkring {area}',
+    gardenDrawTitle='Tegn den frie del af haven',
+    gardenDrawNote='Tryk og træk på din grund for at tegne et rektangel; du kan tegne flere. Kun det, der ligger på din grund og uden for huset, tæller.',
+    gardenDrawClear='Ryd og start forfra',
+    landElsewhereSoon='Egen jord et andet sted: markér den på kortet',
 )
 
 T["el"] = dict(
@@ -12838,6 +13042,18 @@ T["el"] = dict(
     roofSumNote='Υπολογίστηκε από το σχέδιό σου: μένουν ελεύθερα {edge} στις άκρες και {clear} γύρω από ό,τι υπάρχει στη στέγη.',
     roofSumFix='Δεν είναι σωστό; Διόρθωσέ το στο σχέδιο',
     roofSumNoPanels='Δεν θα έβαζα πάνελ στη στέγη',
+    gardenFromPlot='Ο κήπος ή η αυλή σου είναι περίπου {garden}: το οικόπεδό σου ({plot}) χωρίς το σπίτι ({house}).',
+    gardenFreeQ='Πόσο από αυτό είναι ελεύθερο για εξοπλισμό;',
+    gardenFreeAll='Όλο',
+    gardenFreePart='Μόνο ένα μέρος: θα το σχεδιάσω',
+    gardenFreeNone='Τίποτα',
+    gardenDrawButton='Σχεδίασέ το στον χάρτη',
+    gardenDrawAgain='Σχεδίασέ το ξανά',
+    gardenDrawn='Ελεύθερο: περίπου {area}',
+    gardenDrawTitle='Σχεδίασε το ελεύθερο μέρος του κήπου',
+    gardenDrawNote='Πάτησε και σύρε πάνω στο οικόπεδο για να σχεδιάσεις ένα ορθογώνιο· μπορείς να σχεδιάσεις πολλά. Μετράει μόνο ό,τι είναι στο οικόπεδό σου και έξω από το σπίτι.',
+    gardenDrawClear='Καθαρισμός και ξανά από την αρχή',
+    landElsewhereSoon='Δικό σου κτήμα αλλού: σημείωσέ το στον χάρτη',
 )
 
 T["ja"] = dict(
@@ -13551,6 +13767,18 @@ T["ja"] = dict(
     roofSumNote='描いた図から計算：端に {edge}、屋根の上の物の周りに {clear} の空きを残します。',
     roofSumFix='違いますか？図で直してください',
     roofSumNoPanels='屋根にはパネルを置かない',
+    gardenFromPlot='庭は約 {garden} です（敷地 {plot} から家 {house} を引いた広さ）。',
+    gardenFreeQ='そのうち設備を置ける空きはどれくらいですか？',
+    gardenFreeAll='すべて',
+    gardenFreePart='一部だけ：描きます',
+    gardenFreeNone='なし',
+    gardenDrawButton='地図に描く',
+    gardenDrawAgain='描き直す',
+    gardenDrawn='空き：約 {area}',
+    gardenDrawTitle='庭の空いている部分を描いてください',
+    gardenDrawNote='敷地の上を押してドラッグすると長方形が描けます。複数描けます。敷地内で家の外の部分だけが数えられます。',
+    gardenDrawClear='消してやり直す',
+    landElsewhereSoon='別の場所にある自分の土地：地図で示す',
 )
 
 T["ko"] = dict(
@@ -14264,6 +14492,18 @@ T["ko"] = dict(
     roofSumNote='그린 그림으로 계산했습니다: 가장자리에 {edge}, 지붕 위 물건 둘레에 {clear}을 비워 둡니다.',
     roofSumFix='맞지 않나요? 그림에서 고쳐 주세요',
     roofSumNoPanels='지붕에 패널을 놓지 않겠습니다',
+    gardenFromPlot='정원이나 마당은 약 {garden}입니다: 대지({plot})에서 집({house})을 뺀 넓이입니다.',
+    gardenFreeQ='그중 설비를 둘 수 있는 빈 곳은 얼마나 되나요?',
+    gardenFreeAll='전부',
+    gardenFreePart='일부만: 그릴게요',
+    gardenFreeNone='없음',
+    gardenDrawButton='지도에 그리기',
+    gardenDrawAgain='다시 그리기',
+    gardenDrawn='빈 곳: 약 {area}',
+    gardenDrawTitle='정원의 빈 부분을 그려 주세요',
+    gardenDrawNote='대지 위를 누른 채 끌면 사각형이 그려집니다. 여러 개 그릴 수 있습니다. 대지 안, 집 밖의 부분만 계산됩니다.',
+    gardenDrawClear='지우고 다시 시작',
+    landElsewhereSoon='다른 곳의 내 땅: 지도에 표시하세요',
 )
 
 T["hi"] = dict(
@@ -14977,6 +15217,18 @@ T["hi"] = dict(
     roofSumNote='आपकी ड्रॉइंग से गणना की गई: किनारों पर {edge} और छत पर रखी चीज़ों के चारों ओर {clear} खाली रहता है।',
     roofSumFix='सही नहीं है? ड्रॉइंग में ठीक करें',
     roofSumNoPanels='मुझे छत पर पैनल नहीं चाहिए',
+    gardenFromPlot='आपका बगीचा या आँगन लगभग {garden} है: आपका प्लॉट ({plot}) घर ({house}) को छोड़कर।',
+    gardenFreeQ='इसमें से कितना उपकरणों के लिए खाली है?',
+    gardenFreeAll='पूरा',
+    gardenFreePart='केवल एक हिस्सा: नक्शे पर बनाएँ',
+    gardenFreeNone='कुछ नहीं',
+    gardenDrawButton='नक्शे पर बनाएँ',
+    gardenDrawAgain='फिर से बनाएँ',
+    gardenDrawn='खाली: लगभग {area}',
+    gardenDrawTitle='बगीचे का खाली हिस्सा बनाएँ',
+    gardenDrawNote='आयत बनाने के लिए अपने प्लॉट पर दबाकर खींचें; आप कई बना सकते हैं। केवल वही गिना जाता है जो आपके प्लॉट पर और घर के बाहर है।',
+    gardenDrawClear='मिटाएँ और फिर से शुरू करें',
+    landElsewhereSoon='कहीं और आपकी अपनी ज़मीन: नक्शे पर चिह्नित करें',
 )
 
 T["ar"] = dict(
@@ -15690,6 +15942,18 @@ T["ar"] = dict(
     roofSumNote='محسوب من رسمك: تبقى {edge} فارغة على الحواف و{clear} حول ما يقف على السقف.',
     roofSumFix='ليس صحيحًا؟ صحّحه في الرسم',
     roofSumNoPanels='لن أضع ألواحًا على السقف',
+    gardenFromPlot='حديقتك أو فناؤك نحو {garden}: قطعة أرضك ({plot}) ناقص المنزل ({house}).',
+    gardenFreeQ='كم منها خالٍ للمعدات؟',
+    gardenFreeAll='كلها',
+    gardenFreePart='جزء منها فقط: سأرسمه',
+    gardenFreeNone='لا شيء',
+    gardenDrawButton='ارسمه على الخريطة',
+    gardenDrawAgain='ارسمه من جديد',
+    gardenDrawn='الخالي: نحو {area}',
+    gardenDrawTitle='ارسم الجزء الخالي من حديقتك',
+    gardenDrawNote='اضغط واسحب على قطعة أرضك لرسم مستطيل؛ يمكنك رسم أكثر من واحد. لا يُحسب إلا ما يقع على أرضك وخارج المنزل.',
+    gardenDrawClear='امسح وابدأ من جديد',
+    landElsewhereSoon='أرض لك في مكان آخر: حدّدها على الخريطة',
 )
 
 T["bn"] = dict(
@@ -16403,6 +16667,18 @@ T["bn"] = dict(
     roofSumNote='আপনার আঁকা থেকে হিসাব করা: কিনারায় {edge} এবং ছাদের জিনিসের চারপাশে {clear} খালি থাকে।',
     roofSumFix='ঠিক নয়? আঁকায় ঠিক করুন',
     roofSumNoPanels='আমি ছাদে প্যানেল চাই না',
+    gardenFromPlot='আপনার বাগান বা উঠোন প্রায় {garden}: আপনার জমি ({plot}) থেকে বাড়ি ({house}) বাদে।',
+    gardenFreeQ='এর কতটা সরঞ্জামের জন্য খালি?',
+    gardenFreeAll='পুরোটা',
+    gardenFreePart='শুধু একটি অংশ: আমি আঁকব',
+    gardenFreeNone='কিছুই না',
+    gardenDrawButton='মানচিত্রে আঁকুন',
+    gardenDrawAgain='আবার আঁকুন',
+    gardenDrawn='খালি: প্রায় {area}',
+    gardenDrawTitle='বাগানের খালি অংশ আঁকুন',
+    gardenDrawNote='আয়তক্ষেত্র আঁকতে আপনার জমির ওপর চেপে টানুন; একাধিক আঁকতে পারেন। শুধু আপনার জমিতে ও বাড়ির বাইরে যা আছে তা-ই গোনা হয়।',
+    gardenDrawClear='মুছে আবার শুরু করুন',
+    landElsewhereSoon='অন্য কোথাও আপনার নিজের জমি: মানচিত্রে চিহ্নিত করুন',
 )
 
 T["id"] = dict(
@@ -17116,6 +17392,18 @@ T["id"] = dict(
     roofSumNote='Dihitung dari gambar Anda: {edge} dibiarkan kosong di tepi, {clear} di sekitar benda di atap.',
     roofSumFix='Tidak tepat? Perbaiki di gambar',
     roofSumNoPanels='Saya tidak akan memasang panel di atap',
+    gardenFromPlot='Kebun atau halaman Anda sekitar {garden}: lahan Anda ({plot}) dikurangi rumah ({house}).',
+    gardenFreeQ='Berapa bagian yang kosong untuk peralatan?',
+    gardenFreeAll='Semuanya',
+    gardenFreePart='Hanya sebagian: saya gambar',
+    gardenFreeNone='Tidak ada',
+    gardenDrawButton='Gambar di peta',
+    gardenDrawAgain='Gambar ulang',
+    gardenDrawn='Kosong: sekitar {area}',
+    gardenDrawTitle='Gambar bagian kebun yang kosong',
+    gardenDrawNote='Tekan dan seret di lahan Anda untuk menggambar persegi panjang; Anda bisa menggambar beberapa. Hanya yang ada di lahan Anda dan di luar rumah yang dihitung.',
+    gardenDrawClear='Hapus dan mulai lagi',
+    landElsewhereSoon='Lahan Anda di tempat lain: tandai di peta',
 )
 
 T["vi"] = dict(
@@ -17829,6 +18117,18 @@ T["vi"] = dict(
     roofSumNote='Tính từ hình bạn vẽ: chừa trống {edge} dọc mép và {clear} quanh những gì trên mái.',
     roofSumFix='Không đúng? Sửa trên hình vẽ',
     roofSumNoPanels='Tôi sẽ không lắp tấm pin trên mái',
+    gardenFromPlot='Vườn hoặc sân của bạn khoảng {garden}: mảnh đất ({plot}) trừ ngôi nhà ({house}).',
+    gardenFreeQ='Bao nhiêu trong đó còn trống để đặt thiết bị?',
+    gardenFreeAll='Tất cả',
+    gardenFreePart='Chỉ một phần: tôi sẽ vẽ',
+    gardenFreeNone='Không có',
+    gardenDrawButton='Vẽ trên bản đồ',
+    gardenDrawAgain='Vẽ lại',
+    gardenDrawn='Còn trống: khoảng {area}',
+    gardenDrawTitle='Vẽ phần trống của khu vườn',
+    gardenDrawNote='Nhấn và kéo trên mảnh đất để vẽ một hình chữ nhật; bạn có thể vẽ nhiều hình. Chỉ tính phần nằm trên đất của bạn và ngoài ngôi nhà.',
+    gardenDrawClear='Xóa và bắt đầu lại',
+    landElsewhereSoon='Đất của bạn ở nơi khác: đánh dấu trên bản đồ',
 )
 
 T["cs"] = dict(
@@ -18542,6 +18842,18 @@ T["cs"] = dict(
     roofSumNote='Spočítáno z tvého nákresu: u okrajů zůstává volných {edge}, kolem věcí na střeše {clear}.',
     roofSumFix='Nesedí to? Oprav to v nákresu',
     roofSumNoPanels='Nechci panely na střeše',
+    gardenFromPlot='Tvoje zahrada nebo dvůr má asi {garden}: tvůj pozemek ({plot}) bez domu ({house}).',
+    gardenFreeQ='Kolik z toho je volné pro zařízení?',
+    gardenFreeAll='Všechno',
+    gardenFreePart='Jen část: nakreslím ji',
+    gardenFreeNone='Nic',
+    gardenDrawButton='Nakreslit do mapy',
+    gardenDrawAgain='Nakreslit znovu',
+    gardenDrawn='Volné: asi {area}',
+    gardenDrawTitle='Nakresli volnou část zahrady',
+    gardenDrawNote='Stiskni a táhni po pozemku, nakreslíš obdélník; můžeš jich nakreslit víc. Počítá se jen to, co je na tvém pozemku a mimo dům.',
+    gardenDrawClear='Smazat a začít znovu',
+    landElsewhereSoon='Vlastní pozemek jinde: označ ho na mapě',
 )
 
 T["sk"] = dict(
@@ -19255,6 +19567,18 @@ T["sk"] = dict(
     roofSumNote='Vypočítané z tvojho nákresu: pri okrajoch zostáva voľných {edge}, okolo vecí na streche {clear}.',
     roofSumFix='Nesedí to? Oprav to v nákrese',
     roofSumNoPanels='Nechcem panely na streche',
+    gardenFromPlot='Tvoja záhrada alebo dvor má asi {garden}: tvoj pozemok ({plot}) bez domu ({house}).',
+    gardenFreeQ='Koľko z toho je voľné pre zariadenia?',
+    gardenFreeAll='Všetko',
+    gardenFreePart='Len časť: nakreslím ju',
+    gardenFreeNone='Nič',
+    gardenDrawButton='Nakresliť do mapy',
+    gardenDrawAgain='Nakresliť znova',
+    gardenDrawn='Voľné: asi {area}',
+    gardenDrawTitle='Nakresli voľnú časť záhrady',
+    gardenDrawNote='Stlač a ťahaj po pozemku, nakreslíš obdĺžnik; môžeš ich nakresliť viac. Počíta sa len to, čo je na tvojom pozemku a mimo domu.',
+    gardenDrawClear='Vymazať a začať znova',
+    landElsewhereSoon='Vlastný pozemok inde: označ ho na mape',
 )
 
 T["bg"] = dict(
@@ -19968,6 +20292,18 @@ T["bg"] = dict(
     roofSumNote='Изчислено по твоята рисунка: по краищата остават свободни {edge}, около нещата на покрива — {clear}.',
     roofSumFix='Не е вярно? Поправи го на рисунката',
     roofSumNoPanels='Не искам панели на покрива',
+    gardenFromPlot='Градината или дворът ти е около {garden}: парцелът ти ({plot}) без къщата ({house}).',
+    gardenFreeQ='Колко от него е свободно за съоръжения?',
+    gardenFreeAll='Всичко',
+    gardenFreePart='Само част: ще я начертая',
+    gardenFreeNone='Нищо',
+    gardenDrawButton='Начертай на картата',
+    gardenDrawAgain='Начертай отново',
+    gardenDrawn='Свободно: около {area}',
+    gardenDrawTitle='Начертай свободната част на градината',
+    gardenDrawNote='Натисни и плъзни върху парцела, за да начертаеш правоъгълник; можеш да начертаеш няколко. Брои се само това, което е в парцела ти и извън къщата.',
+    gardenDrawClear='Изчисти и започни отначало',
+    landElsewhereSoon='Своя земя другаде: отбележи я на картата',
 )
 
 T["sl"] = dict(
@@ -20681,6 +21017,18 @@ T["sl"] = dict(
     roofSumNote='Izračunano po tvoji risbi: ob robovih ostane prostih {edge}, okoli stvari na strehi {clear}.',
     roofSumFix='Ni prav? Popravi na risbi',
     roofSumNoPanels='Ne želim panelov na strehi',
+    gardenFromPlot='Tvoj vrt ali dvorišče meri približno {garden}: tvoja parcela ({plot}) brez hiše ({house}).',
+    gardenFreeQ='Koliko od tega je prosto za naprave?',
+    gardenFreeAll='Vse',
+    gardenFreePart='Le del: narišem ga',
+    gardenFreeNone='Nič',
+    gardenDrawButton='Nariši na zemljevid',
+    gardenDrawAgain='Nariši znova',
+    gardenDrawn='Prosto: približno {area}',
+    gardenDrawTitle='Nariši prosti del vrta',
+    gardenDrawNote='Pritisni in povleci po parceli, da narišeš pravokotnik; lahko jih narišeš več. Šteje le tisto, kar je na tvoji parceli in zunaj hiše.',
+    gardenDrawClear='Počisti in začni znova',
+    landElsewhereSoon='Lastna zemlja drugje: označi jo na zemljevidu',
 )
 
 T["lt"] = dict(
@@ -21394,6 +21742,18 @@ T["lt"] = dict(
     roofSumNote='Apskaičiuota pagal tavo brėžinį: pakraščiuose paliekama {edge}, aplink daiktus ant stogo – {clear}.',
     roofSumFix='Netinka? Pataisyk brėžinyje',
     roofSumNoPanels='Nenoriu plokščių ant stogo',
+    gardenFromPlot='Tavo sodas ar kiemas – apie {garden}: tavo sklypas ({plot}) be namo ({house}).',
+    gardenFreeQ='Kiek jo laisva įrenginiams?',
+    gardenFreeAll='Visas',
+    gardenFreePart='Tik dalis: nupiešiu',
+    gardenFreeNone='Nieko',
+    gardenDrawButton='Nupiešti žemėlapyje',
+    gardenDrawAgain='Nupiešti iš naujo',
+    gardenDrawn='Laisva: apie {area}',
+    gardenDrawTitle='Nupiešk laisvą sodo dalį',
+    gardenDrawNote='Paspausk ir tempk ant sklypo, kad nupieštum stačiakampį; gali nupiešti kelis. Skaičiuojama tik tai, kas yra tavo sklype ir ne ant namo.',
+    gardenDrawClear='Išvalyti ir pradėti iš naujo',
+    landElsewhereSoon='Sava žemė kitur: pažymėk ją žemėlapyje',
 )
 
 T["lv"] = dict(
@@ -22107,6 +22467,18 @@ T["lv"] = dict(
     roofSumNote='Aprēķināts pēc tava zīmējuma: malās paliek brīvi {edge}, ap lietām uz jumta – {clear}.',
     roofSumFix='Nav pareizi? Izlabo zīmējumā',
     roofSumNoPanels='Es nelikšu paneļus uz jumta',
+    gardenFromPlot='Tavs dārzs vai pagalms ir apmēram {garden}: tavs zemes gabals ({plot}) bez mājas ({house}).',
+    gardenFreeQ='Cik no tā ir brīvs iekārtām?',
+    gardenFreeAll='Viss',
+    gardenFreePart='Tikai daļa: es to uzzīmēšu',
+    gardenFreeNone='Nekas',
+    gardenDrawButton='Zīmēt kartē',
+    gardenDrawAgain='Zīmēt vēlreiz',
+    gardenDrawn='Brīvs: apmēram {area}',
+    gardenDrawTitle='Uzzīmē dārza brīvo daļu',
+    gardenDrawNote='Nospied un velc pa zemes gabalu, lai uzzīmētu taisnstūri; vari uzzīmēt vairākus. Skaitās tikai tas, kas ir tavā zemes gabalā un ārpus mājas.',
+    gardenDrawClear='Notīrīt un sākt no jauna',
+    landElsewhereSoon='Sava zeme citur: atzīmē to kartē',
 )
 
 T["et"] = dict(
@@ -22820,6 +23192,18 @@ T["et"] = dict(
     roofSumNote='Arvutatud sinu joonise järgi: servadesse jääb vabaks {edge}, katusel olevate asjade ümber {clear}.',
     roofSumFix='Pole õige? Paranda joonisel',
     roofSumNoPanels='Ma ei paneks paneele katusele',
+    gardenFromPlot='Su aed või õu on umbes {garden}: su krunt ({plot}) ilma majata ({house}).',
+    gardenFreeQ='Kui palju sellest on seadmete jaoks vaba?',
+    gardenFreeAll='Kõik',
+    gardenFreePart='Ainult osa: joonistan selle',
+    gardenFreeNone='Mitte midagi',
+    gardenDrawButton='Joonista kaardile',
+    gardenDrawAgain='Joonista uuesti',
+    gardenDrawn='Vaba: umbes {area}',
+    gardenDrawTitle='Joonista aia vaba osa',
+    gardenDrawNote='Vajuta ja lohista oma krundil, et joonistada ristkülik; võid joonistada mitu. Arvestatakse ainult seda, mis on su krundil ja väljaspool maja.',
+    gardenDrawClear='Kustuta ja alusta uuesti',
+    landElsewhereSoon='Oma maa mujal: märgi see kaardile',
 )
 
 T["ga"] = dict(
@@ -23533,6 +23917,18 @@ T["ga"] = dict(
     roofSumNote='Oibrithe amach ó do líníocht: fágtar {edge} saor feadh na n-imeall agus {clear} timpeall ar a bhfuil ar an díon.',
     roofSumFix='Níl sé ceart? Ceartaigh é ar an líníocht',
     roofSumNoPanels='Ní chuirfinn painéil ar an díon',
+    gardenFromPlot='Tá do ghairdín nó do chlós thart ar {garden}: do cheapach ({plot}) lúide an teach ({house}).',
+    gardenFreeQ='Cé mhéad de atá saor do threalamh?',
+    gardenFreeAll='An t-iomlán',
+    gardenFreePart='Cuid de amháin: tarraingeoidh mé í',
+    gardenFreeNone='Dada',
+    gardenDrawButton='Tarraing ar an léarscáil é',
+    gardenDrawAgain='Tarraing arís é',
+    gardenDrawn='Saor: thart ar {area}',
+    gardenDrawTitle='Tarraing an chuid shaor de do ghairdín',
+    gardenDrawNote='Brúigh agus tarraing ar do cheapach chun dronuilleog a tharraingt; is féidir níos mó ná ceann amháin a tharraingt. Ní chomhairtear ach a bhfuil ar do cheapach agus taobh amuigh den teach.',
+    gardenDrawClear='Glan agus tosaigh arís',
+    landElsewhereSoon='Talamh de do chuid féin in áit eile: marcáil ar an léarscáil í',
 )
 
 T["mt"] = dict(
@@ -24246,6 +24642,18 @@ T["mt"] = dict(
     roofSumNote="Maħdum mit-tpinġija tiegħek: {edge} jibqa' ħieles mat-truf u {clear} madwar dak li hemm fuq il-bejt.",
     roofSumFix='Mhux sew? Ikkoreġih fuq it-tpinġija',
     roofSumNoPanels='Ma npoġġix pannelli fuq il-bejt',
+    gardenFromPlot='Il-ġnien jew il-bitħa tiegħek hija madwar {garden}: il-plott tiegħek ({plot}) bla d-dar ({house}).',
+    gardenFreeQ='Kemm minnu huwa ħieles għat-tagħmir?',
+    gardenFreeAll='Kollu',
+    gardenFreePart='Parti biss: se npinġiha',
+    gardenFreeNone='Xejn',
+    gardenDrawButton='Pinġih fuq il-mappa',
+    gardenDrawAgain="Erġa' pinġih",
+    gardenDrawn='Ħieles: madwar {area}',
+    gardenDrawTitle='Pinġi l-parti ħielsa tal-ġnien',
+    gardenDrawNote="Agħfas u kaxkar fuq il-plott biex tpinġi rettangolu; tista' tpinġi aktar minn wieħed. Jgħodd biss dak li hu fuq il-plott tiegħek u barra mid-dar.",
+    gardenDrawClear="Ħassar u erġa' ibda",
+    landElsewhereSoon="Art tiegħek x'imkien ieħor: immarkaha fuq il-mappa",
 )
 
 T["uk"] = dict(
@@ -24959,6 +25367,18 @@ T["uk"] = dict(
     roofSumNote='Пораховано за твоїм рисунком: по краях лишається вільним {edge}, навколо того, що стоїть на даху, — {clear}.',
     roofSumFix='Не так? Виправ на рисунку',
     roofSumNoPanels='Не хочу панелей на даху',
+    gardenFromPlot="Твій сад чи подвір'я — близько {garden}: твоя ділянка ({plot}) без будинку ({house}).",
+    gardenFreeQ='Скільки з нього вільно для обладнання?',
+    gardenFreeAll='Усе',
+    gardenFreePart='Лише частина: намалюю її',
+    gardenFreeNone='Нічого',
+    gardenDrawButton='Намалювати на карті',
+    gardenDrawAgain='Намалювати знову',
+    gardenDrawn='Вільно: близько {area}',
+    gardenDrawTitle='Намалюй вільну частину саду',
+    gardenDrawNote='Натисни й потягни на ділянці, щоб намалювати прямокутник; можна намалювати кілька. Рахується лише те, що на твоїй ділянці й поза будинком.',
+    gardenDrawClear='Стерти й почати знову',
+    landElsewhereSoon='Своя земля деінде: познач її на карті',
 )
 
 T["sr"] = dict(
@@ -25672,6 +26092,18 @@ T["sr"] = dict(
     roofSumNote='Израчунато према твом цртежу: уз ивице остаје слободно {edge}, око онога што стоји на крову {clear}.',
     roofSumFix='Није тачно? Исправи на цртежу',
     roofSumNoPanels='Не желим панеле на крову',
+    gardenFromPlot='Твоја башта или двориште има око {garden}: твоја парцела ({plot}) без куће ({house}).',
+    gardenFreeQ='Колико је од тога слободно за уређаје?',
+    gardenFreeAll='Све',
+    gardenFreePart='Само део: нацртаћу га',
+    gardenFreeNone='Ништа',
+    gardenDrawButton='Нацртај на мапи',
+    gardenDrawAgain='Нацртај поново',
+    gardenDrawn='Слободно: око {area}',
+    gardenDrawTitle='Нацртај слободни део баште',
+    gardenDrawNote='Притисни и превуци по парцели да нацрташ правоугаоник; можеш их нацртати више. Рачуна се само оно што је на твојој парцели и ван куће.',
+    gardenDrawClear='Обриши и почни испочетка',
+    landElsewhereSoon='Своја земља негде другде: означи је на мапи',
 )
 
 T["nb"] = dict(
@@ -26385,6 +26817,18 @@ T["nb"] = dict(
     roofSumNote='Regnet ut fra tegningen din: {edge} holdes fritt langs kantene, {clear} rundt det som står på taket.',
     roofSumFix='Stemmer det ikke? Rett det på tegningen',
     roofSumNoPanels='Jeg ville ikke satt paneler på taket',
+    gardenFromPlot='Hagen eller gården din er omtrent {garden}: tomten din ({plot}) minus huset ({house}).',
+    gardenFreeQ='Hvor mye av den er ledig for utstyr?',
+    gardenFreeAll='Alt',
+    gardenFreePart='Bare en del: jeg tegner den',
+    gardenFreeNone='Ingenting',
+    gardenDrawButton='Tegn på kartet',
+    gardenDrawAgain='Tegn på nytt',
+    gardenDrawn='Ledig: omtrent {area}',
+    gardenDrawTitle='Tegn den ledige delen av hagen',
+    gardenDrawNote='Trykk og dra på tomten for å tegne et rektangel; du kan tegne flere. Bare det som ligger på tomten din og utenfor huset, teller.',
+    gardenDrawClear='Tøm og begynn på nytt',
+    landElsewhereSoon='Egen jord et annet sted: merk den på kartet',
 )
 
 T["sq"] = dict(
@@ -27098,6 +27542,18 @@ T["sq"] = dict(
     roofSumNote='Llogaritur nga vizatimi yt: mbeten të lira {edge} përgjatë skajeve dhe {clear} rreth asaj që është mbi çati.',
     roofSumFix='Nuk është e saktë? Korrigjoje në vizatim',
     roofSumNoPanels='Nuk do të vija panele në çati',
+    gardenFromPlot='Kopshti ose oborri yt është rreth {garden}: parcela jote ({plot}) pa shtëpinë ({house}).',
+    gardenFreeQ='Sa prej tij është i lirë për pajisje?',
+    gardenFreeAll='I gjithë',
+    gardenFreePart='Vetëm një pjesë: do ta vizatoj',
+    gardenFreeNone='Asgjë',
+    gardenDrawButton='Vizatoje në hartë',
+    gardenDrawAgain='Vizatoje përsëri',
+    gardenDrawn='I lirë: rreth {area}',
+    gardenDrawTitle='Vizato pjesën e lirë të kopshtit',
+    gardenDrawNote='Shtyp dhe tërhiq mbi parcelë për të vizatuar një drejtkëndësh; mund të vizatosh disa. Llogaritet vetëm ajo që është në parcelën tënde dhe jashtë shtëpisë.',
+    gardenDrawClear='Fshi dhe fillo nga e para',
+    landElsewhereSoon='Tokë jotja diku tjetër: shënoje në hartë',
 )
 
 T["mk"] = dict(
@@ -27811,6 +28267,18 @@ T["mk"] = dict(
     roofSumNote='Пресметано според твојот цртеж: покрај рабовите остануваат слободни {edge}, околу она што стои на покривот {clear}.',
     roofSumFix='Не е точно? Поправи на цртежот',
     roofSumNoPanels='Не сакам панели на покривот',
+    gardenFromPlot='Твојата градина или двор е околу {garden}: твојата парцела ({plot}) без куќата ({house}).',
+    gardenFreeQ='Колку од тоа е слободно за опрема?',
+    gardenFreeAll='Сè',
+    gardenFreePart='Само дел: ќе го нацртам',
+    gardenFreeNone='Ништо',
+    gardenDrawButton='Нацртај на картата',
+    gardenDrawAgain='Нацртај повторно',
+    gardenDrawn='Слободно: околу {area}',
+    gardenDrawTitle='Нацртај го слободниот дел од градината',
+    gardenDrawNote='Притисни и повлечи по парцелата за да нацрташ правоаголник; можеш да нацрташ повеќе. Се брои само она што е на твојата парцела и надвор од куќата.',
+    gardenDrawClear='Избриши и почни одново',
+    landElsewhereSoon='Своја земја на друго место: означи ја на картата',
 )
 
 T["bs"] = dict(
@@ -28524,6 +28992,18 @@ T["bs"] = dict(
     roofSumNote='Izračunato prema tvom crtežu: uz rubove ostaje slobodno {edge}, oko onoga što stoji na krovu {clear}.',
     roofSumFix='Nije tačno? Ispravi na crtežu',
     roofSumNoPanels='Ne želim panele na krovu',
+    gardenFromPlot='Tvoja bašta ili dvorište ima oko {garden}: tvoja parcela ({plot}) bez kuće ({house}).',
+    gardenFreeQ='Koliko je od toga slobodno za uređaje?',
+    gardenFreeAll='Sve',
+    gardenFreePart='Samo dio: nacrtat ću ga',
+    gardenFreeNone='Ništa',
+    gardenDrawButton='Nacrtaj na mapi',
+    gardenDrawAgain='Nacrtaj ponovo',
+    gardenDrawn='Slobodno: oko {area}',
+    gardenDrawTitle='Nacrtaj slobodni dio bašte',
+    gardenDrawNote='Pritisni i povuci po parceli da nacrtaš pravougaonik; možeš ih nacrtati više. Računa se samo ono što je na tvojoj parceli i izvan kuće.',
+    gardenDrawClear='Obriši i počni ispočetka',
+    landElsewhereSoon='Vlastito zemljište negdje drugo: označi ga na mapi',
 )
 
 T["ca"] = dict(
@@ -29237,6 +29717,18 @@ T["ca"] = dict(
     roofSumNote='Calculat a partir del teu dibuix: queden lliures {edge} a les vores i {clear} al voltant del que hi ha a la teulada.',
     roofSumFix='No és correcte? Corregeix-ho al dibuix',
     roofSumNoPanels='No posaria plaques a la teulada',
+    gardenFromPlot='El teu jardí o pati fa uns {garden}: la teva parcel·la ({plot}) menys la casa ({house}).',
+    gardenFreeQ="Quant n'és lliure per a equips?",
+    gardenFreeAll='Tot',
+    gardenFreePart='Només una part: la dibuixo',
+    gardenFreeNone='Res',
+    gardenDrawButton='Dibuixar-ho al mapa',
+    gardenDrawAgain='Tornar-ho a dibuixar',
+    gardenDrawn='Lliure: uns {area}',
+    gardenDrawTitle='Dibuixa la part lliure del jardí',
+    gardenDrawNote='Prem i arrossega sobre la parcel·la per dibuixar un rectangle; en pots dibuixar diversos. Només compta el que és a la teva parcel·la i fora de la casa.',
+    gardenDrawClear='Esborrar i tornar a començar',
+    landElsewhereSoon="Terreny propi en un altre lloc: marca'l al mapa",
 )
 
 T["be"] = dict(
@@ -29950,6 +30442,18 @@ T["be"] = dict(
     roofSumNote='Палічана па тваім малюнку: па краях застаецца вольным {edge}, вакол таго, што стаіць на даху, — {clear}.',
     roofSumFix='Не так? Выправі на малюнку',
     roofSumNoPanels='Не хачу панэляў на даху',
+    gardenFromPlot='Твой сад ці двор — каля {garden}: твой участак ({plot}) без дома ({house}).',
+    gardenFreeQ='Колькі з яго вольна для абсталявання?',
+    gardenFreeAll='Усё',
+    gardenFreePart='Толькі частка: намалюю яе',
+    gardenFreeNone='Нічога',
+    gardenDrawButton='Намаляваць на карце',
+    gardenDrawAgain='Намаляваць нанова',
+    gardenDrawn='Вольна: каля {area}',
+    gardenDrawTitle='Намалюй вольную частку саду',
+    gardenDrawNote='Націсні і пацягні па ўчастку, каб намаляваць прамавугольнік; можна намаляваць некалькі. Улічваецца толькі тое, што на тваім участку і па-за домам.',
+    gardenDrawClear='Сцерці і пачаць нанова',
+    landElsewhereSoon='Свая зямля ў іншым месцы: адзнач яе на карце',
 )
 
 T["is"] = dict(
@@ -30663,6 +31167,18 @@ T["is"] = dict(
     roofSumNote='Reiknað út frá teikningunni þinni: {edge} er haldið auðu meðfram brúnunum og {clear} í kringum það sem er á þakinu.',
     roofSumFix='Ekki rétt? Lagaðu það á teikningunni',
     roofSumNoPanels='Ég myndi ekki setja sólarsellur á þakið',
+    gardenFromPlot='Garðurinn eða lóðin þín er um {garden}: lóðin ({plot}) að frádregnu húsinu ({house}).',
+    gardenFreeQ='Hve mikið af því er laust fyrir búnað?',
+    gardenFreeAll='Allt',
+    gardenFreePart='Aðeins hluti: ég teikna hann',
+    gardenFreeNone='Ekkert',
+    gardenDrawButton='Teikna á kortið',
+    gardenDrawAgain='Teikna aftur',
+    gardenDrawn='Laust: um {area}',
+    gardenDrawTitle='Teiknaðu lausa hluta garðsins',
+    gardenDrawNote='Ýttu og dragðu á lóðinni til að teikna rétthyrning; þú getur teiknað fleiri. Aðeins það sem er á lóðinni þinni og utan hússins telst með.',
+    gardenDrawClear='Hreinsa og byrja aftur',
+    landElsewhereSoon='Eigið land annars staðar: merktu það á kortið',
 )
 
 T["lb"] = dict(
@@ -31376,6 +31892,18 @@ T["lb"] = dict(
     roofSumNote='Aus denger Zeechnung gerechent: {edge} bleiwen un de Kanten fräi, {clear} ronderëm dat, wat um Daach steet.',
     roofSumFix='Stëmmt et net? Korrigéier et an der Zeechnung',
     roofSumNoPanels='Ech géif keng Moduler op den Daach setzen',
+    gardenFromPlot="Däin Gaart oder Haff huet ongeféier {garden}: däi Grondstéck ({plot}) ouni d'Haus ({house}).",
+    gardenFreeQ='Wéi vill dovun ass fräi fir Anlagen?',
+    gardenFreeAll='Alles',
+    gardenFreePart='Nëmmen en Deel: ech zeechnen en',
+    gardenFreeNone='Näischt',
+    gardenDrawButton='Op der Kaart zeechnen',
+    gardenDrawAgain='Nach eng Kéier zeechnen',
+    gardenDrawn='Fräi: ongeféier {area}',
+    gardenDrawTitle='Zeechen de fräien Deel vun dengem Gaart',
+    gardenDrawNote='Dréck a zéi op dengem Grondstéck, fir e Rechteck ze zeechnen; du kanns der e puer zeechnen. Et zielt nëmmen, wat op dengem Grondstéck a baussent dem Haus ass.',
+    gardenDrawClear='Läschen an nei ufänken',
+    landElsewhereSoon='Eegent Land soss anzwousch: markéier et op der Kaart',
 )
 
 T["eu"] = dict(
@@ -32089,6 +32617,18 @@ T["eu"] = dict(
     roofSumNote='Zure marrazkitik kalkulatua: ertzetan {edge} geratzen da libre, eta teilatuko gauzen inguruan {clear}.',
     roofSumFix='Ez da zuzena? Zuzendu marrazkian',
     roofSumNoPanels='Ez nuke panelik jarriko teilatuan',
+    gardenFromPlot='Zure lorategia edo patioa {garden} ingurukoa da: zure lursaila ({plot}) etxea ({house}) kenduta.',
+    gardenFreeQ='Zenbat dago libre ekipoentzat?',
+    gardenFreeAll='Dena',
+    gardenFreePart='Zati bat bakarrik: marraztuko dut',
+    gardenFreeNone='Ezer ez',
+    gardenDrawButton='Mapan marraztu',
+    gardenDrawAgain='Berriro marraztu',
+    gardenDrawn='Libre: {area} inguru',
+    gardenDrawTitle='Marraztu lorategiaren zati librea',
+    gardenDrawNote='Sakatu eta arrastatu zure lursailean laukizuzen bat marrazteko; hainbat marraztu ditzakezu. Zure lursailean eta etxetik kanpo dagoena bakarrik zenbatzen da.',
+    gardenDrawClear='Garbitu eta berriro hasi',
+    landElsewhereSoon='Zure lurra beste toki batean: markatu mapan',
 )
 
 T["gl"] = dict(
@@ -32802,6 +33342,18 @@ T["gl"] = dict(
     roofSumNote='Calculado a partir do teu debuxo: quedan libres {edge} nos bordos e {clear} arredor do que hai no tellado.',
     roofSumFix='Non é correcto? Corríxeo no debuxo',
     roofSumNoPanels='Non poría paneis no tellado',
+    gardenFromPlot='O teu xardín ou patio ten uns {garden}: a túa parcela ({plot}) menos a casa ({house}).',
+    gardenFreeQ='Canto del está libre para equipos?',
+    gardenFreeAll='Todo',
+    gardenFreePart='Só unha parte: debúxoa',
+    gardenFreeNone='Nada',
+    gardenDrawButton='Debuxalo no mapa',
+    gardenDrawAgain='Debuxalo de novo',
+    gardenDrawn='Libre: uns {area}',
+    gardenDrawTitle='Debuxa a parte libre do xardín',
+    gardenDrawNote='Preme e arrastra sobre a parcela para debuxar un rectángulo; podes debuxar varios. Só conta o que está na túa parcela e fóra da casa.',
+    gardenDrawClear='Borrar e comezar de novo',
+    landElsewhereSoon='Terreo propio noutro lugar: márcao no mapa',
 )
 
 T["cy"] = dict(
@@ -33515,6 +34067,18 @@ T["cy"] = dict(
     roofSumNote="Wedi'i gyfrif o dy lun: mae {edge} yn aros yn rhydd ar hyd yr ymylon, a {clear} o gwmpas yr hyn sydd ar y to.",
     roofSumFix='Ddim yn iawn? Cywira fe ar y llun',
     roofSumNoPanels='Fyddwn i ddim yn rhoi paneli ar y to',
+    gardenFromPlot='Mae dy ardd neu iard tua {garden}: dy lain ({plot}) heb y tŷ ({house}).',
+    gardenFreeQ="Faint ohoni sy'n rhydd ar gyfer offer?",
+    gardenFreeAll='Y cyfan',
+    gardenFreePart="Rhan yn unig: bydda i'n ei thynnu",
+    gardenFreeNone='Dim',
+    gardenDrawButton='Ei thynnu ar y map',
+    gardenDrawAgain='Ei thynnu eto',
+    gardenDrawn='Rhydd: tua {area}',
+    gardenDrawTitle='Tynna ran rydd dy ardd',
+    gardenDrawNote="Pwysa a llusga ar dy lain i dynnu petryal; gelli di dynnu sawl un. Dim ond yr hyn sydd ar dy lain a thu allan i'r tŷ sy'n cyfrif.",
+    gardenDrawClear='Clirio a dechrau eto',
+    landElsewhereSoon='Tir dy hun mewn lle arall: marcia fe ar y map',
 )
 
 T["ur"] = dict(
@@ -34228,6 +34792,18 @@ T["ur"] = dict(
     roofSumNote='آپ کی ڈرائنگ سے حساب کیا گیا: کناروں پر {edge} اور چھت پر رکھی چیزوں کے گرد {clear} خالی رہتا ہے۔',
     roofSumFix='درست نہیں؟ ڈرائنگ میں ٹھیک کریں',
     roofSumNoPanels='مجھے چھت پر پینل نہیں چاہییں',
+    gardenFromPlot='آپ کا باغ یا صحن تقریباً {garden} ہے: آپ کا پلاٹ ({plot}) گھر ({house}) کے بغیر۔',
+    gardenFreeQ='اس میں سے کتنا آلات کے لیے خالی ہے؟',
+    gardenFreeAll='سارا',
+    gardenFreePart='صرف ایک حصہ: نقشے پر بنائیں',
+    gardenFreeNone='کچھ نہیں',
+    gardenDrawButton='نقشے پر بنائیں',
+    gardenDrawAgain='دوبارہ بنائیں',
+    gardenDrawn='خالی: تقریباً {area}',
+    gardenDrawTitle='باغ کا خالی حصہ بنائیں',
+    gardenDrawNote='مستطیل بنانے کے لیے اپنے پلاٹ پر دبا کر کھینچیں؛ آپ کئی بنا سکتے ہیں۔ صرف وہی گنا جاتا ہے جو آپ کے پلاٹ پر اور گھر سے باہر ہو۔',
+    gardenDrawClear='مٹائیں اور دوبارہ شروع کریں',
+    landElsewhereSoon='کہیں اور آپ کی اپنی زمین: نقشے پر نشان لگائیں',
 )
 
 T["sw"] = dict(
@@ -34941,6 +35517,18 @@ T["sw"] = dict(
     roofSumNote='Imehesabiwa kutoka kwenye mchoro wako: {edge} inabaki wazi kando ya kingo, na {clear} kuzunguka vilivyo juu ya paa.',
     roofSumFix='Si sahihi? Rekebisha kwenye mchoro',
     roofSumNoPanels='Nisingeweka paneli juu ya paa',
+    gardenFromPlot='Bustani au uwanja wako ni karibu {garden}: kiwanja chako ({plot}) ukiondoa nyumba ({house}).',
+    gardenFreeQ='Ni kiasi gani kiko wazi kwa vifaa?',
+    gardenFreeAll='Yote',
+    gardenFreePart='Sehemu tu: nitaichora',
+    gardenFreeNone='Hakuna',
+    gardenDrawButton='Ichore kwenye ramani',
+    gardenDrawAgain='Ichore tena',
+    gardenDrawn='Wazi: karibu {area}',
+    gardenDrawTitle='Chora sehemu iliyo wazi ya bustani yako',
+    gardenDrawNote='Bonyeza na uburute kwenye kiwanja chako kuchora mstatili; unaweza kuchora kadhaa. Kinachohesabiwa ni kilicho kwenye kiwanja chako na nje ya nyumba tu.',
+    gardenDrawClear='Futa na uanze upya',
+    landElsewhereSoon='Ardhi yako mahali pengine: iwekee alama kwenye ramani',
 )
 
 T["fa"] = dict(
@@ -35654,6 +36242,18 @@ T["fa"] = dict(
     roofSumNote='از نقشهٔ شما حساب شد: {edge} در لبه\u200cها و {clear} دور چیزهایی که روی بام است خالی می\u200cماند.',
     roofSumFix='درست نیست؟ در نقشه درستش کنید',
     roofSumNoPanels='روی بام پنل نمی\u200cگذارم',
+    gardenFromPlot='باغ یا حیاط شما حدود {garden} است: زمین شما ({plot}) منهای خانه ({house}).',
+    gardenFreeQ='چه مقدار از آن برای تجهیزات خالی است؟',
+    gardenFreeAll='همه\u200cاش',
+    gardenFreePart='فقط بخشی: آن را می\u200cکشم',
+    gardenFreeNone='هیچ',
+    gardenDrawButton='روی نقشه بکشید',
+    gardenDrawAgain='دوباره بکشید',
+    gardenDrawn='خالی: حدود {area}',
+    gardenDrawTitle='بخش خالی باغ را بکشید',
+    gardenDrawNote='برای کشیدن یک مستطیل روی زمینتان فشار دهید و بکشید؛ می\u200cتوانید چند تا بکشید. فقط آنچه روی زمین شما و بیرون از خانه است حساب می\u200cشود.',
+    gardenDrawClear='پاک کنید و از نو شروع کنید',
+    landElsewhereSoon='زمین خودتان در جای دیگر: روی نقشه علامت بزنید',
 )
 
 T["pa"] = dict(
@@ -36367,6 +36967,18 @@ T["pa"] = dict(
     roofSumNote="ਤੁਹਾਡੀ ਡਰਾਇੰਗ ਤੋਂ ਗਿਣਿਆ: ਕਿਨਾਰਿਆਂ 'ਤੇ {edge} ਅਤੇ ਛੱਤ 'ਤੇ ਪਈਆਂ ਚੀਜ਼ਾਂ ਦੁਆਲੇ {clear} ਖਾਲੀ ਰਹਿੰਦਾ ਹੈ।",
     roofSumFix='ਠੀਕ ਨਹੀਂ? ਡਰਾਇੰਗ ਵਿੱਚ ਠੀਕ ਕਰੋ',
     roofSumNoPanels="ਮੈਨੂੰ ਛੱਤ 'ਤੇ ਪੈਨਲ ਨਹੀਂ ਚਾਹੀਦੇ",
+    gardenFromPlot='ਤੁਹਾਡਾ ਬਾਗ਼ ਜਾਂ ਵਿਹੜਾ ਲਗਭਗ {garden} ਹੈ: ਤੁਹਾਡਾ ਪਲਾਟ ({plot}) ਘਰ ({house}) ਤੋਂ ਬਿਨਾਂ।',
+    gardenFreeQ='ਇਸ ਵਿੱਚੋਂ ਕਿੰਨਾ ਸਾਜ਼ੋ-ਸਾਮਾਨ ਲਈ ਖਾਲੀ ਹੈ?',
+    gardenFreeAll='ਸਾਰਾ',
+    gardenFreePart="ਸਿਰਫ਼ ਇੱਕ ਹਿੱਸਾ: ਨਕਸ਼ੇ 'ਤੇ ਬਣਾਓ",
+    gardenFreeNone='ਕੁਝ ਨਹੀਂ',
+    gardenDrawButton="ਨਕਸ਼ੇ 'ਤੇ ਬਣਾਓ",
+    gardenDrawAgain='ਦੁਬਾਰਾ ਬਣਾਓ',
+    gardenDrawn='ਖਾਲੀ: ਲਗਭਗ {area}',
+    gardenDrawTitle='ਬਾਗ਼ ਦਾ ਖਾਲੀ ਹਿੱਸਾ ਬਣਾਓ',
+    gardenDrawNote="ਆਇਤ ਬਣਾਉਣ ਲਈ ਆਪਣੇ ਪਲਾਟ 'ਤੇ ਦਬਾ ਕੇ ਖਿੱਚੋ; ਤੁਸੀਂ ਕਈ ਬਣਾ ਸਕਦੇ ਹੋ। ਸਿਰਫ਼ ਉਹੀ ਗਿਣਿਆ ਜਾਂਦਾ ਹੈ ਜੋ ਤੁਹਾਡੇ ਪਲਾਟ 'ਤੇ ਅਤੇ ਘਰ ਤੋਂ ਬਾਹਰ ਹੈ।",
+    gardenDrawClear='ਮਿਟਾਓ ਅਤੇ ਦੁਬਾਰਾ ਸ਼ੁਰੂ ਕਰੋ',
+    landElsewhereSoon="ਕਿਤੇ ਹੋਰ ਤੁਹਾਡੀ ਆਪਣੀ ਜ਼ਮੀਨ: ਨਕਸ਼ੇ 'ਤੇ ਨਿਸ਼ਾਨ ਲਾਓ",
 )
 
 T["ha"] = dict(
@@ -37080,6 +37692,18 @@ T["ha"] = dict(
     roofSumNote='An lissafa daga zanenka: ana barin {edge} a gefuna, da {clear} kewaye da abin da ke kan rufin.',
     roofSumFix='Ba daidai ba? Gyara a zanen',
     roofSumNoPanels='Ba zan sa fanoni a kan rufi ba',
+    gardenFromPlot='Lambunka ko tsakar gidanka kusan {garden} ne: filinka ({plot}) ban da gida ({house}).',
+    gardenFreeQ='Nawa ne a ciki babu komai don kayan aiki?',
+    gardenFreeAll='Duka',
+    gardenFreePart='Wani sashe kawai: zan zana shi',
+    gardenFreeNone='Babu',
+    gardenDrawButton='Zana shi a taswira',
+    gardenDrawAgain='Sake zana shi',
+    gardenDrawn='Babu komai: kusan {area}',
+    gardenDrawTitle='Zana sashen lambun da babu komai',
+    gardenDrawNote="Danna ka ja a kan filinka don zana murabba'i; za ka iya zana da yawa. Abin da ke cikin filinka kuma a wajen gida kawai ake ƙirgawa.",
+    gardenDrawClear='Goge ka fara daga farko',
+    landElsewhereSoon='Ƙasarka a wani wuri: yi mata alama a taswira',
 )
 
 T["tl"] = dict(
@@ -37793,6 +38417,18 @@ T["tl"] = dict(
     roofSumNote='Kinuwenta mula sa iyong drawing: {edge} ang iniiwang bakante sa mga gilid, at {clear} sa paligid ng nasa bubong.',
     roofSumFix='Hindi tama? Ayusin sa drawing',
     roofSumNoPanels='Hindi ako maglalagay ng panel sa bubong',
+    gardenFromPlot='Ang hardin o bakuran mo ay mga {garden}: ang lote mo ({plot}) bawas ang bahay ({house}).',
+    gardenFreeQ='Gaano karami nito ang bakante para sa kagamitan?',
+    gardenFreeAll='Lahat',
+    gardenFreePart='Bahagi lang: iguguhit ko',
+    gardenFreeNone='Wala',
+    gardenDrawButton='Iguhit sa mapa',
+    gardenDrawAgain='Iguhit ulit',
+    gardenDrawn='Bakante: mga {area}',
+    gardenDrawTitle='Iguhit ang bakanteng bahagi ng hardin mo',
+    gardenDrawNote='Pindutin at i-drag sa lote mo para gumuhit ng parihaba; puwede kang gumuhit ng ilan. Ang nasa lote mo at labas ng bahay lang ang binibilang.',
+    gardenDrawClear='Burahin at magsimula ulit',
+    landElsewhereSoon='Sariling lupa sa ibang lugar: markahan sa mapa',
 )
 
 T["th"] = dict(
@@ -38506,6 +39142,18 @@ T["th"] = dict(
     roofSumNote='คำนวณจากภาพที่คุณวาด: เว้นว่าง {edge} ตามขอบ และ {clear} รอบสิ่งที่อยู่บนหลังคา',
     roofSumFix='ไม่ถูกต้อง? แก้ไขในภาพวาด',
     roofSumNoPanels='ฉันจะไม่ติดแผงบนหลังคา',
+    gardenFromPlot='สวนหรือลานบ้านของคุณประมาณ {garden}: ที่ดิน ({plot}) ลบตัวบ้าน ({house})',
+    gardenFreeQ='มีพื้นที่ว่างสำหรับติดตั้งอุปกรณ์เท่าไร?',
+    gardenFreeAll='ทั้งหมด',
+    gardenFreePart='บางส่วน: ฉันจะวาด',
+    gardenFreeNone='ไม่มี',
+    gardenDrawButton='วาดบนแผนที่',
+    gardenDrawAgain='วาดใหม่',
+    gardenDrawn='ว่าง: ประมาณ {area}',
+    gardenDrawTitle='วาดส่วนที่ว่างของสวน',
+    gardenDrawNote='กดค้างแล้วลากบนที่ดินเพื่อวาดสี่เหลี่ยม วาดได้หลายรูป นับเฉพาะส่วนที่อยู่บนที่ดินของคุณและนอกตัวบ้าน',
+    gardenDrawClear='ล้างแล้วเริ่มใหม่',
+    landElsewhereSoon='ที่ดินของคุณที่อื่น: ทำเครื่องหมายบนแผนที่',
 )
 
 T["ms"] = dict(
@@ -39219,6 +39867,18 @@ T["ms"] = dict(
     roofSumNote='Dikira daripada lukisan anda: {edge} dibiarkan kosong di tepi, {clear} di sekeliling benda di atas bumbung.',
     roofSumFix='Tidak betul? Betulkan pada lukisan',
     roofSumNoPanels='Saya tidak akan memasang panel di atas bumbung',
+    gardenFromPlot='Taman atau halaman anda kira-kira {garden}: tanah anda ({plot}) tolak rumah ({house}).',
+    gardenFreeQ='Berapa banyak yang kosong untuk peralatan?',
+    gardenFreeAll='Semuanya',
+    gardenFreePart='Sebahagian sahaja: saya lukis',
+    gardenFreeNone='Tiada',
+    gardenDrawButton='Lukis pada peta',
+    gardenDrawAgain='Lukis semula',
+    gardenDrawn='Kosong: kira-kira {area}',
+    gardenDrawTitle='Lukis bahagian taman yang kosong',
+    gardenDrawNote='Tekan dan seret pada tanah anda untuk melukis segi empat tepat; anda boleh melukis beberapa. Hanya yang berada di tanah anda dan di luar rumah dikira.',
+    gardenDrawClear='Kosongkan dan mula semula',
+    landElsewhereSoon='Tanah anda di tempat lain: tandakan pada peta',
 )
 
 T["am"] = dict(
@@ -39932,6 +40592,18 @@ T["am"] = dict(
     roofSumNote='ከሳሉት ስዕል ተሰላ፦ በጠርዞቹ {edge}፣ በጣሪያው ላይ ባሉ ነገሮች ዙሪያ {clear} ባዶ ይቀራል።',
     roofSumFix='ትክክል አይደለም? በስዕሉ ላይ ያስተካክሉ',
     roofSumNoPanels='በጣሪያው ላይ ፓነል አላደርግም',
+    gardenFromPlot='የአትክልት ቦታዎ ወይም ግቢዎ ወደ {garden} ገደማ ነው፦ ቦታዎ ({plot}) ከቤቱ ({house}) ውጭ።',
+    gardenFreeQ='ከዚህ ውስጥ ምን ያህሉ ለመሣሪያ ነጻ ነው?',
+    gardenFreeAll='ሁሉም',
+    gardenFreePart='የተወሰነ ክፍል ብቻ፦ እሥለዋለሁ',
+    gardenFreeNone='ምንም',
+    gardenDrawButton='በካርታው ላይ ይሣሉት',
+    gardenDrawAgain='እንደገና ይሣሉት',
+    gardenDrawn='ነጻ፦ ወደ {area} ገደማ',
+    gardenDrawTitle='የአትክልት ቦታውን ነጻ ክፍል ይሣሉ',
+    gardenDrawNote='አራት ማዕዘን ለመሣል በቦታዎ ላይ ተጭነው ይጎትቱ፤ ብዙ መሣል ይችላሉ። የሚቆጠረው በቦታዎ ላይ እና ከቤቱ ውጭ ያለው ብቻ ነው።',
+    gardenDrawClear='አጥፍተው እንደገና ይጀምሩ',
+    landElsewhereSoon='በሌላ ቦታ ያለ የራስዎ መሬት፦ በካርታው ላይ ምልክት ያድርጉ',
 )
 
 T["yo"] = dict(
@@ -40645,6 +41317,18 @@ T["yo"] = dict(
     roofSumNote='A ṣírò rẹ̀ láti inú àwòrán rẹ: {edge} máa ń wà ní òfo ní etí, {clear} yí ohun tó wà lórí òrùlé ká.',
     roofSumFix='Kò tọ̀nà? Ṣàtúnṣe rẹ̀ lórí àwòrán',
     roofSumNoPanels='Mi ò ní fi pánẹ́lì sórí òrùlé',
+    gardenFromPlot='Ọgbà tàbí àgbàlá rẹ tó nǹkan bí {garden}: ilẹ̀ rẹ ({plot}) yọ ilé ({house}) kúrò.',
+    gardenFreeQ='Èló nínú rẹ̀ ló ṣófo fún ẹ̀rọ?',
+    gardenFreeAll='Gbogbo rẹ̀',
+    gardenFreePart='Apá kan nìkan: màá yà á',
+    gardenFreeNone='Kò sí',
+    gardenDrawButton='Yà á sórí máàpù',
+    gardenDrawAgain='Tún un yà',
+    gardenDrawn='Ṣófo: nǹkan bí {area}',
+    gardenDrawTitle='Ya apá ọgbà rẹ tó ṣófo',
+    gardenDrawNote='Tẹ kí o sì fà á lórí ilẹ̀ rẹ láti ya onígun mẹ́rin; o lè ya ọ̀pọ̀. Ohun tó wà lórí ilẹ̀ rẹ tí kò sí lórí ilé nìkan ni a ń kà.',
+    gardenDrawClear='Pa á rẹ́ kí o tún bẹ̀rẹ̀',
+    landElsewhereSoon='Ilẹ̀ tìrẹ ní ibòmíì: sàmì sí i lórí máàpù',
 )
 
 T["my"] = dict(
@@ -41358,6 +42042,18 @@ T["my"] = dict(
     roofSumNote='သင်ဆွဲထားသော ပုံမှ တွက်ချက်ထားသည် - အစွန်းများတွင် {edge}၊ ခေါင်မိုးပေါ်ရှိ အရာများပတ်လည်တွင် {clear} လွတ်ထားသည်။',
     roofSumFix='မမှန်ဘူးလား။ ပုံတွင် ပြင်ပါ',
     roofSumNoPanels='ခေါင်မိုးပေါ်တွင် ပြားမတင်ပါ',
+    gardenFromPlot='သင့်ဥယျာဉ် သို့မဟုတ် ခြံဝင်းသည် ခန့်မှန်း {garden} ရှိသည် - မြေကွက် ({plot}) မှ အိမ် ({house}) ကို နုတ်ထားသည်။',
+    gardenFreeQ='ယင်းအနက် စက်ပစ္စည်းများအတွက် လွတ်နေသည်မှာ မည်မျှရှိသနည်း။',
+    gardenFreeAll='အားလုံး',
+    gardenFreePart='တစ်စိတ်တစ်ပိုင်းသာ - ကျွန်ုပ်ဆွဲမည်',
+    gardenFreeNone='မရှိ',
+    gardenDrawButton='မြေပုံပေါ်တွင် ဆွဲပါ',
+    gardenDrawAgain='ထပ်ဆွဲပါ',
+    gardenDrawn='လွတ်နေသည် - ခန့်မှန်း {area}',
+    gardenDrawTitle='ဥယျာဉ်၏ လွတ်နေသော အပိုင်းကို ဆွဲပါ',
+    gardenDrawNote='စတုဂံဆွဲရန် သင့်မြေကွက်ပေါ်တွင် ဖိ၍ ဆွဲပါ။ အများအပြား ဆွဲနိုင်သည်။ သင့်မြေကွက်ပေါ်ရှိပြီး အိမ်အပြင်ဘက်ရှိသည်ကိုသာ တွက်သည်။',
+    gardenDrawClear='ဖျက်ပြီး အစမှ ပြန်စပါ',
+    landElsewhereSoon='အခြားနေရာရှိ သင့်ကိုယ်ပိုင်မြေ - မြေပုံပေါ်တွင် မှတ်ပါ',
 )
 
 T["ne"] = dict(
@@ -42071,4 +42767,16 @@ T["ne"] = dict(
     roofSumNote='तपाईंको चित्रबाट हिसाब गरिएको: किनारामा {edge} र छानामा भएका कुराहरूको वरिपरि {clear} खाली राखिन्छ।',
     roofSumFix='मिलेन? चित्रमा सच्याउनुहोस्',
     roofSumNoPanels='म छानामा प्यानल राख्दिनँ',
+    gardenFromPlot='तपाईंको बगैंचा वा आँगन करिब {garden} छ: तपाईंको जग्गा ({plot}) घर ({house}) बाहेक।',
+    gardenFreeQ='यसमध्ये कति उपकरणका लागि खाली छ?',
+    gardenFreeAll='सबै',
+    gardenFreePart='केही भाग मात्र: म कोर्छु',
+    gardenFreeNone='केही छैन',
+    gardenDrawButton='नक्सामा कोर्नुहोस्',
+    gardenDrawAgain='फेरि कोर्नुहोस्',
+    gardenDrawn='खाली: करिब {area}',
+    gardenDrawTitle='बगैंचाको खाली भाग कोर्नुहोस्',
+    gardenDrawNote='आयत कोर्न आफ्नो जग्गामा थिचेर तान्नुहोस्; तपाईं धेरै कोर्न सक्नुहुन्छ। तपाईंको जग्गामा र घरबाहिर भएको मात्र गनिन्छ।',
+    gardenDrawClear='मेटाएर फेरि सुरु गर्नुहोस्',
+    landElsewhereSoon='अन्यत्र तपाईंको आफ्नै जग्गा: नक्सामा चिन्ह लगाउनुहोस्',
 )

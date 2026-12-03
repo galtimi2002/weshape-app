@@ -182,11 +182,12 @@ class _HomeScreenState extends State<HomeScreen> {
                         picking: _picking,
                         onCancelPick: () => _go(HomeTab.assessment),
                         // The question about something new shows the map under its page.
-                        peek: _tab == HomeTab.assessment && (_answers.screen == 'newThing' || _answers.screen == 'plot')
+                        peek: _tab == HomeTab.assessment &&
+                                (_answers.screen == 'newThing' || _answers.screen == 'plot' || _answers.screen == 'gardenFree')
                             ? _answers.place
                             : null,
                         // The plot step: our estimate of the plot, its corners dragged by the person.
-                        peekPlot: _answers.screen == 'plot' ? _answers.plotShown : null,
+                        peekPlot: _answers.screen == 'plot' || _answers.screen == 'gardenFree' ? _answers.plotShown : null,
                         peekPlotEditable: _answers.screen == 'plot',
                         onPeekPlot: (corners) => _answers.update((x) => x.setPlot(corners)),
                         peekMark: _answers.newThing == true &&
@@ -196,9 +197,14 @@ class _HomeScreenState extends State<HomeScreen> {
                             ? (_answers.newLat!, _answers.newLon!)
                             : null,
                         // Every thing marked; the one being worked on with its outline.
-                        peekShape: _answers.newThing == true ? _answers.thingsGeoJson : null,
-                        peekDrawing: _answers.newThing == true && _answers.drawingNew,
-                        peekDrawLine: _answers.newKind == NewThingKind.treeRow,
+                        // The free part of the garden: the parts drawn, and drawing more by dragging.
+                        peekShape: _answers.screen == 'gardenFree'
+                            ? _answers.gardenPartsGeoJson
+                            : _answers.newThing == true
+                                ? _answers.thingsGeoJson
+                                : null,
+                        peekDrawing: _answers.screen == 'gardenFree' || (_answers.newThing == true && _answers.drawingNew),
+                        peekDrawLine: _answers.screen != 'gardenFree' && _answers.newKind == NewThingKind.treeRow,
                         // A double click marks where a thing is, once the answer is "yes": it moves
                         // the one being worked on, or starts the next one.
                         onPeekMark: (lat, lon) {
@@ -206,7 +212,8 @@ class _HomeScreenState extends State<HomeScreen> {
                           _answers.update((x) => x.markAt(lat, lon));
                         },
                         // Its outline, drawn as a rectangle by dragging.
-                        onPeekDrawn: (corners) => _answers.update((x) => x.setNewOutline(corners)),
+                        onPeekDrawn: (corners) => _answers.update(
+                            (x) => x.screen == 'gardenFree' ? x.addGardenPart(corners) : x.setNewOutline(corners)),
                         onPeekRoads: (roads) => _answers.update((x) => x.setRoads(roads)),
                         // The buildings around, with their heights written on them; a tap picks one.
                         onPeekBuildings: (found) => _answers.update((x) => x.setAround(found)),

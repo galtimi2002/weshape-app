@@ -291,6 +291,8 @@ class _AssessmentFlowState extends State<AssessmentFlow> {
       if (a.hasFuels) 'fuels',
       'spaces',
       if (a.hasPlaces) 'sizes',
+      // The free part of the garden, drawn on the plot.
+      if (a.hasPlaces && a.gardenFromPlot && a.gardenFree == GardenFree.part) 'gardenFree',
       // Without heating the building questions were not asked; for panels on the roof they are, as
       // its age and material tell how much load it takes. Insulation and windows stay with heating.
       if (!a.uses.contains(Use.heating) && a.roofInPlay) ...[
@@ -347,6 +349,7 @@ class _AssessmentFlowState extends State<AssessmentFlow> {
           'fuels' => _FuelsStep(answers: a, nav: nav, countryCode: widget.countryCode),
           'spaces' => _SpacesStep(answers: a, nav: nav),
           'sizes' => _SizesStep(answers: a, nav: nav),
+          'gardenFree' => _GardenDrawStep(answers: a, nav: nav),
           'ownership' => _OwnershipStep(answers: a, nav: nav),
           'priority' => _PriorityStep(answers: a, nav: nav),
           'followUps' => _FollowUpsStep(
@@ -2480,7 +2483,9 @@ class _SpacesStep extends StatelessWidget {
       canContinue: a.spaces.isNotEmpty,
       children: [
         MultiChips<Space>(
-          values: Space.values,
+          // Open land is no longer offered: land of their own elsewhere is to be marked on the map,
+          // coming soon (Gál Timea, 2026-12-03). A garden that is part of the plot stays.
+          values: [for (final s in Space.values) if (s != Space.land || a.spaces.contains(Space.land)) s],
           selected: a.spaces,
           label: (v) => switch (v) {
             Space.roof => t.spRoof,
@@ -2500,6 +2505,8 @@ class _SpacesStep extends StatelessWidget {
           },
           onToggle: a.toggleSpace,
         ),
+        const SizedBox(height: 14),
+        _SoonAction(icon: Icons.landscape_outlined, label: t.landElsewhereSoon),
       ],
     );
   }
@@ -2635,7 +2642,12 @@ class _SizesStep extends StatelessWidget {
       ],
     ];
     final groundPart = [
-      if (a.spaces.contains(Space.garden) || notSure) landSection(Space.garden, t.sizeGardenLabel, canBeNone: true),
+      // A house with its plot: the garden is the plot less the house; how much of it is free is
+      // asked instead of a size (Gál Timea, 2026-12-03).
+      if ((a.spaces.contains(Space.garden) || notSure) && a.gardenFromPlot)
+        _GardenFree(answers: a)
+      else if (a.spaces.contains(Space.garden) || notSure)
+        landSection(Space.garden, t.sizeGardenLabel, canBeNone: true),
       if (a.spaces.contains(Space.land)) landSection(Space.land, t.sizeLandLabel),
       if (a.spaces.contains(Space.balcony)) ...[
         SubQuestion(t.sizeBalconyLabel),
@@ -2683,6 +2695,107 @@ class _SizesStep extends StatelessWidget {
       wide: roofPart.isNotEmpty && groundPart.isNotEmpty ? ([...note, ...roofPart], groundPart) : null,
       children: [...note, ...roofPart, ...groundPart],
     );
+  }
+}
+
+/// The garden or yard of a house with its plot: its size from the plot, and how much of it is free.
+class _GardenFree extends StatelessWidget {
+  const _GardenFree({required this.answers});
+
+  final HomeAnswers answers;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.t;
+    final p = context.palette;
+    final a = answers;
+    String m2(double v) => context.units.round(v, Measure.area);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SubQuestion(t.sizeGardenLabel),
+        Text(
+          t.gardenFromPlotFor(m2(a.gardenM2 ?? 0), m2(a.plotAreaM2 ?? 0), m2(a.houseFootprintM2)),
+          style: TextStyle(fontSize: 14, color: p.text),
+        ),
+        const SizedBox(height: 12),
+        FieldLabel(t.gardenFreeQ),
+        ChoiceChips<GardenFree>(
+          values: GardenFree.values,
+          label: (v) => switch (v) {
+            GardenFree.all => t.gardenFreeAll,
+            GardenFree.part => t.gardenFreePart,
+            GardenFree.none => t.gardenFreeNone,
+          },
+          selected: a.gardenFree,
+          onSelect: (v) => a.update((x) => x.setGardenFree(v)),
+        ),
+        if (a.gardenFree == GardenFree.part) ...[
+          const SizedBox(height: 10),
+          if (a.gardenParts.isNotEmpty)
+            Text(t.gardenDrawnFor(m2(a.gardenFreeM2)),
+                style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: p.text)),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: () => a.update((x) => x.screen = 'gardenFree'),
+              icon: const Icon(Icons.draw_outlined, size: 18),
+              label: Text(a.gardenParts.isEmpty ? t.gardenDrawButton : t.gardenDrawAgain),
+            ),
+          ),
+        ],
+        _gap,
+      ],
+    );
+  }
+}
+
+/// Over the map: the person drags rectangles on their plot for the free part of the garden.
+/// Only what is on the plot and off the house counts; several parts may be drawn.
+class _GardenDrawStep extends StatelessWidget {
+  const _GardenDrawStep({required this.answers, required this.nav});
+
+  final HomeAnswers answers;
+  final _Nav nav;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.t;
+    final p = context.palette;
+    final a = answers;
+    final phone = MediaQuery.sizeOf(context).width < 700;
+    final area = a.gardenFreeM2;
+    final question = <Widget>[
+      _Progress(nav: nav),
+      SizedBox(height: phone ? 12 : 18),
+      PageTitle(t.gardenDrawTitle),
+      const SizedBox(height: 6),
+      Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 1),
+            child: Icon(Icons.draw_outlined, size: 18, color: p.primary),
+          ),
+          const SizedBox(width: 8),
+          Expanded(child: Text(t.gardenDrawNote, style: TextStyle(fontSize: 14, color: p.text))),
+        ],
+      ),
+      if (a.gardenParts.isNotEmpty) ...[
+        const SizedBox(height: 10),
+        Text(t.gardenDrawnFor(context.units.round(area, Measure.area)),
+            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: p.text)),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            onPressed: () => a.update((x) => x.clearGardenParts()),
+            icon: const Icon(Icons.undo_rounded, size: 18),
+            label: Text(t.gardenDrawClear),
+          ),
+        ),
+      ],
+    ];
+    return _OverMapPage(question: question, buttons: _StepButtons(nav: nav, canContinue: area > 0));
   }
 }
 
@@ -3027,7 +3140,9 @@ class _ExcludeStepState extends State<_ExcludeStep> {
     final t = context.t;
     final p = context.palette;
     final a = widget.answers;
-    final yard = a.hasYard;
+    // With the free part of the garden drawn (or "all", "none"), its parts are not asked again
+    // here (Gál Timea, 2026-12-03); the roof's still are.
+    final yard = a.hasYard && !(a.gardenFromPlot && a.gardenFree != null);
     final missingMode = _missingMode && yard;
     void tap(Zone z) {
       if (yard || !groundZones.contains(z)) a.markZone(z, isMissing: missingMode);
