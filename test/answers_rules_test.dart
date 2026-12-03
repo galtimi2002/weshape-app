@@ -30,6 +30,25 @@ void main() {
       expect(a.asksIndependence, isFalse);
       a.dispose();
     });
+
+    test('"I don\'t know" is a neutral answer: no yes or no sent, and it is kept', () {
+      final a = HomeAnswers();
+      a.cuts = PowerCuts.never;
+      a.independentUnsure = true;
+      final json = a.toJson();
+      expect(json['independent'], isNull);
+      expect(json['independentUnsure'], isTrue);
+      final back = HomeAnswers.fromJsonForTest(jsonDecode(jsonEncode(json)) as Map<String, Object?>);
+      expect(back.independentUnsure, isTrue);
+      expect(back.independent, isNull);
+      // A yes or no answer sends no "unsure".
+      a.independentUnsure = false;
+      a.independent = false;
+      expect(a.toJson()['independentUnsure'], isNull);
+      expect(a.toJson()['independent'], isFalse);
+      a.dispose();
+      back.dispose();
+    });
   });
 
   group('animals, food waste and crop residue', () {

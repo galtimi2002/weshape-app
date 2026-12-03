@@ -371,6 +371,11 @@ class HomeAnswers extends ChangeNotifier {
   CutLength? cutLength;
   bool? independent;
 
+  /// "I don't know" to full independence: a neutral answer, as some people genuinely do not know
+  /// (feedback, Gál Timea, 2026-12-04). [independent] stays null then; the report plans for staying
+  /// on the grid.
+  bool independentUnsure = false;
+
   /// Firewood burnt in a heating season, in [firewoodUnit].
   double? firewoodAmount;
   WoodUnit? firewoodUnit;
@@ -2350,6 +2355,7 @@ class HomeAnswers extends ChangeNotifier {
         'cuts': cuts?.name,
         'cutLength': cutLength?.name,
         'independent': independent,
+        'independentUnsure': independentUnsure ? true : null,
         'firewoodAmount': firewoodAmount,
         'firewoodUnit': firewoodUnit?.name,
         'firewoodKind': firewoodKind?.name,
@@ -2453,6 +2459,7 @@ class HomeAnswers extends ChangeNotifier {
     cuts = _enum(PowerCuts.values, j['cuts']);
     cutLength = _enum(CutLength.values, j['cutLength']);
     independent = j['independent'] as bool?;
+    independentUnsure = j['independentUnsure'] == true;
     // Saved before the unit could be picked: stacked m³.
     firewoodAmount = (j['firewoodAmount'] as num?)?.toDouble() ?? (j['firewoodM3'] as num?)?.toDouble();
     firewoodUnit = _enum(WoodUnit.values, j['firewoodUnit']) ?? (j['firewoodM3'] == null ? null : WoodUnit.stacked);

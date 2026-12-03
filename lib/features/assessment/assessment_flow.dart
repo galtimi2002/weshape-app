@@ -1788,7 +1788,7 @@ class _CutsStep extends StatelessWidget {
       nav: nav,
       title: t.cutsTitle,
       note: t.noteCuts,
-      canContinue: a.cuts != null && (!cuts || a.cutLength != null) && (!a.asksIndependence || a.independent != null),
+      canContinue: a.cuts != null && (!cuts || a.cutLength != null) && (!a.asksIndependence || a.independent != null || a.independentUnsure),
       children: [
         _Options<PowerCuts>(
           values: PowerCuts.values,
@@ -1820,17 +1820,38 @@ class _CutsStep extends StatelessWidget {
         if (a.asksIndependence) ...[
           _gap,
           SubQuestion(t.indepQ),
-          ChoiceChips<bool>(
-            values: const [true, false],
-            label: (v) => v ? t.yes : t.no,
-            selected: a.independent,
-            onSelect: (v) => a.update((x) => x.independent = v),
+          // Yes, no, or a neutral "I don't know" (Gál Timea, 2026-12-04).
+          ChoiceChips<_Independence>(
+            values: _Independence.values,
+            label: (v) => switch (v) {
+              _Independence.yes => t.yes,
+              _Independence.no => t.no,
+              _Independence.unsure => t.dontKnow,
+            },
+            selected: a.independentUnsure
+                ? _Independence.unsure
+                : switch (a.independent) {
+                    true => _Independence.yes,
+                    false => _Independence.no,
+                    null => null,
+                  },
+            onSelect: (v) => a.update((x) {
+              x.independentUnsure = v == _Independence.unsure;
+              x.independent = switch (v) {
+                _Independence.yes => true,
+                _Independence.no => false,
+                _Independence.unsure => null,
+              };
+            }),
           ),
         ],
       ],
     );
   }
 }
+
+/// The answers to "fully independent of the grid?".
+enum _Independence { yes, no, unsure }
 
 class _ElectricityStep extends StatelessWidget {
   const _ElectricityStep({required this.answers, required this.nav});
