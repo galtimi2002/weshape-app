@@ -130,12 +130,12 @@ enum TreeHeight { low, medium, tall, veryTall }
 enum RoofShape { gable, hip, gambrel, dutchGable, flat }
 
 /// A gambrel (barn) roof: on each side a steep lower slope and a shallow upper one
-/// [Estimate, for the engineer: the usual 60° and 30°], the lower one over this share of the
+/// [Engineer, 2026-12-03: the usual 60° and 30°], the lower one over this share of the
 /// half-width (Gál Timea, 2026-12-03).
 const gambrelLowerDeg = 60.0, gambrelUpperDeg = 30.0, gambrelLowerShare = 0.4;
 
 /// A Dutch gable roof: a hipped roof with a small gable on top. Its hipped ends rise over this
-/// share of the half-width, then the gable wall stands up to the ridge [Estimate, for the engineer].
+/// share of the half-width, then the gable wall stands up to the ridge [Engineer, 2026-12-03].
 const dutchGableHipShare = 0.5;
 
 /// Whether a flat in a block has a yard or garden: none, one shared by the whole block, or
