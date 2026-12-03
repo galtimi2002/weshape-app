@@ -203,7 +203,7 @@ const AppStrings kStringsFi = AppStrings(
   heightFromSatellite: 'satelliittikuvasta',
   showAllFor: 'Näytä kaikki ({n})',
   aroundEstimate: 'Nämä korkeudet ovat arvioita. Tarkista jokainen ja muuta se, jos se ei ole oikein.',
-  aroundFloorsHint: 'Laske päällekkäiset ikkunarivit: niin monta kerrosta. Jokainen kerros lasketaan 4 metriksi.',
+  aroundFloorsHint: 'Laske päällekkäiset ikkunarivit: niin monta kerrosta. Jokainen kerros lasketaan 3 metriksi.',
   placeTitle: 'Missä se on?',
   placeHint: 'Kirjoita osoite tai valitse piste kartalta.',
   placePickOnMap: 'Valitse kartalta',

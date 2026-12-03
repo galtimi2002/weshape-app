@@ -203,7 +203,7 @@ const AppStrings kStringsSq = AppStrings(
   heightFromSatellite: 'nga imazhi satelitor',
   showAllFor: 'Shfaqi të gjitha ({n})',
   aroundEstimate: 'Këto janë lartësi të vlerësuara. Kontrollo secilën dhe ndryshoje nëse nuk është e saktë.',
-  aroundFloorsHint: 'Numëro rreshtat e dritareve njëri mbi tjetrin: aq kate. Çdo kat llogaritet 4 m.',
+  aroundFloorsHint: 'Numëro rreshtat e dritareve njëri mbi tjetrin: aq kate. Çdo kat llogaritet 3 m.',
   placeTitle: 'Ku ndodhet?',
   placeHint: 'Shkruaj adresën ose zgjidh një pikë në hartë.',
   placePickOnMap: 'Zgjidh në hartë',

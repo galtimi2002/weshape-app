@@ -203,7 +203,7 @@ const AppStrings kStringsNe = AppStrings(
   heightFromSatellite: 'स्याटेलाइट तस्बिरबाट',
   showAllFor: 'सबै देखाउनुहोस् ({n})',
   aroundEstimate: 'यी अनुमानित उचाइहरू हुन्। हरेक जाँच्नुहोस् र ठीक नभए बदल्नुहोस्।',
-  aroundFloorsHint: 'एकमाथि अर्को झ्यालका लहर गन्नुहोस्: त्यति तला। हरेक तला 4 मि. गनिन्छ।',
+  aroundFloorsHint: 'एकमाथि अर्को झ्यालका लहर गन्नुहोस्: त्यति तला। हरेक तला 3 मि. गनिन्छ।',
   placeTitle: 'यो कहाँ छ?',
   placeHint: 'ठेगाना टाइप गर्नुहोस्, वा नक्सामा बिन्दु छान्नुहोस्।',
   placePickOnMap: 'नक्सामा छान्नुहोस्',

@@ -203,7 +203,7 @@ const AppStrings kStringsJa = AppStrings(
   heightFromSatellite: '衛星画像より',
   showAllFor: 'すべて表示（{n}）',
   aroundEstimate: 'これらの高さは推定値です。一つずつ確認し、違っていれば直してください。',
-  aroundFloorsHint: '上下に並ぶ窓の列を数えてください。それが階数です。1階あたり4 mとして計算します。',
+  aroundFloorsHint: '上下に並ぶ窓の列を数えてください。それが階数です。1階あたり3 mとして計算します。',
   placeTitle: 'どこですか？',
   placeHint: '住所を入力するか、地図で地点を選んでください。',
   placePickOnMap: '地図で選ぶ',

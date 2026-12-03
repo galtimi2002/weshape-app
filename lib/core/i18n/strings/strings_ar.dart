@@ -203,7 +203,7 @@ const AppStrings kStringsAr = AppStrings(
   heightFromSatellite: 'من صورة القمر الصناعي',
   showAllFor: 'عرض الكل ({n})',
   aroundEstimate: 'هذه ارتفاعات تقديرية. تحقق من كل واحد منها وغيّره إن لم يكن صحيحًا.',
-  aroundFloorsHint: 'عُدّ صفوف النوافذ بعضها فوق بعض: هذا عدد الطوابق. يُحسب كل طابق 4 م.',
+  aroundFloorsHint: 'عُدّ صفوف النوافذ بعضها فوق بعض: هذا عدد الطوابق. يُحسب كل طابق 3 م.',
   placeTitle: 'أين يقع؟',
   placeHint: 'اكتب العنوان أو اختر نقطة على الخريطة.',
   placePickOnMap: 'اختيار على الخريطة',

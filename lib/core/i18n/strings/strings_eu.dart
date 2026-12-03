@@ -203,7 +203,7 @@ const AppStrings kStringsEu = AppStrings(
   heightFromSatellite: 'satelite-irudiaren arabera',
   showAllFor: 'Erakutsi denak ({n})',
   aroundEstimate: 'Altuera hauek kalkulatuak dira. Egiaztatu bakoitza eta aldatu zuzena ez bada.',
-  aroundFloorsHint: 'Zenbatu bata bestearen gainean dauden leiho-errenkadak: hainbeste solairu. Solairu bakoitza 4 m da.',
+  aroundFloorsHint: 'Zenbatu bata bestearen gainean dauden leiho-errenkadak: hainbeste solairu. Solairu bakoitza 3 m da.',
   placeTitle: 'Non dago?',
   placeHint: 'Idatzi helbidea edo aukeratu puntu bat mapan.',
   placePickOnMap: 'Aukeratu mapan',

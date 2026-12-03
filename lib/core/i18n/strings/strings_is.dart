@@ -203,7 +203,7 @@ const AppStrings kStringsIs = AppStrings(
   heightFromSatellite: 'úr gervihnattamynd',
   showAllFor: 'Sýna allt ({n})',
   aroundEstimate: 'Þessar hæðir eru áætlaðar. Athugaðu hverja og eina og breyttu henni ef hún er ekki rétt.',
-  aroundFloorsHint: 'Teldu gluggaraðirnar hver yfir annarri: svo margar hæðir. Hver hæð telst 4 m.',
+  aroundFloorsHint: 'Teldu gluggaraðirnar hver yfir annarri: svo margar hæðir. Hver hæð telst 3 m.',
   placeTitle: 'Hvar er það?',
   placeHint: 'Sláðu inn heimilisfangið eða veldu punkt á kortinu.',
   placePickOnMap: 'Velja á kortinu',

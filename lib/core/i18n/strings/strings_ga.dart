@@ -203,7 +203,7 @@ const AppStrings kStringsGa = AppStrings(
   heightFromSatellite: 'ón íomhá satailíte',
   showAllFor: 'Taispeáin iad go léir ({n})',
   aroundEstimate: 'Is meastacháin iad na hairde seo. Seiceáil gach ceann acu agus athraigh é mura bhfuil sé ceart.',
-  aroundFloorsHint: 'Comhair na sraitheanna fuinneog os cionn a chéile: sin líon na leibhéal. Áirítear 4 m do gach leibhéal.',
+  aroundFloorsHint: 'Comhair na sraitheanna fuinneog os cionn a chéile: sin líon na leibhéal. Áirítear 3 m do gach leibhéal.',
   placeTitle: 'Cá bhfuil sé?',
   placeHint: 'Clóscríobh an seoladh, nó roghnaigh pointe ar an léarscáil.',
   placePickOnMap: 'Roghnaigh ar an léarscáil',

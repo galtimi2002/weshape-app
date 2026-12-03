@@ -203,7 +203,7 @@ const AppStrings kStringsTr = AppStrings(
   heightFromSatellite: 'uydu görüntüsünden',
   showAllFor: 'Tümünü göster ({n})',
   aroundEstimate: 'Bu yükseklikler tahminidir. Her birini kontrol edin ve doğru değilse değiştirin.',
-  aroundFloorsHint: 'Üst üste kaç sıra pencere olduğunu sayın: o kadar kat. Her kat 4 m sayılır.',
+  aroundFloorsHint: 'Üst üste kaç sıra pencere olduğunu sayın: o kadar kat. Her kat 3 m sayılır.',
   placeTitle: 'Nerede?',
   placeHint: 'Adresi yazın veya haritada bir nokta seçin.',
   placePickOnMap: 'Haritada seçin',

@@ -203,7 +203,7 @@ const AppStrings kStringsYo = AppStrings(
   heightFromSatellite: 'láti inú àwòrán sátẹ́láìtì',
   showAllFor: 'Fi gbogbo rẹ̀ hàn ({n})',
   aroundEstimate: 'Ìṣirò ni àwọn gíga wọ̀nyí. Ẹ ṣàyẹ̀wò ọ̀kọ̀ọ̀kan kí ẹ sì yí i padà bí kò bá tọ̀nà.',
-  aroundFloorsHint: 'Ka ìlà fèrèsé tó wà lórí ara wọn: iye ilé àjà nìyẹn. Ilé àjà kọ̀ọ̀kan jẹ́ 4 m.',
+  aroundFloorsHint: 'Ka ìlà fèrèsé tó wà lórí ara wọn: iye ilé àjà nìyẹn. Ilé àjà kọ̀ọ̀kan jẹ́ 3 m.',
   placeTitle: 'Níbo ló wà?',
   placeHint: 'Tẹ àdírẹ́sì, tàbí yan ibìkan lórí máàpù.',
   placePickOnMap: 'Yan lórí máàpù',

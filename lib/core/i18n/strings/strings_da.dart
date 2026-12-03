@@ -203,7 +203,7 @@ const AppStrings kStringsDa = AppStrings(
   heightFromSatellite: 'fra satellitbilledet',
   showAllFor: 'Vis alle ({n})',
   aroundEstimate: 'Højderne er skønnede. Tjek hver enkelt, og ret den, hvis den ikke passer.',
-  aroundFloorsHint: 'Tæl rækkerne af vinduer over hinanden: så mange etager. Hver etage tæller 4 m.',
+  aroundFloorsHint: 'Tæl rækkerne af vinduer over hinanden: så mange etager. Hver etage tæller 3 m.',
   placeTitle: 'Hvor ligger det?',
   placeHint: 'Skriv adressen, eller vælg et punkt på kortet.',
   placePickOnMap: 'Vælg på kortet',

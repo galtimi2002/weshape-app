@@ -203,7 +203,7 @@ const AppStrings kStringsMt = AppStrings(
   heightFromSatellite: 'mill-istampa tas-satellita',
   showAllFor: 'Uri kollox ({n})',
   aroundEstimate: 'Dawn l-għoljiet huma stmati. Iċċekkja kull wieħed u biddlu jekk mhuwiex tajjeb.',
-  aroundFloorsHint: 'Għodd ir-ringieli ta\' twieqi wieħed fuq l-ieħor: dawk huma s-sulari. Kull sular jgħodd 4 m.',
+  aroundFloorsHint: 'Għodd ir-ringieli ta\' twieqi wieħed fuq l-ieħor: dawk huma s-sulari. Kull sular jgħodd 3 m.',
   placeTitle: 'Fejn hu?',
   placeHint: 'Ikteb l-indirizz, jew agħżel punt fuq il-mappa.',
   placePickOnMap: 'Agħżel fuq il-mappa',

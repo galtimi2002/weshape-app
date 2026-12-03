@@ -203,7 +203,7 @@ const AppStrings kStringsBs = AppStrings(
   heightFromSatellite: 'prema satelitskom snimku',
   showAllFor: 'Prikaži sve ({n})',
   aroundEstimate: 'Ovo su procijenjene visine. Provjeri svaku i promijeni je ako nije tačna.',
-  aroundFloorsHint: 'Prebroj redove prozora jedan iznad drugog: toliko je spratova. Svaki sprat se računa kao 4 m.',
+  aroundFloorsHint: 'Prebroj redove prozora jedan iznad drugog: toliko je spratova. Svaki sprat se računa kao 3 m.',
   placeTitle: 'Gdje se nalazi?',
   placeHint: 'Upiši adresu ili odaberi tačku na mapi.',
   placePickOnMap: 'Odaberi na mapi',

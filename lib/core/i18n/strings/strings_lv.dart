@@ -203,7 +203,7 @@ const AppStrings kStringsLv = AppStrings(
   heightFromSatellite: 'pēc satelītattēla',
   showAllFor: 'Rādīt visas ({n})',
   aroundEstimate: 'Šie ir aptuveni augstumi. Pārbaudi katru un maini, ja tas nav pareizs.',
-  aroundFloorsHint: 'Saskaiti logu rindas vienu virs otras: tik stāvu. Katrs stāvs tiek rēķināts kā 4 m.',
+  aroundFloorsHint: 'Saskaiti logu rindas vienu virs otras: tik stāvu. Katrs stāvs tiek rēķināts kā 3 m.',
   placeTitle: 'Kur tas atrodas?',
   placeHint: 'Ievadi adresi vai izvēlies punktu kartē.',
   placePickOnMap: 'Izvēlēties kartē',

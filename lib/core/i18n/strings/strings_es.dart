@@ -203,7 +203,7 @@ const AppStrings kStringsEs = AppStrings(
   heightFromSatellite: 'según la imagen de satélite',
   showAllFor: 'Ver todos ({n})',
   aroundEstimate: 'Estas alturas son estimadas. Revisa cada una y cámbiala si no es correcta.',
-  aroundFloorsHint: 'Cuenta las filas de ventanas una encima de otra: esos son los niveles. Cada nivel cuenta 4 m.',
+  aroundFloorsHint: 'Cuenta las filas de ventanas una encima de otra: esos son los niveles. Cada nivel cuenta 3 m.',
   placeTitle: '¿Dónde está?',
   placeHint: 'Escribe la dirección o elige un punto en el mapa.',
   placePickOnMap: 'Elegir en el mapa',

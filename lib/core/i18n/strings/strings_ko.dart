@@ -203,7 +203,7 @@ const AppStrings kStringsKo = AppStrings(
   heightFromSatellite: '위성 사진 기준',
   showAllFor: '모두 보기 ({n})',
   aroundEstimate: '이 높이는 추정값입니다. 하나씩 확인하고 맞지 않으면 고쳐 주세요.',
-  aroundFloorsHint: '위아래로 늘어선 창문 줄 수를 세어 주세요. 그 수가 층수입니다. 한 층은 4 m로 계산합니다.',
+  aroundFloorsHint: '위아래로 늘어선 창문 줄 수를 세어 주세요. 그 수가 층수입니다. 한 층은 3 m로 계산합니다.',
   placeTitle: '어디인가요?',
   placeHint: '주소를 입력하거나 지도에서 지점을 고르세요.',
   placePickOnMap: '지도에서 선택',

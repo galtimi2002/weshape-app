@@ -203,7 +203,7 @@ const AppStrings kStringsBn = AppStrings(
   heightFromSatellite: 'উপগ্রহ চিত্র থেকে',
   showAllFor: 'সব দেখান ({n})',
   aroundEstimate: 'এগুলো আনুমানিক উচ্চতা। প্রতিটি দেখে নিন, ঠিক না হলে বদলে দিন।',
-  aroundFloorsHint: 'একটির ওপর একটি জানালার সারি গুনুন: ততগুলো তলা। প্রতিটি তলা 4 মিটর ধরা হয়।',
+  aroundFloorsHint: 'একটির ওপর একটি জানালার সারি গুনুন: ততগুলো তলা। প্রতিটি তলা 3 মিটর ধরা হয়।',
   placeTitle: 'এটা কোথায়?',
   placeHint: 'ঠিকানা লিখুন, অথবা মানচিত্রে একটি বিন্দু বেছে নিন।',
   placePickOnMap: 'মানচিত্রে বেছে নিন',

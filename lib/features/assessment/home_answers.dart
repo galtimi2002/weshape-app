@@ -1617,7 +1617,7 @@ class HomeAnswers extends ChangeNotifier {
   }
 
   /// A building's height when the person has not given one: the map data's, else from its
-  /// floors (4 m each, Timi 2026-11-29), else typical for its size [our estimate].
+  /// floors (3 m each since the engineer, 2026-12-03), else typical for its size [our estimate].
   static (double, String) suggestedHeight({double? heightM, int? floors, required double areaM2}) {
     if (heightM != null && heightM > 0) return (heightM, 'map');
     if (floors != null && floors > 0) return (floors * levelM, 'map');
@@ -1659,8 +1659,9 @@ class HomeAnswers extends ChangeNotifier {
     ];
   }
 
-  /// Height of one level, m: what a counted row of windows adds (Timi, 2026-11-29).
-  static const levelM = 4.0;
+  /// Height of one level, m: what a counted row of windows adds (Gál Timea, 2026-11-29; 3 m since the
+  /// engineer's answers of 2026-12-03, the EU average being 2.9 m; before, 4 m). The backend counts the same.
+  static const levelM = 3.0;
 
   /// A building pulled down or a tree cut since the map was made (Timi, 2026-11-30): it no
   /// longer shades anything, so it is left out of the picture, the map and the sums. Their own

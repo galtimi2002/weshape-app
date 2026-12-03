@@ -203,7 +203,7 @@ const AppStrings kStringsEt = AppStrings(
   heightFromSatellite: 'satelliidipildi järgi',
   showAllFor: 'Näita kõiki ({n})',
   aroundEstimate: 'Need on hinnangulised kõrgused. Kontrolli igaüht ja muuda, kui see pole õige.',
-  aroundFloorsHint: 'Loe kokku üksteise kohal olevad aknaread: nii mitu korrust. Iga korrus loetakse 4 m-ks.',
+  aroundFloorsHint: 'Loe kokku üksteise kohal olevad aknaread: nii mitu korrust. Iga korrus loetakse 3 m-ks.',
   placeTitle: 'Kus see on?',
   placeHint: 'Sisesta aadress või vali kaardilt punkt.',
   placePickOnMap: 'Vali kaardilt',

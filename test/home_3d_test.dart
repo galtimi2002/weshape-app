@@ -186,7 +186,7 @@ void main() {
       },
     ];
     a.setBlockFloors(10);
-    expect(a.mainBuilding!['heightM'], 40);
+    expect(a.mainBuilding!['heightM'], 30); // 10 levels × 3 m (the engineer, 2026-12-03)
     a.setFlatFloor(4);
     // The floor typed wins over where the tap was.
     a.setFlatSpot(0, 0.3, 9);

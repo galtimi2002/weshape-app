@@ -203,7 +203,7 @@ const AppStrings kStringsCs = AppStrings(
   heightFromSatellite: 'ze satelitního snímku',
   showAllFor: 'Zobrazit vše ({n})',
   aroundEstimate: 'Tyto výšky jsou odhadnuté. Zkontroluj každou a změň ji, pokud nesedí.',
-  aroundFloorsHint: 'Spočítej řady oken nad sebou: tolik je podlaží. Každé podlaží se počítá jako 4 m.',
+  aroundFloorsHint: 'Spočítej řady oken nad sebou: tolik je podlaží. Každé podlaží se počítá jako 3 m.',
   placeTitle: 'Kde to je?',
   placeHint: 'Zadej adresu nebo vyber bod na mapě.',
   placePickOnMap: 'Vybrat na mapě',

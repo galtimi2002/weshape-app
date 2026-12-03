@@ -4652,7 +4652,7 @@ class _NewThingStepState extends State<_NewThingStep> {
                   ),
                     ],
                   ),
-                  // Levels (rows of windows) × 4 m, or the height itself; not for one gone.
+                  // Levels (rows of windows) × 3 m, or the height itself; not for one gone.
                   if (!gone)
                   Row(
                     mainAxisSize: MainAxisSize.min,

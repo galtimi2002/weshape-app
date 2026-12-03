@@ -203,7 +203,7 @@ const AppStrings kStringsRu = AppStrings(
   heightFromSatellite: 'по спутниковому снимку',
   showAllFor: 'Показать все ({n})',
   aroundEstimate: 'Это примерные высоты. Проверь каждую и измени её, если она неверна.',
-  aroundFloorsHint: 'Посчитай ряды окон друг над другом: столько этажей. Каждый этаж считается за 4 м.',
+  aroundFloorsHint: 'Посчитай ряды окон друг над другом: столько этажей. Каждый этаж считается за 3 м.',
   placeTitle: 'Где это?',
   placeHint: 'Введи адрес или выбери точку на карте.',
   placePickOnMap: 'Выбрать на карте',

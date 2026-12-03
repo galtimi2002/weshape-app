@@ -203,7 +203,7 @@ const AppStrings kStringsUr = AppStrings(
   heightFromSatellite: 'سیٹلائٹ تصویر سے',
   showAllFor: 'سب دکھائیں ({n})',
   aroundEstimate: 'یہ اندازاً اونچائیاں ہیں۔ ہر ایک کو جانچیں اور درست نہ ہو تو بدلیں۔',
-  aroundFloorsHint: 'ایک کے اوپر ایک کھڑکیوں کی قطاریں گنیں: اتنی منزلیں۔ ہر منزل 4 میٹر شمار ہوتی ہے۔',
+  aroundFloorsHint: 'ایک کے اوپر ایک کھڑکیوں کی قطاریں گنیں: اتنی منزلیں۔ ہر منزل 3 میٹر شمار ہوتی ہے۔',
   placeTitle: 'یہ کہاں ہے؟',
   placeHint: 'پتہ لکھیں، یا نقشے پر کوئی نقطہ چنیں۔',
   placePickOnMap: 'نقشے پر چنیں',

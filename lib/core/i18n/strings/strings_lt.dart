@@ -203,7 +203,7 @@ const AppStrings kStringsLt = AppStrings(
   heightFromSatellite: 'pagal palydovinį vaizdą',
   showAllFor: 'Rodyti visus ({n})',
   aroundEstimate: 'Tai apytikriai aukščiai. Patikrink kiekvieną ir pakeisk, jei neteisingas.',
-  aroundFloorsHint: 'Suskaičiuok langų eiles vieną virš kitos: tiek aukštų. Kiekvienas aukštas skaičiuojamas kaip 4 m.',
+  aroundFloorsHint: 'Suskaičiuok langų eiles vieną virš kitos: tiek aukštų. Kiekvienas aukštas skaičiuojamas kaip 3 m.',
   placeTitle: 'Kur tai yra?',
   placeHint: 'Įvesk adresą arba pasirink tašką žemėlapyje.',
   placePickOnMap: 'Pasirinkti žemėlapyje',

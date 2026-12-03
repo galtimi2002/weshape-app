@@ -203,7 +203,7 @@ const AppStrings kStringsPl = AppStrings(
   heightFromSatellite: 'ze zdjęcia satelitarnego',
   showAllFor: 'Pokaż wszystkie ({n})',
   aroundEstimate: 'To są szacowane wysokości. Sprawdź każdą i popraw, jeśli się nie zgadza.',
-  aroundFloorsHint: 'Policz rzędy okien jeden nad drugim: tyle jest kondygnacji. Każda liczy się jako 4 m.',
+  aroundFloorsHint: 'Policz rzędy okien jeden nad drugim: tyle jest kondygnacji. Każda liczy się jako 3 m.',
   placeTitle: 'Gdzie to jest?',
   placeHint: 'Wpisz adres albo wybierz punkt na mapie.',
   placePickOnMap: 'Wybierz na mapie',

@@ -715,7 +715,7 @@ class HomeScene {
     final blocks = [pts, for (final (outline, _) in m.neighbours) HomeModel._ccw(outline)];
     for (final (at, height) in m.trees) {
       if (!near(at, 2)) continue;
-      final crown = (height * 0.25).clamp(1.5, 4.0);
+      final crown = math.max(1.5, height * 0.3); // as the backend's shade: 0.3 × height (the engineer, 2026-12-03)
       if (blocks.any((b) => b.length >= 3 && (_inside(b, at.x, at.y) || _distanceTo(b, at) < crown))) continue;
       solids.add(Solid(_tree(at, height.clamp(2.0, 60.0))));
     }
@@ -753,7 +753,7 @@ class HomeScene {
 
   /// A tree: a trunk and a round crown of 8 × 4 faces.
   static List<Face> _tree(V3 at, double h) {
-    final r = (h * 0.3).clamp(1.0, 4.5);
+    final r = math.max(1.5, h * 0.3); // 0.3 × height, no upper limit (the engineer, 2026-12-03)
     final cz = h - r;
     final faces = _box(at, 0.35, 0.35, 0, math.max(0.5, cz - r * 0.6), Surface.trunk, null);
     const seg = 8, rings = 4;

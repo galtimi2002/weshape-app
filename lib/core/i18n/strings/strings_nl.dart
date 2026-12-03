@@ -203,7 +203,7 @@ const AppStrings kStringsNl = AppStrings(
   heightFromSatellite: 'uit het satellietbeeld',
   showAllFor: 'Alles tonen ({n})',
   aroundEstimate: 'Deze hoogtes zijn geschat. Controleer ze allemaal en pas ze aan als ze niet kloppen.',
-  aroundFloorsHint: 'Tel de rijen ramen boven elkaar: zoveel lagen. Elke laag telt als 4 m.',
+  aroundFloorsHint: 'Tel de rijen ramen boven elkaar: zoveel lagen. Elke laag telt als 3 m.',
   placeTitle: 'Waar is het?',
   placeHint: 'Typ het adres of kies een punt op de kaart.',
   placePickOnMap: 'Kies op de kaart',

@@ -203,7 +203,7 @@ const AppStrings kStringsAm = AppStrings(
   heightFromSatellite: 'ከሳተላይት ምስል',
   showAllFor: 'ሁሉንም አሳይ ({n})',
   aroundEstimate: 'እነዚህ ግምታዊ ቁመቶች ናቸው። እያንዳንዱን ያረጋግጡ፤ ትክክል ካልሆነ ይቀይሩት።',
-  aroundFloorsHint: 'አንዱ ከሌላው በላይ ያሉትን የመስኮት ረድፎች ይቁጠሩ፤ ያን ያህል ፎቅ ነው። እያንዳንዱ ፎቅ 4 ሜ ይቆጠራል።',
+  aroundFloorsHint: 'አንዱ ከሌላው በላይ ያሉትን የመስኮት ረድፎች ይቁጠሩ፤ ያን ያህል ፎቅ ነው። እያንዳንዱ ፎቅ 3 ሜ ይቆጠራል።',
   placeTitle: 'የት ነው?',
   placeHint: 'አድራሻውን ይጻፉ፣ ወይም ካርታው ላይ ነጥብ ይምረጡ።',
   placePickOnMap: 'ካርታው ላይ ምረጥ',

@@ -203,7 +203,7 @@ const AppStrings kStringsSv = AppStrings(
   heightFromSatellite: 'från satellitbilden',
   showAllFor: 'Visa alla ({n})',
   aroundEstimate: 'Höjderna är uppskattade. Kontrollera var och en och ändra den om den inte stämmer.',
-  aroundFloorsHint: 'Räkna fönsterraderna ovanpå varandra: så många våningar. Varje våning räknas som 4 m.',
+  aroundFloorsHint: 'Räkna fönsterraderna ovanpå varandra: så många våningar. Varje våning räknas som 3 m.',
   placeTitle: 'Var ligger det?',
   placeHint: 'Skriv adressen eller välj en punkt på kartan.',
   placePickOnMap: 'Välj på kartan',

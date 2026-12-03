@@ -203,7 +203,7 @@ const AppStrings kStringsZh = AppStrings(
   heightFromSatellite: '来自卫星图像',
   showAllFor: '显示全部（{n}）',
   aroundEstimate: '这些高度是估计值。请逐一检查，不对的请修改。',
-  aroundFloorsHint: '数一数上下有几排窗户：就是几层。每层按 4 米计算。',
+  aroundFloorsHint: '数一数上下有几排窗户：就是几层。每层按 3 米计算。',
   placeTitle: '在哪里？',
   placeHint: '输入地址，或在地图上选择一个点。',
   placePickOnMap: '在地图上选择',

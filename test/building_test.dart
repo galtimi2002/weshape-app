@@ -259,7 +259,7 @@ void main() {
       expect(a.around[0]['main'], isTrue);
       expect(a.around[0]['heightM'], 8.4);
       expect(a.around[0]['from'], 'map');
-      expect(a.around[1]['heightM'], 12.0);
+      expect(a.around[1]['heightM'], 9.0); // 3 floors × 3 m (the engineer, 2026-12-03)
       expect(a.around[2]['heightM'], 3.0);
       expect(a.around[2]['from'], 'typical');
     });
@@ -282,7 +282,7 @@ void main() {
       expect(back.around[1]['from'], 'person');
     });
 
-    test('levels counted (rows of windows) give 4 m each; typed metres replace them', () {
+    test('levels counted (rows of windows) give 3 m each; typed metres replace them', () {
       final a = HomeAnswers();
       a.setAround(BuildingsAt.fromJson({
         'building': shape('home', 23.0).toJson(),
@@ -290,10 +290,10 @@ void main() {
         'attribution': '',
       }));
       a.update((x) => x.setAroundFloors('n1', 4));
-      expect(a.around[1]['heightM'], 16.0);
+      expect(a.around[1]['heightM'], 12.0);
       expect(a.around[1]['floors'], 4);
       expect(a.around[1]['from'], 'person');
-      a.update((x) => x.setAroundHeight('n1', 16));
+      a.update((x) => x.setAroundHeight('n1', 12));
       expect(a.around[1]['floors'], 4, reason: 'the same height keeps the levels');
       a.update((x) => x.setAroundHeight('n1', 13));
       expect(a.around[1].containsKey('floors'), isFalse);

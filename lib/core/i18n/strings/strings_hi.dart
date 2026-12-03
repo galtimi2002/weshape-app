@@ -203,7 +203,7 @@ const AppStrings kStringsHi = AppStrings(
   heightFromSatellite: 'उपग्रह चित्र से',
   showAllFor: 'सभी दिखाएँ ({n})',
   aroundEstimate: 'ये अनुमानित ऊँचाइयाँ हैं। हर एक को जाँचें और सही न हो तो बदलें।',
-  aroundFloorsHint: 'एक के ऊपर एक खिड़कियों की कतारें गिनें: उतनी मंज़िलें। हर मंज़िल 4 मी. मानी जाती है।',
+  aroundFloorsHint: 'एक के ऊपर एक खिड़कियों की कतारें गिनें: उतनी मंज़िलें। हर मंज़िल 3 मी. मानी जाती है।',
   placeTitle: 'यह कहाँ है?',
   placeHint: 'पता लिखें, या नक्शे पर कोई बिंदु चुनें।',
   placePickOnMap: 'नक्शे पर चुनें',

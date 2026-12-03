@@ -203,7 +203,7 @@ const AppStrings kStringsRo = AppStrings(
   heightFromSatellite: 'după imaginea din satelit',
   showAllFor: 'Toate ({n})',
   aroundEstimate: 'Acestea sunt înălțimi estimate. Verifică-le pe fiecare și modific-o dacă nu e corectă.',
-  aroundFloorsHint: 'Numără câte rânduri de ferestre sunt unul deasupra altuia: atâtea niveluri. Fiecare nivel contează 4 m.',
+  aroundFloorsHint: 'Numără câte rânduri de ferestre sunt unul deasupra altuia: atâtea niveluri. Fiecare nivel contează 3 m.',
   placeTitle: 'Unde se află?',
   placeHint: 'Scrie adresa sau alege un punct pe hartă.',
   placePickOnMap: 'Alege pe hartă',

@@ -203,7 +203,7 @@ const AppStrings kStringsHa = AppStrings(
   heightFromSatellite: 'daga hoton tauraron dan adam',
   showAllFor: 'Nuna duka ({n})',
   aroundEstimate: 'Waɗannan tsayin ƙiyasi ne. Ku duba kowane ɗaya ku canza shi idan bai yi daidai ba.',
-  aroundFloorsHint: 'Ku ƙirga layukan tagogi ɗaya bisa ɗaya: haka benaye suke. Kowane bene ana ƙidaya shi m 4.',
+  aroundFloorsHint: 'Ku ƙirga layukan tagogi ɗaya bisa ɗaya: haka benaye suke. Kowane bene ana ƙidaya shi m 3.',
   placeTitle: 'Ina yake?',
   placeHint: 'Rubuta adireshin, ko zaɓi wuri a taswira.',
   placePickOnMap: 'Zaɓi a taswira',

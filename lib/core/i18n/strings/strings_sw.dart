@@ -203,7 +203,7 @@ const AppStrings kStringsSw = AppStrings(
   heightFromSatellite: 'kutoka picha ya setilaiti',
   showAllFor: 'Onyesha yote ({n})',
   aroundEstimate: 'Hii ni urefu uliokadiriwa. Angalia kila mmoja na ubadilishe kama si sahihi.',
-  aroundFloorsHint: 'Hesabu safu za madirisha moja juu ya nyingine: hizo ndizo ghorofa. Kila ghorofa inahesabiwa m 4.',
+  aroundFloorsHint: 'Hesabu safu za madirisha moja juu ya nyingine: hizo ndizo ghorofa. Kila ghorofa inahesabiwa m 3.',
   placeTitle: 'Iko wapi?',
   placeHint: 'Andika anwani, au chagua sehemu kwenye ramani.',
   placePickOnMap: 'Chagua kwenye ramani',

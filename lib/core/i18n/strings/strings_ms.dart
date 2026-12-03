@@ -203,7 +203,7 @@ const AppStrings kStringsMs = AppStrings(
   heightFromSatellite: 'daripada imej satelit',
   showAllFor: 'Tunjukkan semua ({n})',
   aroundEstimate: 'Ketinggian ini ialah anggaran. Semak setiap satu dan ubah jika tidak tepat.',
-  aroundFloorsHint: 'Kira baris tingkap yang bertindih: sebanyak itulah tingkat. Setiap tingkat dikira 4 m.',
+  aroundFloorsHint: 'Kira baris tingkap yang bertindih: sebanyak itulah tingkat. Setiap tingkat dikira 3 m.',
   placeTitle: 'Di mana?',
   placeHint: 'Taip alamat, atau pilih titik pada peta.',
   placePickOnMap: 'Pilih pada peta',

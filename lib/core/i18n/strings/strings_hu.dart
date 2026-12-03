@@ -203,7 +203,7 @@ const AppStrings kStringsHu = AppStrings(
   heightFromSatellite: 'műholdkép alapján',
   showAllFor: 'Mind ({n})',
   aroundEstimate: 'Ezek becsült magasságok. Nézd át mindet, és írd át, ha nem stimmel.',
-  aroundFloorsHint: 'Számold meg, hány ablaksor van egymás fölött: ennyi szint. Minden szint 4 m-nek számít.',
+  aroundFloorsHint: 'Számold meg, hány ablaksor van egymás fölött: ennyi szint. Minden szint 3 m-nek számít.',
   placeTitle: 'Hol van?',
   placeHint: 'Írd be a címet, vagy válassz egy pontot a térképen.',
   placePickOnMap: 'Kiválasztás a térképen',

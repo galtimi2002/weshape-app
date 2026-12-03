@@ -203,7 +203,7 @@ const AppStrings kStringsTl = AppStrings(
   heightFromSatellite: 'mula sa larawan ng satellite',
   showAllFor: 'Ipakita lahat ({n})',
   aroundEstimate: 'Tantiya lamang ang mga taas na ito. Suriin ang bawat isa at palitan kung hindi tama.',
-  aroundFloorsHint: 'Bilangin ang mga hanay ng bintana na magkakapatong: iyon ang bilang ng palapag. Bawat palapag ay 4 m.',
+  aroundFloorsHint: 'Bilangin ang mga hanay ng bintana na magkakapatong: iyon ang bilang ng palapag. Bawat palapag ay 3 m.',
   placeTitle: 'Nasaan ito?',
   placeHint: 'I-type ang address, o pumili ng punto sa mapa.',
   placePickOnMap: 'Pumili sa mapa',

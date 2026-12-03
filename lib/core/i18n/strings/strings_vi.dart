@@ -203,7 +203,7 @@ const AppStrings kStringsVi = AppStrings(
   heightFromSatellite: 'theo ảnh vệ tinh',
   showAllFor: 'Hiện tất cả ({n})',
   aroundEstimate: 'Đây là chiều cao ước tính. Hãy kiểm tra từng cái và sửa nếu chưa đúng.',
-  aroundFloorsHint: 'Đếm số hàng cửa sổ chồng lên nhau: đó là số tầng. Mỗi tầng tính là 4 m.',
+  aroundFloorsHint: 'Đếm số hàng cửa sổ chồng lên nhau: đó là số tầng. Mỗi tầng tính là 3 m.',
   placeTitle: 'Ở đâu?',
   placeHint: 'Nhập địa chỉ hoặc chọn một điểm trên bản đồ.',
   placePickOnMap: 'Chọn trên bản đồ',

@@ -978,7 +978,7 @@ class AppStrings {
   /// Under the buildings around: their heights are our estimates, to check (Timi, 2026-11-29).
   final String aroundEstimate;
 
-  /// How to count a building's levels: rows of windows, 4 m each (Timi, 2026-11-29).
+  /// How to count a building's levels: rows of windows, 3 m each (Gál Timea, 2026-11-29; 3 m since the engineer, 2026-12-03).
   final String aroundFloorsHint;
   final String placeTitle;
   final String placeHint;

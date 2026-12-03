@@ -203,7 +203,7 @@ const AppStrings kStringsLb = AppStrings(
   heightFromSatellite: 'aus dem Satellittebild',
   showAllFor: 'All weisen ({n})',
   aroundEstimate: 'Dës Héichten si geschat. Kontrolléier se all a änner se, wann se net stëmmen.',
-  aroundFloorsHint: 'Zéil d\'Fënsterreien iwwerteneen: sou vill Stäck. All Stack zielt als 4 m.',
+  aroundFloorsHint: 'Zéil d\'Fënsterreien iwwerteneen: sou vill Stäck. All Stack zielt als 3 m.',
   placeTitle: 'Wou ass et?',
   placeHint: 'Tipp d\'Adress an oder wiel e Punkt op der Kaart.',
   placePickOnMap: 'Op der Kaart wielen',

@@ -203,7 +203,7 @@ const AppStrings kStringsCy = AppStrings(
   heightFromSatellite: 'o\'r llun lloeren',
   showAllFor: 'Dangos y cyfan ({n})',
   aroundEstimate: 'Amcangyfrifon yw\'r uchderau hyn. Gwiria bob un a\'i newid os nad yw\'n iawn.',
-  aroundFloorsHint: 'Cyfrifa y rhesi o ffenestri uwchben ei gilydd: dyna nifer y lloriau. Mae pob llawr yn cyfrif fel 4 m.',
+  aroundFloorsHint: 'Cyfrifa y rhesi o ffenestri uwchben ei gilydd: dyna nifer y lloriau. Mae pob llawr yn cyfrif fel 3 m.',
   placeTitle: 'Ble mae e?',
   placeHint: 'Teipia y cyfeiriad, neu dewisa bwynt ar y map.',
   placePickOnMap: 'Dewis ar y map',
