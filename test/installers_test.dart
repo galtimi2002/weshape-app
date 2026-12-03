@@ -14,7 +14,7 @@ import 'package:weshape_app/core/i18n/app_localizations.dart';
 import 'package:weshape_app/core/theme/weshape_theme.dart';
 import 'package:weshape_app/features/installers/installers_page.dart';
 
-/// The installers page (Timi, 2026-11-30): the person's country first, then region and categories
+/// The installers page (Gál Timea, 2026-11-30): the person's country first, then region and categories
 /// narrow it, always alphabetical (the backend sorts); website and a phone number to copy, nothing sent.
 const _two = {
   'country': 'RO',

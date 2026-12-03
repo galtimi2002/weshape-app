@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 /// Three rings that keep growing out of [child]'s edge one after the other, each turning from the first colour to
-/// the last as it goes and fading: a soft wave that shows a person where to tap ("Assess this place", Timi,
+/// the last as it goes and fading: a soft wave that shows a person where to tap ("Assess this place", Gál Timea,
 /// 2026-12-01). Each ring takes two seconds, as the ring round the place's dot on the map (wsping in
 /// assets/map/weshape_map.js); nothing stands still round the child. Nothing shows when the system asks for less
 /// motion.

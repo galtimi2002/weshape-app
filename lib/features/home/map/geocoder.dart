@@ -26,7 +26,7 @@ class Place {
 }
 
 /// Address search and place names (OpenStreetMap data), asked of our backend, which asks
-/// Geoapify: its free plan allows commercial use (Timi, 2026-11-29). The answers keep the shape
+/// Geoapify: its free plan allows commercial use (Gál Timea, 2026-11-29). The answers keep the shape
 /// read below, so the provider can change on the backend alone.
 class Geocoder {
   Geocoder(this._api);

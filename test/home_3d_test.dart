@@ -37,6 +37,28 @@ void main() {
     expect(flat.downhill(1, 1), isNull);
   });
 
+  test('a gambrel roof: steep (60°) below the break, shallow (30°) above it, gable ends of five corners', () {
+    final g = HomeScene.build(HomeModel(outline: box, heightM: 6, roof: RoofShape.gambrel, pitchDeg: 30));
+    // Half-width 4 m: the break 2.4 m from the ridge, 1.6 m in from the wall.
+    final breakZ = 6 + 1.6 * math.tan(60 * math.pi / 180);
+    expect(g.roofZ(0, 4), closeTo(6, 0.01));
+    expect(g.roofZ(0, 2.4), closeTo(breakZ, 0.01));
+    expect(g.ridgeM, closeTo(breakZ + 2.4 * math.tan(30 * math.pi / 180), 0.01));
+    expect(g.slopeDeg(0, 3.5), gambrelLowerDeg);
+    expect(g.slopeDeg(0, 1), gambrelUpperDeg);
+  });
+
+  test('a Dutch gable: hipped ends low down, a gable above them', () {
+    final d = HomeScene.build(HomeModel(outline: box, heightM: 6, roof: RoofShape.dutchGable, pitchDeg: 45));
+    final hip = HomeScene.build(HomeModel(outline: box, heightM: 6, roof: RoofShape.hip, pitchDeg: 45));
+    // Near an end it is lower than over the middle; higher up the end than a hipped roof is.
+    expect(d.roofZ(5, 0)!, lessThan(d.roofZ(0, 0)!));
+    expect(d.roofZ(2, 0)!, greaterThan(hip.roofZ(2, 0)!));
+    // At the very end it slopes down along the ridge.
+    expect(d.downhill(5.2, 0)!.x, closeTo(1, 1e-9));
+    expect(d.downhill(0, -2)!.y, closeTo(-1, 1e-9));
+  });
+
   test('an L-shaped building gets its pitched roof over the main wing only', () {
     // A 20 × 6 m wing with a 6 × 8 m wing out of its east end, northwards.
     final l = [const V3(0, 0), const V3(20, 0), const V3(20, 14), const V3(14, 14), const V3(14, 6), const V3(0, 6)];

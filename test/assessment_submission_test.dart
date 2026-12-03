@@ -11,7 +11,7 @@ import 'package:weshape_app/core/units/units.dart';
 import 'package:weshape_app/features/assessment/home_answers.dart';
 import 'package:weshape_app/features/assessment/submission.dart';
 
-/// Sending a finished assessment (backend POST /api/v1/assessments; decided with Timi, 2026-11-21).
+/// Sending a finished assessment (backend POST /api/v1/assessments; decided with Gál Timea, 2026-11-21).
 void main() {
   HomeAnswers sample() => HomeAnswers()
     ..unitSystem = UnitSystem.metric

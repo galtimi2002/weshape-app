@@ -369,6 +369,30 @@ class _Wing {
   }
 }
 
+/// The heights of a gambrel roof over a building [halfAcross] m to each side of its ridge, its
+/// walls [wallM] high.
+class _Gambrel {
+  _Gambrel(double wallM, double halfAcross)
+      : breakB = halfAcross * (1 - gambrelLowerShare),
+        breakZ = wallM + halfAcross * gambrelLowerShare * math.tan(gambrelLowerDeg * math.pi / 180),
+        ridge = wallM +
+            halfAcross * gambrelLowerShare * math.tan(gambrelLowerDeg * math.pi / 180) +
+            halfAcross * (1 - gambrelLowerShare) * math.tan(gambrelUpperDeg * math.pi / 180);
+
+  static final tanUpper = math.tan(gambrelUpperDeg * math.pi / 180);
+  static final tanLower = math.tan(gambrelLowerDeg * math.pi / 180);
+
+  double get tanUp => tanUpper;
+  double get tanLow => tanLower;
+
+  /// How far from the ridge the slope breaks, m (plan).
+  final double breakB;
+
+  /// The height at the break, and at the ridge, m.
+  final double breakZ;
+  final double ridge;
+}
+
 /// The 3D picture: the ground (a square of land with the plot and the roads) and everything
 /// standing on it, built once per [HomeModel].
 class HomeScene {
@@ -408,14 +432,25 @@ class HomeScene {
       final (a, b) = wing.local(x, y);
       final la = wing.halfAlong + _overhang, lb = wing.halfAcross + _overhang;
       if (a.abs() <= la && b.abs() <= lb) {
+        if (m.roof == RoofShape.gambrel) {
+          final g = _Gambrel(m.heightM, wing.halfAcross);
+          return b.abs() <= g.breakB ? g.ridge - b.abs() * g.tanUp : g.breakZ - (b.abs() - g.breakB) * g.tanLow;
+        }
         final top = m.heightM + wing.halfAcross * _tan;
         var z = top - b.abs() * _tan;
         if (m.roof == RoofShape.hip) z = math.min(z, top - (a.abs() - (la - lb)) * _tan);
+        if (m.roof == RoofShape.dutchGable) {
+          final e = _dutchInset(wing);
+          if (a.abs() > la - e) z = math.min(z, m.heightM - _overhang * _tan + (la - a.abs()) * _tan);
+        }
         return math.min(z, top);
       }
     }
     return _inside(m.outline, x, y) ? m.heightM : null;
   }
+
+  /// How far in from the eaves the hipped ends of a Dutch gable roof reach, m (plan).
+  static double _dutchInset(_Wing wing) => _overhang + dutchGableHipShare * wing.halfAcross;
 
   /// Which way the roof slopes down at a point (a unit vector on the ground), or null when flat.
   V3? downhill(double x, double y) {
@@ -423,8 +458,23 @@ class HomeScene {
     if (model.roof == RoofShape.flat || wing == null) return null;
     final (a, b) = wing.local(x, y);
     final la = wing.halfAlong + _overhang, lb = wing.halfAcross + _overhang;
-    if (model.roof == RoofShape.hip && a.abs() - (la - lb) > b.abs()) return a >= 0 ? wing.along : wing.along * -1;
+    final end = switch (model.roof) {
+      RoofShape.hip => a.abs() - (la - lb) > b.abs(),
+      RoofShape.dutchGable => a.abs() > la - _dutchInset(wing) && la - a.abs() < lb - b.abs(),
+      _ => false,
+    };
+    if (end) return a >= 0 ? wing.along : wing.along * -1;
     return b >= 0 ? wing.across : wing.across * -1;
+  }
+
+  /// The roof's pitch at a point, degrees (a gambrel roof is steeper low down).
+  double slopeDeg(double x, double y) {
+    final wing = _wing;
+    if (model.roof == RoofShape.gambrel && wing != null) {
+      final (_, b) = wing.local(x, y);
+      return b.abs() <= _Gambrel(model.heightM, wing.halfAcross).breakB ? gambrelUpperDeg : gambrelLowerDeg;
+    }
+    return model.pitchDeg;
   }
 
   /// Where the flat of [m] is drawn (also where a tap on it lands); null without one.
@@ -452,7 +502,7 @@ class HomeScene {
     final rooms = flat.heightM ?? (z1 - z0 - 0.1);
     var top = math.min(z0 + rooms, h);
     // On the top floor the flat reaches up to the roof: its rooms counted down from there
-    // (Timi, 2026-11-30), not up from where the floor would be by the level's share.
+    // (Gál Timea, 2026-11-30), not up from where the floor would be by the level's share.
     if (lv == levels - 1) {
       top = h;
       z0 = math.max(0.0, h - rooms);
@@ -535,7 +585,46 @@ class HomeScene {
       final la = wing.halfAlong + _overhang, lb = wing.halfAcross + _overhang;
       final zE = h - _overhang * tan, zR = h + wing.halfAcross * tan;
       ridge = zR;
-      if (m.roof == RoofShape.gable) {
+      if (m.roof == RoofShape.gambrel) {
+        // Each side: a steep lower slope up to the break, a shallow upper one to the ridge.
+        final g = _Gambrel(h, wing.halfAcross);
+        final bk = g.breakB, zK = g.breakZ, zG = g.ridge, zL = h - _overhang * g.tanLow;
+        ridge = zG;
+        roofFaces
+          ..add(Face([wing.at(-la, 0, zG), wing.at(la, 0, zG), wing.at(la, bk, zK), wing.at(-la, bk, zK)], Surface.roof,
+              hit: 'roof:0', up: true, layer: 2))
+          ..add(Face([wing.at(la, 0, zG), wing.at(-la, 0, zG), wing.at(-la, -bk, zK), wing.at(la, -bk, zK)], Surface.roof,
+              hit: 'roof:1', up: true, layer: 2))
+          ..add(Face([wing.at(-la, bk, zK), wing.at(la, bk, zK), wing.at(la, lb, zL), wing.at(-la, lb, zL)], Surface.roof,
+              hit: 'roof:2', up: true, layer: 2))
+          ..add(Face([wing.at(la, -bk, zK), wing.at(-la, -bk, zK), wing.at(-la, -lb, zL), wing.at(la, -lb, zL)], Surface.roof,
+              hit: 'roof:3', up: true, layer: 2));
+        for (final s in [-1.0, 1.0]) {
+          final la0 = wing.halfAlong * s, hb = wing.halfAcross;
+          roofFaces.add(Face([
+            wing.at(la0, -hb, h),
+            wing.at(la0, hb, h),
+            wing.at(la0, bk, zK),
+            wing.at(la0, 0, zG),
+            wing.at(la0, -bk, zK),
+          ], Surface.wall, normal: wing.along * s, layer: 1));
+        }
+      } else if (m.roof == RoofShape.dutchGable) {
+        // A hipped roof whose ends stop part of the way up; above them a small gable to the ridge.
+        final e = _dutchInset(wing);
+        final z1 = zE + e * tan;
+        V3 r(double s) => wing.at(s * (la - e), 0, zR);
+        V3 k(double sa, double sb) => wing.at(sa * (la - e), sb * (lb - e), z1);
+        V3 ev(double sa, double sb) => wing.at(sa * la, sb * lb, zE);
+        roofFaces
+          ..add(Face([r(-1), r(1), k(1, 1), ev(1, 1), ev(-1, 1), k(-1, 1)], Surface.roof, hit: 'roof:0', up: true, layer: 2))
+          ..add(Face([r(1), r(-1), k(-1, -1), ev(-1, -1), ev(1, -1), k(1, -1)], Surface.roof, hit: 'roof:1', up: true, layer: 2))
+          ..add(Face([k(1, 1), k(1, -1), ev(1, -1), ev(1, 1)], Surface.roof, hit: 'roof:2', up: true, layer: 2))
+          ..add(Face([k(-1, -1), k(-1, 1), ev(-1, 1), ev(-1, -1)], Surface.roof, hit: 'roof:3', up: true, layer: 2));
+        for (final s in [-1.0, 1.0]) {
+          roofFaces.add(Face([k(s, -1), k(s, 1), r(s)], Surface.wall, normal: wing.along * s, layer: 1));
+        }
+      } else if (m.roof == RoofShape.gable) {
         roofFaces
           ..add(Face([wing.at(-la, 0, zR), wing.at(la, 0, zR), wing.at(la, lb, zE), wing.at(-la, lb, zE)], Surface.roof,
               hit: 'roof:0', up: true, layer: 2))
@@ -574,7 +663,7 @@ class HomeScene {
           final down = scene.downhill(t.x, t.y);
           final across = down == null ? const V3(1, 0) : V3(-down.y, down.x);
           final dn = down ?? const V3(0, 1);
-          final cs = math.cos(m.pitchDeg * math.pi / 180);
+          final cs = math.cos(scene.slopeDeg(t.x, t.y) * math.pi / 180);
           final half = down == null ? 0.4 : 0.4 * cs;
           final corners = [
             at + across * 0.5 + dn * half,
@@ -711,7 +800,7 @@ class HomeScene {
       }
     }
     // A tree standing in a building on the map data (or so close its crown would go through
-    // a wall) is left out: it cannot really be there (Timi, 2026-11-30).
+    // a wall) is left out: it cannot really be there (Gál Timea, 2026-11-30).
     final blocks = [pts, for (final (outline, _) in m.neighbours) HomeModel._ccw(outline)];
     for (final (at, height) in m.trees) {
       if (!near(at, 2)) continue;
@@ -1129,7 +1218,7 @@ class HomePainter extends CustomPainter {
           Paint()..color = lit ? c.landSide : c.landSideDark);
     }
     canvas.drawPath(_path([for (final p in top) view.project(p)]), Paint()..color = c.land);
-    // How long and wide the land shown is, beside its two near sides (Timi, 2026-11-30): so
+    // How long and wide the land shown is, beside its two near sides (Gál Timea, 2026-11-30): so
     // the size of the ground in the picture can be read.
     final landText = labelText['land'] ?? '${(2 * e).round()} m';
     for (var i = 0; i < 4; i++) {
@@ -1307,7 +1396,7 @@ class HomePainter extends CustomPainter {
   }
 
   /// A size written on the picture: plain text, dark on the light picture and light on the
-  /// dark one, with only a soft shadow to keep it readable (Timi, 2026-11-30: no coloured
+  /// dark one, with only a soft shadow to keep it readable (Gál Timea, 2026-11-30: no coloured
   /// pills), kept inside the picture.
   static void _plainLabel(Canvas canvas, Size size, Offset o, String text, HomeColors c) {
     final ink = c.dark ? const Color(0xFFFFFFFF) : const Color(0xFF111827);

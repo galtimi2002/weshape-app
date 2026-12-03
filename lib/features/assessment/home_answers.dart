@@ -37,7 +37,7 @@ enum WindowKind { single, doubleOld, doubleNew, triple, mix, unknown }
 /// How the home gets its energy today. Equipment of its own is not asked: the bills are
 /// what renewable energy would replace.
 /// What the home uses for energy. [wood] is firewood or charcoal; [pellets] apart, so nobody has to
-/// type 0 for the one they do not use (decided with Timi, 2026-11-21).
+/// type 0 for the one they do not use (decided with Gál Timea, 2026-11-21).
 enum Source { mains, pipedGas, district, gasBottles, wood, pellets, generator, nothing }
 
 
@@ -110,7 +110,7 @@ enum Zone { roofFront, roofBack, roofLeft, roofRight, roofWhole, frontYard, back
 const groundZones = [Zone.frontYard, Zone.backYard, Zone.sideLeft, Zone.sideRight];
 
 /// Something on the plot that the map does not show: each is marked on its own (one tree
-/// is one mark, with its own height; a row of trees is drawn around; Timi, 2026-11-29).
+/// is one mark, with its own height; a row of trees is drawn around; Gál Timea, 2026-11-29).
 enum NewThingKind { building, pool, tree, treeRow, other }
 
 /// Whether something could go on the new thing (on a building's roof, say): [unsure] when
@@ -122,7 +122,16 @@ enum NewUse { yes, no, unsure }
 enum TreeHeight { low, medium, tall, veryTall }
 
 /// The roof's shape, as picked over the 3D drawing of question 13.
-enum RoofShape { gable, hip, flat }
+enum RoofShape { gable, hip, gambrel, dutchGable, flat }
+
+/// A gambrel (barn) roof: on each side a steep lower slope and a shallow upper one
+/// [Estimate, for the engineer: the usual 60° and 30°], the lower one over this share of the
+/// half-width (Gál Timea, 2026-12-03).
+const gambrelLowerDeg = 60.0, gambrelUpperDeg = 30.0, gambrelLowerShare = 0.4;
+
+/// A Dutch gable roof: a hipped roof with a small gable on top. Its hipped ends rise over this
+/// share of the half-width, then the gable wall stands up to the ridge [Estimate, for the engineer].
+const dutchGableHipShare = 0.5;
 
 /// Whether a flat in a block has a yard or garden: none, one shared by the whole block, or
 /// one of its own.
@@ -134,7 +143,7 @@ enum RoofPitch { low, medium, steep }
 /// What can be put on the roof in the 3D picture of the person's home.
 const roofThingKinds = ['chimney', 'skylight', 'dormer', 'other'];
 
-/// The most chimneys one family house can have (Timi, 2026-11-29); the rest is limited by the
+/// The most chimneys one family house can have (Gál Timea, 2026-11-29); the rest is limited by the
 /// room on the roof. Balconies: on a house, and on a flat in a block.
 const roofThingMax = {'chimney': 5};
 const balconyMaxHouse = 6;
@@ -159,6 +168,8 @@ const roofUsableShare = 0.7;
 const roofZones = {
   RoofShape.gable: [Zone.roofFront, Zone.roofBack],
   RoofShape.hip: [Zone.roofFront, Zone.roofBack, Zone.roofLeft, Zone.roofRight],
+  RoofShape.gambrel: [Zone.roofFront, Zone.roofBack],
+  RoofShape.dutchGable: [Zone.roofFront, Zone.roofBack, Zone.roofLeft, Zone.roofRight],
   RoofShape.flat: [Zone.roofWhole],
 };
 
@@ -289,14 +300,14 @@ class HomeAnswers extends ChangeNotifier {
   String screen = 'audience';
 
   /// The units the assessment is filled in, set when it starts; the report uses them. Switching
-  /// units means starting again (decided with Timi, 2026-11-21).
+  /// units means starting again (decided with Gál Timea, 2026-11-21).
   UnitSystem? unitSystem;
 
   /// Something has been answered: switching units would clear it.
   bool get started => screen != 'audience' || audience != null;
 
   /// When the person first answered, set once and kept with the answers; sent with the finished
-  /// assessment so the report can say when the answers were given, from–to (Timi, 2026-11-22).
+  /// assessment so the report can say when the answers were given, from–to (Gál Timea, 2026-11-22).
   DateTime? startedOn;
 
   // Every question starts unanswered: nothing is picked for the person, so an answer is
@@ -328,7 +339,7 @@ class HomeAnswers extends ChangeNotifier {
   bool useAverage = false;
 
   /// The bill is not monthly (two months, a year): the yearly totals are given instead
-  /// (decided with Timi, 2026-11-21). For electricity and its payments.
+  /// (decided with Gál Timea, 2026-11-21). For electricity and its payments.
   bool useYear = false;
   double? electricityYearKwh;
   double? paidYear;
@@ -339,7 +350,7 @@ class HomeAnswers extends ChangeNotifier {
   String? currency;
 
   /// The unit on the gas bill: m³ to start with, the person switches to what their bill says (kWh, MJ,
-  /// therm, CCF). Not a question of metric or US units (decided with Timi, 2026-11-21).
+  /// therm, CCF). Not a question of metric or US units (decided with Gál Timea, 2026-11-21).
   GasUnit gasUnit = GasUnit.m3;
   List<double?> gasAmount = [null, null, null];
   List<double?> gasPaid = [null, null, null];
@@ -372,7 +383,7 @@ class HomeAnswers extends ChangeNotifier {
   /// The price of one of [pelletsUnit] (a bag, a kg, a tonne), like the firewood price.
   double? pelletsPrice;
 
-  /// Bottled gas in a winter month and in a summer month (decided with Timi, 2026-11-21: the months
+  /// Bottled gas in a winter month and in a summer month (decided with Gál Timea, 2026-11-21: the months
   /// between follow the place's heating need), and the price of one full bottle.
   double? gasBottlesWinter;
   double? gasBottlesSummer;
@@ -430,15 +441,17 @@ class HomeAnswers extends ChangeNotifier {
   /// The roof shape the map data gives their building, if any.
   RoofShape? get roofFromMap => switch (mainBuilding?['roofShape']) {
         'flat' => RoofShape.flat,
-        'gabled' || 'saltbox' || 'gambrel' => RoofShape.gable,
+        'gambrel' => RoofShape.gambrel,
+        'gabled' || 'saltbox' => RoofShape.gable,
         'hipped' || 'pyramidal' || 'half_hipped' || 'mansard' => RoofShape.hip,
         _ => null,
       };
 
   RoofPitch? roofPitch;
 
-  /// The roof's pitch drawn, degrees (an average roof until the person picks one).
-  double get roofPitchDeg => switch (roofPitch ?? RoofPitch.medium) {
+  /// The roof's pitch drawn, degrees (an average roof until the person picks one). A gambrel
+  /// roof has its own two pitches: the upper one is given here.
+  double get roofPitchDeg => roofDrawn == RoofShape.gambrel ? gambrelUpperDeg : switch (roofPitch ?? RoofPitch.medium) {
         RoofPitch.low => 15,
         RoofPitch.medium => 35,
         RoofPitch.steep => 45,
@@ -463,7 +476,7 @@ class HomeAnswers extends ChangeNotifier {
 
   Map<String, dynamic>? get flatSpotShown =>
       noPlot && homeFor != null && homeFor == mainBuilding?['id'] ? flatSpot : null;
-  /// Only a yard or garden of their own counts (Timi, 2026-11-30): one shared by the whole
+  /// Only a yard or garden of their own counts (Gál Timea, 2026-11-30): one shared by the whole
   /// block is not theirs to decide about, so it is taken as none.
   Map<String, dynamic>? get yardShown =>
       noPlot && yardShare == YardShare.own && homeFor != null && homeFor == mainBuilding?['id'] ? yard : null;
@@ -513,7 +526,7 @@ class HomeAnswers extends ChangeNotifier {
     _followFlat(moved: true);
   }
 
-  /// The least length and width of a flat, m (Timi, 2026-11-30): less is not taken.
+  /// The least length and width of a flat, m (Gál Timea, 2026-11-30): less is not taken.
   static const flatMinM = 2.0;
 
   /// Whether their flat is given smaller than [flatMinM] either way.
@@ -552,7 +565,7 @@ class HomeAnswers extends ChangeNotifier {
     ];
   }
 
-  /// A flat on a corner of the block may have a second balcony round the corner (Timi,
+  /// A flat on a corner of the block may have a second balcony round the corner (Gál Timea,
   /// 2026-11-30): on side [cornerWall], [cornerAlong] it, as long as the flat is deep.
   void setFlatBalconies(int count, {int? cornerWall, double? cornerAlong}) {
     final f = flatSpot;
@@ -583,7 +596,7 @@ class HomeAnswers extends ChangeNotifier {
     balconies.removeWhere((b) => b['corner'] != true);
   }
 
-  /// Clears what was given in the 3D step (Timi, 2026-11-30), to start it again: the roof, what
+  /// Clears what was given in the 3D step (Gál Timea, 2026-11-30), to start it again: the roof, what
   /// is on it, the balconies, the flat and its yard; in a block, the floors typed too.
   void resetHome() {
     final main = mainBuilding;
@@ -714,7 +727,7 @@ class HomeAnswers extends ChangeNotifier {
 
   /// A window of the size given, its middle at [s] (m along the side) and [z] (m above the
   /// flat's floor), on the flat's side that runs from [from] to [to] along the wall and is
-  /// [height] high. It must fit on that side and not cover another window (Timi, 2026-11-30:
+  /// [height] high. It must fit on that side and not cover another window (Gál Timea, 2026-11-30:
   /// four 2 × 2 m windows on a 4 × 4 m side at most); a tap near the edge moves it just inside,
   /// a tap on a place taken moves it to the nearest free one. If none is left, or it is larger
   /// than the side, none is added and [homeNotice] says why ('windowNoRoom', 'windowTooBig').
@@ -734,7 +747,7 @@ class HomeAnswers extends ChangeNotifier {
         (cs - o['s']!).abs() < (w + o['w']!) / 2 + windowGapM - 1e-9 &&
         (cz - o['z']!).abs() < (h + o['h']!) / 2 + windowGapM - 1e-9);
     // Where the tap was, kept on the side; if another window is in the way there, the free
-    // place nearest to it (Timi, 2026-11-30: a tap a little off should still put it in).
+    // place nearest to it (Gál Timea, 2026-11-30: a tap a little off should still put it in).
     final s0 = from + w / 2, s1 = to - w / 2, z0 = h / 2, z1 = height - h / 2;
     var cs = s.clamp(s0, s1).toDouble(), cz = z.clamp(z0, z1).toDouble();
     if (!free(cs, cz)) {
@@ -857,7 +870,7 @@ class HomeAnswers extends ChangeNotifier {
       homeFor != null && homeFor == mainBuilding?['id'] ? balconies : const [];
 
   /// In a block of flats (no plot of their own): nothing goes on the roof, only on their
-  /// balcony (Timi, 2026-11-29).
+  /// balcony (Gál Timea, 2026-11-29).
   bool get inBlock => noPlot;
 
   /// How many of [kind] are on the roof.
@@ -878,7 +891,12 @@ class HomeAnswers extends ChangeNotifier {
     if (main == null) return 0;
     final ring = [for (final p in _lonLat(main['outline'])) [p[1], p[0]]];
     final flat = outlineArea(ring);
-    return roofDrawn == RoofShape.flat ? flat : flat / math.cos(roofPitchDeg * math.pi / 180);
+    if (roofDrawn == RoofShape.flat) return flat;
+    if (roofDrawn == RoofShape.gambrel) {
+      double c(double deg) => math.cos(deg * math.pi / 180);
+      return flat * (gambrelLowerShare / c(gambrelLowerDeg) + (1 - gambrelLowerShare) / c(gambrelUpperDeg));
+    }
+    return flat / math.cos(roofPitchDeg * math.pi / 180);
   }
 
   /// The room one thing takes on the roof, with the free room round it, m².
@@ -1527,7 +1545,7 @@ class HomeAnswers extends ChangeNotifier {
         'newUsable': newUsable?.name,
         'newLat': newLat,
         'newLon': newLon,
-        // What is drawn counts at once, before "Done" (Timi, 2026-11-29: Continue need not wait
+        // What is drawn counts at once, before "Done" (Gál Timea, 2026-11-29: Continue need not wait
         // for it); "Cancel" brings the earlier shape back.
         'newSize': newSize?.name,
         'newAreaM2': newAreaM2,
@@ -1663,7 +1681,7 @@ class HomeAnswers extends ChangeNotifier {
   /// engineer's answers of 2026-12-03, the EU average being 2.9 m; before, 4 m). The backend counts the same.
   static const levelM = 3.0;
 
-  /// A building pulled down or a tree cut since the map was made (Timi, 2026-11-30): it no
+  /// A building pulled down or a tree cut since the map was made (Gál Timea, 2026-11-30): it no
   /// longer shades anything, so it is left out of the picture, the map and the sums. Their own
   /// building cannot go.
   void setAroundGone(String id, bool gone) {
@@ -1694,7 +1712,7 @@ class HomeAnswers extends ChangeNotifier {
   /// A tree's height when the person has not given one, m [our estimate].
   static const typicalTreeM = 8.0;
 
-  /// Trees at most this tall do not count for shade (Timi, 2026-11-29: only taller than 3 m).
+  /// Trees at most this tall do not count for shade (Gál Timea, 2026-11-29: only taller than 3 m).
   static const minTreeM = 3.0;
 
   /// The single trees from the map, after the buildings; a height the person gave stays.
@@ -2045,7 +2063,7 @@ class HomeAnswers extends ChangeNotifier {
       cuts != null && (cuts == PowerCuts.never || cutLength != null) && offGridPossible;
   /// Panels may go on the roof: the roof is picked as a free space, or the person is not sure.
   /// Then the building's type, age, material and renovation are asked even without heating, for
-  /// the roof's load (decided with Timi, 2026-11-21).
+  /// the roof's load (decided with Gál Timea, 2026-11-21).
   bool get roofInPlay => spaces.contains(Space.roof) || spaces.contains(Space.notSure);
 
   bool get oldBuilding => era == BuildEra.before1960 || era == BuildEra.from1960 || era == BuildEra.unknown;
@@ -2133,7 +2151,7 @@ class HomeAnswers extends ChangeNotifier {
       try {
         final prefs = await SharedPreferences.getInstance();
         // Kept for next time only once their own building is chosen (or there was none around
-        // to choose): a place picked on the map and nothing more is not kept (Timi, 2026-11-30).
+        // to choose): a place picked on the map and nothing more is not kept (Gál Timea, 2026-11-30).
         if (!worthKeeping) {
           await prefs.remove(_storageKey);
           return;
@@ -2145,7 +2163,7 @@ class HomeAnswers extends ChangeNotifier {
     });
   }
 
-  /// Whether the answers hold anything worth keeping on this device (Timi, 2026-11-30): something
+  /// Whether the answers hold anything worth keeping on this device (Gál Timea, 2026-11-30): something
   /// that can shade them, put in by the person (their own building chosen, or new things
   /// marked around it), or, with no building around to choose, the next question answered. A
   /// place picked on the map and nothing more is not kept: anyone can pick it again.

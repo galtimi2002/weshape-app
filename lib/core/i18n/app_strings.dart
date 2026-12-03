@@ -481,6 +481,8 @@ class AppStrings {
     required this.roofShapeLabel,
     required this.roofGable,
     required this.roofHip,
+    required this.roofGambrel,
+    required this.roofDutchGable,
     required this.zoneRoofWhole,
     required this.zoneSideLeft,
     required this.zoneSideRight,
@@ -703,6 +705,16 @@ class AppStrings {
     required this.sysLogBoiler,
     required this.sysPelletBoiler,
     required this.sysBiogas,
+    required this.roofSumFromDrawing,
+    required this.roofSumShape,
+    required this.roofSumRidge,
+    required this.roofSumPanels,
+    required this.roofSumUsable,
+    required this.roofSumWays,
+    required this.roofSumFlatPanels,
+    required this.roofSumNote,
+    required this.roofSumFix,
+    required this.roofSumNoPanels,
   });
 
   final String tagline;
@@ -790,16 +802,16 @@ class AppStrings {
   final String searchAddress;
   /// Use {country} where the country name goes.
   final String mapCountryHint;
-  /// The same on a phone-sized screen: tap instead of click (Timi, 2026-11-29).
+  /// The same on a phone-sized screen: tap instead of click (Gál Timea, 2026-11-29).
   final String mapCountryHintTouch;
 
   /// The address search cannot answer (its daily limit reached, or down): the team is told by
-  /// email; the place can still be clicked on the map (Timi, 2026-11-29).
+  /// email; the place can still be clicked on the map (Gál Timea, 2026-11-29).
   final String searchDown;
-  /// The same on a phone-sized screen: tap instead of click (Timi, 2026-11-29).
+  /// The same on a phone-sized screen: tap instead of click (Gál Timea, 2026-11-29).
   final String searchDownTouch;
   final String mapClickHint;
-  /// The same on a phone-sized screen: tap instead of click (Timi, 2026-11-29).
+  /// The same on a phone-sized screen: tap instead of click (Gál Timea, 2026-11-29).
   final String mapClickHintTouch;
   final String selectedPoint;
   final String exampleValuesNote;
@@ -840,7 +852,7 @@ class AppStrings {
   final String averageFlow;
   final String wettestMonth;
   final String noHydroDataHere;
-  /// The same on a phone-sized screen: tap instead of click (Timi, 2026-11-29).
+  /// The same on a phone-sized screen: tap instead of click (Gál Timea, 2026-11-29).
   final String noHydroDataHereTouch;
   final String ecologicalFlowNote;
   final String flatReachNote;
@@ -911,10 +923,10 @@ class AppStrings {
   /// While the report is being made on the server.
   final String reportMaking;
 
-  /// Things at the place the map does not show, several of them (Timi, 2026-11-29).
+  /// Things at the place the map does not show, several of them (Gál Timea, 2026-11-29).
   final String newTree;
 
-  /// A row of trees: drawn around on the map (Timi, 2026-11-29).
+  /// A row of trees: drawn around on the map (Gál Timea, 2026-11-29).
   final String newTreeRow;
 
   /// {tree}: the "A tree" choice.
@@ -933,21 +945,21 @@ class AppStrings {
   final String newEdit;
   final String newRemove;
 
-  /// The buildings at the place and around it, each with its height (Timi, 2026-11-29).
+  /// The buildings at the place and around it, each with its height (Gál Timea, 2026-11-29).
   final String newOtherQ;
   final String aroundTitle;
   final String aroundHint;
 
-  /// While the buildings and trees around load; the step waits (Timi, 2026-11-29).
+  /// While the buildings and trees around load; the step waits (Gál Timea, 2026-11-29).
   final String aroundLoading;
   final String map3dLoading;
   final String aroundLoadFailed;
   final String aroundHouse;
 
-  /// Another building around is the person's own: it becomes the one at the place (Timi, 2026-11-29).
+  /// Another building around is the person's own: it becomes the one at the place (Gál Timea, 2026-11-29).
   final String aroundMakeMine;
 
-  /// Choosing another building as theirs: one button, then a tap on the building (Timi, 2026-11-29).
+  /// Choosing another building as theirs: one button, then a tap on the building (Gál Timea, 2026-11-29).
   final String aroundNotMine;
   final String aroundPickMine;
 
@@ -975,7 +987,7 @@ class AppStrings {
   final String showAllFor;
   String showAllForCount(int n) => showAllFor.replaceAll('{n}', '$n');
 
-  /// Under the buildings around: their heights are our estimates, to check (Timi, 2026-11-29).
+  /// Under the buildings around: their heights are our estimates, to check (Gál Timea, 2026-11-29).
   final String aroundEstimate;
 
   /// How to count a building's levels: rows of windows, 3 m each (Gál Timea, 2026-11-29; 3 m since the engineer, 2026-12-03).
@@ -1011,7 +1023,7 @@ class AppStrings {
 
   /// Banner on the map while a place is being chosen for the assessment.
   final String pickOnMapHint;
-  /// The same on a phone-sized screen: tap instead of click (Timi, 2026-11-29).
+  /// The same on a phone-sized screen: tap instead of click (Gál Timea, 2026-11-29).
   final String pickOnMapHintTouch;
   final String pickConfirm;
   final String stepNumber;
@@ -1135,7 +1147,7 @@ class AppStrings {
   final String pelletPriceQ;
   String pelletPriceQFor(String amount) => pelletPriceQ.replaceAll('{amount}', amount);
 
-  /// Bottled gas in a winter and a summer month (decided with Timi, 2026-11-21).
+  /// Bottled gas in a winter and a summer month (decided with Gál Timea, 2026-11-21).
   final String bottlesWinterQ;
   final String bottlesSummerQ;
   final String bottlePriceQ;
@@ -1284,6 +1296,8 @@ class AppStrings {
   final String roofShapeLabel;
   final String roofGable;
   final String roofHip;
+  final String roofGambrel;
+  final String roofDutchGable;
   final String zoneRoofWhole;
   final String zoneSideLeft;
   final String zoneSideRight;
@@ -1305,11 +1319,11 @@ class AppStrings {
   final String newNo;
   final String newYes;
   final String newWhereHint;
-  /// The same on a phone-sized screen: tap instead of click (Timi, 2026-11-29).
+  /// The same on a phone-sized screen: tap instead of click (Gál Timea, 2026-11-29).
   final String newWhereHintTouch;
   final String newMapNote;
   final String newMarked;
-  /// The same on a phone-sized screen: tap instead of click (Timi, 2026-11-29).
+  /// The same on a phone-sized screen: tap instead of click (Gál Timea, 2026-11-29).
   final String newMarkedTouch;
   final String newSizeQ;
   final String newSizeSmall;
@@ -1321,10 +1335,10 @@ class AppStrings {
   final String treeTall;
   final String newDraw;
   final String newDrawHint;
-  /// The same on a phone-sized screen: tap instead of click (Timi, 2026-11-29).
+  /// The same on a phone-sized screen: tap instead of click (Gál Timea, 2026-11-29).
   final String newDrawHintTouch;
 
-  /// A row of trees is drawn as a line, and its length shown (Timi, 2026-11-29).
+  /// A row of trees is drawn as a line, and its length shown (Gál Timea, 2026-11-29).
   final String newDrawLine;
   final String newDrawLineHint;
 
@@ -1562,6 +1576,16 @@ class AppStrings {
   final String sysLogBoiler;
   final String sysPelletBoiler;
   final String sysBiogas;
+  final String roofSumFromDrawing;
+  final String roofSumShape;
+  final String roofSumRidge;
+  final String roofSumPanels;
+  final String roofSumUsable;
+  final String roofSumWays;
+  final String roofSumFlatPanels;
+  final String roofSumNote;
+  final String roofSumFix;
+  final String roofSumNoPanels;
 
   /// "Hi, Ada" in the current language.
   String greet(String name) => greeting.replaceAll('{name}', name);
@@ -1570,6 +1594,9 @@ class AppStrings {
   String stepNumberFor(int n) => stepNumber.replaceAll('{n}', '$n');
 
   // Measures arrive as finished text ("60 m²", "650 sq ft"): see core/units/units.dart.
+
+  /// "Worked out from your drawing: 50 cm stays free along the edges, 1 m round …"
+  String roofSumNoteFor(String edge, String clear) => roofSumNote.replaceAll('{edge}', edge).replaceAll('{clear}', clear);
 
   /// "about 60 m²"
   String aboutM2For(String area) => aboutM2.replaceAll('{area}', area);

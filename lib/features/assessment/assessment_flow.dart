@@ -27,6 +27,8 @@ import 'floor_numbers.dart';
 import 'home_3d.dart';
 import 'home_answers.dart';
 import 'page_frame.dart';
+import 'roof_card.dart';
+import 'roof_summary.dart';
 import 'submission.dart';
 
 /// The assessment tab: the questions of the home path, one screen at a time. Which screens
@@ -126,7 +128,7 @@ class _AssessmentFlowState extends State<AssessmentFlow> {
   }
 
   /// The last screen's button: after "check your answers?", the assessment is sent and kept with its
-  /// report number (decided with Timi, 2026-11-21: sent at the end with one button, every one kept).
+  /// report number (decided with Gál Timea, 2026-11-21: sent at the end with one button, every one kept).
   /// The answers stay in the app either way.
   Future<void> _finish() async {
     if (!await _confirmResult(context) || !mounted) return;
@@ -265,12 +267,12 @@ class _AssessmentFlowState extends State<AssessmentFlow> {
       'audience',
       'place',
       // Right after the place, over its map: what the map does not show yet (a new building,
-      // trees, a pool), so everything after can count with how the place really is (Timi,
+      // trees, a pool), so everything after can count with how the place really is (Gál Timea,
       // 2026-11-29).
       'newThing',
-      // Then their plot, round the building they said is theirs (Timi, 2026-11-29).
+      // Then their plot, round the building they said is theirs (Gál Timea, 2026-11-29).
       if (a.mainBuilding != null) 'plot',
-      // And their building in 3D, with its plot and what is round it (Timi, 2026-11-29).
+      // And their building in 3D, with its plot and what is round it (Gál Timea, 2026-11-29).
       if (a.mainBuilding != null) 'home3d',
       'uses',
       if (a.uses.contains(Use.heating)) ...[
@@ -311,7 +313,7 @@ class _AssessmentFlowState extends State<AssessmentFlow> {
         // The assessment keeps the units it was started in (the report uses them too).
         _a.unitSystem ??= context.units.system;
         final steps = _steps();
-        // A draft saved on the upkeep question, which is no longer asked (Timi, 2026-11-22), goes on at the priority.
+        // A draft saved on the upkeep question, which is no longer asked (Gál Timea, 2026-11-22), goes on at the priority.
         var index = steps.indexOf(_a.screen == 'upkeep' ? 'priority' : _a.screen);
         if (index < 0) index = _a.screen == 'followUps' ? steps.length - 2 : 0;
         final id = steps[index];
@@ -322,7 +324,7 @@ class _AssessmentFlowState extends State<AssessmentFlow> {
           onNext: index == steps.length - 1 ? null : () => _next(steps, index),
           onFirst: index == 0 ? null : () => _a.update((a) => a.screen = steps.first),
           onReset: _confirmReset,
-          // On every step (Timi, 2026-11-21): the answers are kept, and coming back goes on where it stopped.
+          // On every step (Gál Timea, 2026-11-21): the answers are kept, and coming back goes on where it stopped.
           onToMap: widget.onBackToMap,
           onFinish: _finish,
         );
@@ -1700,7 +1702,7 @@ String _useLabel(AppStrings t, Use v) => switch (v) {
 /// More than this in a month is unusual for a home: ask whether it is right.
 const _highKwhMonth = 3000.0;
 
-/// Under this a month's electricity is very little for a home (Timi, 2026-11-21): a note asks.
+/// Under this a month's electricity is very little for a home (Gál Timea, 2026-11-21): a note asks.
 const _lowKwhMonth = 50.0;
 
 bool _twice(List<int> months) => months.toSet().length < months.length;
@@ -2116,7 +2118,7 @@ class _GasStepState extends State<_GasStep> {
   }
 }
 
-/// The units the person chose decide, not the country (decided with Timi): kg, or lb in US units.
+/// The units the person chose decide, not the country (decided with Gál Timea): kg, or lb in US units.
 BottleUnit _defaultBottleUnit(UnitSystem system) => system == UnitSystem.us ? BottleUnit.lb : BottleUnit.kg;
 
 String _woodUnitLabel(AppStrings t, WoodUnit v) => switch (v) {
@@ -2178,7 +2180,7 @@ class _FuelsStepState extends State<_FuelsStep> {
     final wood = a.sources.contains(Source.wood);
     final pellets = a.sources.contains(Source.pellets);
     final hasWood = wood && (a.firewoodAmount ?? 0) > 0;
-    // "Next" only once everything on the page is answered (Timi, 2026-11-21; it used to let people
+    // "Next" only once everything on the page is answered (Gál Timea, 2026-11-21; it used to let people
     // go on after a warning). "I don't know" for the kind of wood counts as an answer.
     final complete = (!a.sources.contains(Source.district) ||
             (a.districtPerMonth != null &&
@@ -2580,8 +2582,26 @@ class _SizesStep extends StatelessWidget {
           ],
         );
 
+    // With the roof drawn (their building's outline and the 3D step), its size and the way it
+    // faces come from the drawing: they are shown, not asked (Gál Timea, 2026-12-03).
+    final drawn = RoofSummary.of(a);
     final roofPart = [
-      if (a.spaces.contains(Space.roof) || notSure) ...[
+      if ((a.spaces.contains(Space.roof) || notSure) && drawn != null) ...[
+        RoofCard(
+          answers: a,
+          summary: drawn,
+          onFix: () => a.update((x) => x.screen = 'home3d'),
+          // Only a roof they picked can be left out; with "not sure" we look at it anyway.
+          onNoPanels: !a.spaces.contains(Space.roof)
+              ? null
+              : () => a.update((x) {
+                    x.spaces.remove(Space.roof);
+                    // Nothing left to size: back to where the places are picked.
+                    if (!x.hasPlaces) x.screen = 'spaces';
+                  }),
+        ),
+        _gap,
+      ] else if (a.spaces.contains(Space.roof) || notSure) ...[
         SubQuestion(t.sizeRoofLabel),
         sizes(
           Space.roof,
@@ -2651,8 +2671,8 @@ class _SizesStep extends StatelessWidget {
       if (a.spaces.contains(Space.land)) Space.land,
       if (a.spaces.contains(Space.balcony)) Space.balcony,
     ];
-    final complete = shown.every((s) => a.sizeOf(s).size != null || (a.sizeOf(s).exactM2 ?? 0) > 0) &&
-        (!shown.contains(Space.roof) || a.facing != null) &&
+    final complete = shown.every((s) => (s == Space.roof && drawn != null) || a.sizeOf(s).size != null || (a.sizeOf(s).exactM2 ?? 0) > 0) &&
+        (!shown.contains(Space.roof) || drawn != null || a.facing != null) &&
         (!shown.contains(Space.balcony) || a.balconyFacing != null);
     return _StepPage(
       nav: nav,
@@ -3032,6 +3052,8 @@ class _ExcludeStepState extends State<_ExcludeStep> {
         label: (v) => switch (v) {
           RoofShape.gable => t.roofGable,
           RoofShape.hip => t.roofHip,
+          RoofShape.gambrel => t.roofGambrel,
+          RoofShape.dutchGable => t.roofDutchGable,
           RoofShape.flat => t.faceFlat,
         },
         selected: a.roofShape,
@@ -3388,7 +3410,7 @@ class _OverMapPageState extends State<_OverMapPage> {
 /// Places whose country was looked up already (for how floors are numbered there).
 final _countryAsked = <AssessmentPlace>{};
 
-/// The person's building in 3D (Timi, 2026-11-29): its real outline and height, with the plot,
+/// The person's building in 3D (Gál Timea, 2026-11-29): its real outline and height, with the plot,
 /// the roads, the trees and the buildings round it. Only the building changes: its roof (shape
 /// and pitch), what is on the roof (a tap puts it there) and its balconies.
 class _HomeStep extends StatelessWidget {
@@ -3407,7 +3429,7 @@ class _HomeStep extends StatelessWidget {
   /// Whether their flat reaches a corner of the block that turns outwards, and if so on which
   /// end of its side (1: where the side ends, 0: where it starts), the side round the corner
   /// and where on it a balcony goes (as far from the corner as half the flat's depth): a
-  /// second balcony may go there (Timi, 2026-11-30).
+  /// second balcony may go there (Gál Timea, 2026-11-30).
   static (int, int, double)? _cornerOf(HomeModel? model, Map<String, dynamic>? f) {
     if (model == null || f == null) return null;
     final pts = model.outline;
@@ -3495,7 +3517,7 @@ class _HomeStep extends StatelessWidget {
       if (len2 < 1e-6) return;
       final along = (at - pa).dot(d) / len2;
       final level = (at.z / HomeAnswers.levelM).floor() + 1;
-      // Put near an end of the wall (within 1.5 m): kept in that corner (Timi, 2026-11-30).
+      // Put near an end of the wall (within 1.5 m): kept in that corner (Gál Timea, 2026-11-30).
       final len = math.sqrt(len2);
       final end = along * len < 1.5 ? 0 : (1 - along) * len < 1.5 ? 1 : null;
       a.update((x) => tool == 'flat' ? x.setFlatSpot(i, along, level, end: end) : x.addBalcony(i, along, level));
@@ -3590,7 +3612,7 @@ class _HomeStep extends StatelessWidget {
       );
     }
     if (block) {
-      // A flat in a block: one part after the other (Timi, 2026-11-30): the building, where
+      // A flat in a block: one part after the other (Gál Timea, 2026-11-30): the building, where
       // the flat is and how big, its windows and balconies close up, its yard, then all of it
       // to check.
       final page = a.homePage.clamp(0, 4);
@@ -3653,7 +3675,7 @@ class _HomeStep extends StatelessWidget {
       final body = switch (page) {
         0 => <Widget>[
             // Always the real levels (ground floor 0). Where floors are numbered otherwise, a
-            // note tells how, so people count the real level themselves (Timi, 2026-11-30: not
+            // note tells how, so people count the real level themselves (Gál Timea, 2026-11-30: not
             // every block has a lift).
             FieldLabel(t.blockFloorsQ),
             NumberField(
@@ -3696,10 +3718,10 @@ class _HomeStep extends StatelessWidget {
               }(),
           ],
         1 => <Widget>[
-            // Round blocks and odd-shaped flats: a rough rectangle is enough (Timi, 2026-11-30).
+            // Round blocks and odd-shaped flats: a rough rectangle is enough (Gál Timea, 2026-11-30).
             _NoteLine(t.flatApproxNote),
             const SizedBox(height: 8),
-            // Coming later (Timi, 2026-11-30): drawing flats that are not rectangles.
+            // Coming later (Gál Timea, 2026-11-30): drawing flats that are not rectangles.
             Wrap(
               spacing: 8,
               runSpacing: 4,
@@ -4020,12 +4042,15 @@ class _HomeStep extends StatelessWidget {
           label: (v) => switch (v) {
             RoofShape.gable => t.roofGable,
             RoofShape.hip => t.roofHip,
+            RoofShape.gambrel => t.roofGambrel,
+            RoofShape.dutchGable => t.roofDutchGable,
             RoofShape.flat => t.faceFlat,
           },
           selected: a.roofDrawn,
           onSelect: a.setRoofShape,
         ),
-        if (a.roofDrawn != RoofShape.flat) ...[
+        // A gambrel roof has its own two pitches (steep below, shallow above).
+        if (a.roofDrawn != RoofShape.flat && a.roofDrawn != RoofShape.gambrel) ...[
           const SizedBox(height: 14),
           FieldLabel(t.roofPitchLabel),
           ChoiceChips<RoofPitch>(
@@ -4090,7 +4115,7 @@ class _HomeStep extends StatelessWidget {
   }
 }
 
-/// The person's plot (Timi, 2026-11-29): our estimate round their building shows on the map,
+/// The person's plot (Gál Timea, 2026-11-29): our estimate round their building shows on the map,
 /// and they drag its corners to where it really ends, or say they have none of their own.
 class _PlotStep extends StatelessWidget {
   const _PlotStep({required this.answers, required this.nav});
@@ -4340,7 +4365,7 @@ class _NewThingStepState extends State<_NewThingStep> {
       ],
     ];
     // Continue while still drawing keeps the drawing ("Done" is only needed to add more).
-    // Their own building must be chosen first (Timi, 2026-11-30): the plot, the 3D home and the
+    // Their own building must be chosen first (Gál Timea, 2026-11-30): the plot, the 3D home and the
     // shade all start from it. Only when no buildings were found around can it go on without.
     final needsMine = !a.aroundLoading && a.mainBuilding == null && a.around.any((b) => b['kind'] != 'tree');
     if (needsMine) {
@@ -4434,7 +4459,7 @@ class _NewThingStepState extends State<_NewThingStep> {
         ),
       ],
       // Or drawn on the map: press and drag from one corner to the opposite one, as often as
-      // needed; "Done" keeps it. A single tree is only a point (Timi, 2026-11-29).
+      // needed; "Done" keeps it. A single tree is only a point (Gál Timea, 2026-11-29).
       if (kind != NewThingKind.tree) ...[
       const SizedBox(height: 12),
       Wrap(
@@ -4569,7 +4594,7 @@ class _NewThingStepState extends State<_NewThingStep> {
     final picked = a.aroundPicked;
     final pickedTree = a.around.any((b) => b['id'] == picked && b['kind'] == 'tree');
     // The buildings: the first few and the one picked. The trees: one group, opened on demand
-    // (Timi, 2026-11-29: one row per tree was too long a list).
+    // (Gál Timea, 2026-11-29: one row per tree was too long a list).
     final buildingRows = <int>[
       for (var i = 0; i < a.around.length; i++)
         if (a.around[i]['kind'] != 'tree') i,
@@ -4692,7 +4717,7 @@ class _NewThingStepState extends State<_NewThingStep> {
                   ),
                     ],
                   ),
-                  // Pulled down or cut since the map was made (Timi, 2026-11-30): it shades
+                  // Pulled down or cut since the map was made (Gál Timea, 2026-11-30): it shades
                   // nothing any more. Not for their own building.
                   if (b['main'] != true)
                     Padding(
@@ -4959,13 +4984,15 @@ List<_Face> _houseFaces(RoofShape shape) {
     _Face([p(0, 0), p(0, 8), p(0, 8, eave), p(0, 0, eave)]),
     _Face([p(10, 0), p(10, 8), p(10, 8, eave), p(10, 0, eave)]),
     ...switch (shape) {
-      RoofShape.gable => [
+      RoofShape.gable || RoofShape.gambrel => [
           _Face([p(0, 0, _wallH), p(0, 8, _wallH), p(0, 4, _ridgeH)]),
           _Face([p(10, 0, _wallH), p(10, 8, _wallH), p(10, 4, _ridgeH)]),
           _Face([p(-o, 8 + o, oz), p(10 + o, 8 + o, oz), p(10 + o, 4, _ridgeH), p(-o, 4, _ridgeH)], zone: Zone.roofFront),
           _Face([p(-o, -o, oz), p(10 + o, -o, oz), p(10 + o, 4, _ridgeH), p(-o, 4, _ridgeH)], zone: Zone.roofBack),
         ],
-      RoofShape.hip => [
+      // The sketch shows a gambrel roof as a gable one, a Dutch gable as a hipped one: the parts
+      // that can be kept free are the same.
+      RoofShape.hip || RoofShape.dutchGable => [
           _Face([p(-o, 8 + o, oz), p(10 + o, 8 + o, oz), p(6.5, 4, _ridgeH), p(3.5, 4, _ridgeH)], zone: Zone.roofFront),
           _Face([p(-o, -o, oz), p(10 + o, -o, oz), p(6.5, 4, _ridgeH), p(3.5, 4, _ridgeH)], zone: Zone.roofBack),
           _Face([p(-o, -o, oz), p(-o, 8 + o, oz), p(3.5, 4, _ridgeH)], zone: Zone.roofLeft),
@@ -5062,7 +5089,12 @@ class _House3D extends StatefulWidget {
   State<_House3D> createState() => _House3DState();
 }
 
-String _houseAsset(RoofShape shape, int quarter) => 'assets/house/${shape.name}_$quarter.png';
+/// The pictures of the sketch: a gambrel roof drawn as a gable one, a Dutch gable as a hipped one.
+String _houseAsset(RoofShape shape, int quarter) => 'assets/house/${switch (shape) {
+      RoofShape.gambrel => RoofShape.gable,
+      RoofShape.dutchGable => RoofShape.hip,
+      _ => shape,
+    }.name}_$quarter.png';
 
 class _House3DState extends State<_House3D> {
   int _quarter = 0;

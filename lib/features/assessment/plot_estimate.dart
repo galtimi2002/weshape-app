@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 
 /// Our first guess at a person's plot, from the map: a rectangle round their building, turned
-/// like it, reaching halfway to the next building and stopping at the roads (Timi, 2026-11-29:
+/// like it, reaching halfway to the next building and stopping at the roads (Gál Timea, 2026-11-29:
 /// nobody knows how big anyone's plot is, so the person moves its corners to where it really
 /// ends).
 class PlotEstimate {

@@ -10,7 +10,7 @@ import '../../core/theme/weshape_palette.dart';
 import 'page_frame.dart';
 
 /// Saved assessments: every kept assessment with its report number, place and dates, and its report as a
-/// PDF saved under the report number, WSE-….pdf (Timi, 2026-11-22). Comparing is still "Soon".
+/// PDF saved under the report number, WSE-….pdf (Gál Timea, 2026-11-22). Comparing is still "Soon".
 class SavedAssessmentsPage extends StatefulWidget {
   const SavedAssessmentsPage({super.key, required this.onNew});
 

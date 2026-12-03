@@ -80,7 +80,7 @@ class _HomeScreenState extends State<HomeScreen> {
   /// "Assess this place" on the map card: the place becomes the assessment's, and the
   /// assessment opens at the place step so the person sees it and continues from there.
   ///
-  /// With an assessment of another place under way, it asks first (Timi, 2026-11-21): finish that
+  /// With an assessment of another place under way, it asks first (Gál Timea, 2026-11-21): finish that
   /// one (back to where it stopped, this place left out), or start a new one here (the old one is
   /// deleted). Closing the question stays on the map. Picking a point for the assessment's own
   /// place step is not a new assessment, so it does not ask.

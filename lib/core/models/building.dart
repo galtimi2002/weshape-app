@@ -204,7 +204,7 @@ class MapTree {
     ];
   }
 
-  /// The tree in 3D, as the map draws it (Timi chose a round crown, 2026-11-29): a trunk,
+  /// The tree in 3D, as the map draws it (Gál Timea chose a round crown, 2026-11-29): a trunk,
   /// and a round crown built from thin round slices stacked on each other. Each slice is a
   /// feature with its base `b` and top `h` (m) and its colour `col`; all carry the tree's id,
   /// and the trunk its label.

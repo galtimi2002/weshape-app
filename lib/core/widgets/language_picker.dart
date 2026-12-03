@@ -4,7 +4,7 @@ import '../i18n/app_localizations.dart';
 import '../i18n/languages.dart';
 import '../theme/weshape_palette.dart';
 
-/// Every language in a list with a search field on top (Timi, 2026-11-30: there are too many
+/// Every language in a list with a search field on top (Gál Timea, 2026-11-30: there are too many
 /// to scroll through): typing a few letters of its own name, its English name or its code
 /// finds it. Returns the code picked, or null.
 Future<String?> showLanguagePicker(BuildContext context, String current) => showDialog<String>(

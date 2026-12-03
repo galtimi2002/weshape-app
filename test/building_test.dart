@@ -161,7 +161,7 @@ void main() {
     a.dispose();
   });
 
-  group('several things marked on the map (Timi, 2026-11-29)', () {
+  group('several things marked on the map (Gál Timea, 2026-11-29)', () {
     test('five trees, a pool and a building: each its own, the tree height offered again', () {
       final a = HomeAnswers()..newThing = true;
       a.update((x) => x.markAt(46.7473, 23.4937));

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:weshape_app/core/widgets/beckon.dart';
 
-/// The ring round "Assess this place" (Timi, 2026-12-01): it keeps growing and fading like the map dot's ring,
+/// The ring round "Assess this place" (Gál Timea, 2026-12-01): it keeps growing and fading like the map dot's ring,
 /// and stands still when the system asks for less motion.
 void main() {
   Widget app({bool still = false}) => MaterialApp(

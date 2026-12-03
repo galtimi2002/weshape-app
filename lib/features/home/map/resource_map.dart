@@ -651,7 +651,7 @@ class _ResourceMapState extends State<ResourceMap> {
   void _syncInteractive() {
     // The assessment's question about something new uses the map too.
     // While the surroundings of the assessment's place load, the map takes no clicks (a second
-    // pick would start another read; Timi, 2026-11-29).
+    // pick would start another read; Gál Timea, 2026-11-29).
     final loading = widget.peek != null && (!_peekBuildingsIn || !_peekTreesIn);
     final interactive =
         (ModalRoute.of(context)?.isCurrent ?? true) && (widget.active || widget.peek != null) && !loading;
@@ -980,7 +980,7 @@ class _ResourceMapState extends State<ResourceMap> {
         attribution: _solarAttribution,
       );
       final countryName = widget.countryCode == null ? null : Countries.nameOf(widget.countryCode!, language);
-      // Phone-sized: "tap" instead of "click" (Timi, 2026-11-29).
+      // Phone-sized: "tap" instead of "click" (Gál Timea, 2026-11-29).
       final touch = MediaQuery.sizeOf(context).width < 700;
       final hint = _selection != null || countryName == null
           ? (touch ? t.mapClickHintTouch : t.mapClickHint)
@@ -1637,7 +1637,7 @@ class _ResultCard extends StatelessWidget {
   bool get _isBio => resource == _Resource.biomass;
 
   /// The card has its answer: the place's data, or why there is none. Until then (still loading) the "Assess this
-  /// place" button is not shown, so it appears, and starts to move, with the answer (Timi, 2026-12-01).
+  /// place" button is not shown, so it appears, and starts to move, with the answer (Gál Timea, 2026-12-01).
   bool get _answered =>
       selection.error != null ||
       (_isBio
@@ -1722,7 +1722,7 @@ class _ResultCard extends StatelessWidget {
                 padding: const EdgeInsets.only(top: 0),
                 child: Align(
                   alignment: AlignmentDirectional.centerEnd,
-                  // A frame with a ring growing out of it, like the place's dot on the map (Timi, 2026-12-01).
+                  // A frame with a ring growing out of it, like the place's dot on the map (Gál Timea, 2026-12-01).
                   child: Beckon(
                     key: const ValueKey('assess-place'),
                     // Dark blue, light blue, pale grey; lighter blues in the dark theme.

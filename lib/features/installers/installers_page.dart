@@ -11,7 +11,7 @@ import '../../core/theme/weshape_palette.dart';
 import '../../core/web/open_link.dart';
 import '../assessment/page_frame.dart';
 
-/// The installing companies (Timi, 2026-11-30): only the person's country is set at first, everything
+/// The installing companies (Gál Timea, 2026-11-30): only the person's country is set at first, everything
 /// else they narrow themselves (region, categories), and the list is always alphabetical. A company
 /// shows its website and, on "Call", its phone number to copy; nothing about the person goes to it.
 class InstallersPage extends StatefulWidget {
@@ -28,7 +28,7 @@ class InstallersPage extends StatefulWidget {
 const installerFrameLight = Color(0xFF15A94B);
 const installerFrameDark = Color(0xFF1F9A54);
 
-/// Corners: rounded, but only a little (Timi, 2026-11-30).
+/// Corners: rounded, but only a little (Gál Timea, 2026-11-30).
 const _radius = 6.0;
 
 class _InstallersPageState extends State<InstallersPage> {
@@ -300,8 +300,8 @@ class _Item<T> {
   final bool Function(String query) matches;
 }
 
-/// A small field (170 px, Timi: the country and region fields smaller) whose list opens downward right under
-/// it, with a search box on top (Timi, 2026-12-01: not a menu jumping over the field, and searchable). The
+/// A small field (170 px, Gál Timea: the country and region fields smaller) whose list opens downward right under
+/// it, with a search box on top (Gál Timea, 2026-12-01: not a menu jumping over the field, and searchable). The
 /// search ignores case and accents: "iasi" finds Iași. [all], when given, is the first row and clears the
 /// choice (the region field's "every region").
 class _SearchDropdown<T> extends StatefulWidget {

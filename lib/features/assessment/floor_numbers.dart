@@ -1,4 +1,4 @@
-/// How the floors of a building are numbered on its lift buttons where it stands (Timi,
+/// How the floors of a building are numbered on its lift buttons where it stands (Gál Timea,
 /// 2026-11-30): in some countries the ground floor is the 1st, in some numbers are left out (4,
 /// 14, 24 … where 4 sounds like "death"; 13 in the West). We still ask the real level (ground
 /// floor 0) and tell people how the numbers map to it there. It goes by the country the

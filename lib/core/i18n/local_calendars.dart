@@ -1,4 +1,4 @@
-/// Calendars that bills use instead of the Gregorian one (decided with Timi, 2026-11-21): in Iran the
+/// Calendars that bills use instead of the Gregorian one (decided with Gál Timea, 2026-11-21): in Iran the
 /// Solar Hijri (Persian) calendar, in Ethiopia the Ethiopian one, in Nepal Bikram Sambat. The month
 /// pickers there show the local month, with the Gregorian month it mostly falls in after it; the
 /// answers stay Gregorian months (0–11).
