@@ -726,6 +726,20 @@ class AppStrings {
     required this.gardenDrawTitle,
     required this.gardenDrawNote,
     required this.gardenDrawClear,
+    required this.homeNotOnMap,
+    required this.homeDrawnTitle,
+    required this.homeNearest,
+    required this.homeRoad,
+    required this.homeAddPart,
+    required this.homePartApart,
+    required this.homeSizeApart,
+    required this.homeCover,
+    required this.homeCoverBlock,
+    required this.heightTooLow,
+    required this.homeCoverOff,
+    required this.homeCoverTree,
+    required this.homeOnRoad,
+    required this.homeRoadOk,
     required this.landElsewhereSoon,
   });
 
@@ -982,6 +996,9 @@ class AppStrings {
   /// {n}: its number in the list.
   final String aroundBuilding;
   String aroundBuildingFor(int n) => aroundBuilding.replaceAll('{n}', '$n');
+  String homeCoversFor(int n) => homeCover.replaceAll('{n}', '$n');
+  String heightTooLowFor(int n, String min) => heightTooLow.replaceAll('{n}', '$n').replaceAll('{min}', min);
+  String homeCoversTreeFor(int n) => homeCoverTree.replaceAll('{n}', '$n');
 
   /// A tree from the map around the place. {n}: its number among the trees.
   final String aroundTree;
@@ -1609,6 +1626,20 @@ class AppStrings {
   final String gardenDrawTitle;
   final String gardenDrawNote;
   final String gardenDrawClear;
+  final String homeNotOnMap;
+  final String homeDrawnTitle;
+  final String homeNearest;
+  final String homeRoad;
+  final String homeAddPart;
+  final String homePartApart;
+  final String homeSizeApart;
+  final String homeCover;
+  final String homeCoverBlock;
+  final String heightTooLow;
+  final String homeCoverOff;
+  final String homeCoverTree;
+  final String homeOnRoad;
+  final String homeRoadOk;
   final String landElsewhereSoon;
 
   /// "Hi, Ada" in the current language.

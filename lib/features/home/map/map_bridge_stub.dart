@@ -60,7 +60,7 @@ class _NoMap implements MapBridge {
   @override
   void setDrawing(String geoJson, Color color) {}
   @override
-  void setDrawMode(bool on, {bool line = false}) {}
+  void setDrawMode(bool on, {bool line = false, double? solid, bool keep = false}) {}
   @override
   Stream<List<List<double>>> get drawn => const Stream.empty();
   @override

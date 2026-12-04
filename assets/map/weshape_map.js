@@ -266,28 +266,55 @@
     } else {
       map.addSource('ws-drawing', { type: 'geojson', data: data });
       map.addLayer({ id: 'ws-drawing-fill', type: 'fill', source: 'ws-drawing',
-        filter: ['==', ['geometry-type'], 'Polygon'], paint: { 'fill-color': color, 'fill-opacity': 0.25 } });
+        filter: ['all', ['==', ['geometry-type'], 'Polygon'], ['!', ['has', 'home']]],
+        paint: { 'fill-color': color, 'fill-opacity': 0.25 } });
+      // A building the person drew stands up as tall as it is, in the colour of their own (2026-12-04).
+      map.addLayer({ id: 'ws-drawing-home', type: 'fill-extrusion', source: 'ws-drawing',
+        filter: ['all', ['==', ['geometry-type'], 'Polygon'], ['has', 'home']],
+        paint: { 'fill-extrusion-color': '#2F6FED', 'fill-extrusion-height': ['coalesce', ['get', 'height'], 3],
+          'fill-extrusion-opacity': 0.85, 'fill-extrusion-vertical-gradient': true } });
       map.addLayer({ id: 'ws-drawing-line', type: 'line', source: 'ws-drawing',
-        filter: ['in', ['geometry-type'], ['literal', ['Polygon', 'LineString']]],
+        filter: ['all', ['in', ['geometry-type'], ['literal', ['Polygon', 'LineString']]], ['!', ['has', 'measure']]],
         paint: { 'line-color': color, 'line-width': 2.5, 'line-dasharray': [2, 1.5] } });
       map.addLayer({ id: 'ws-drawing-corner', type: 'circle', source: 'ws-drawing',
-        filter: ['==', ['geometry-type'], 'Point'],
+        filter: ['all', ['==', ['geometry-type'], 'Point'], ['!', ['has', 'label']]],
         paint: { 'circle-radius': 5, 'circle-color': '#FFFFFF', 'circle-stroke-width': 2.5, 'circle-stroke-color': color } });
+      // A drawn building's gaps to what is nearest, and lengths written on the map (2026-12-04).
+      map.addLayer({ id: 'ws-drawing-measure', type: 'line', source: 'ws-drawing',
+        filter: ['has', 'measure'],
+        paint: { 'line-color': '#1E2A3A', 'line-width': 1.5 } });
+      map.addLayer({ id: 'ws-drawing-label', type: 'symbol', source: 'ws-drawing',
+        filter: ['all', ['==', ['geometry-type'], 'Point'], ['has', 'label']],
+        layout: { 'text-field': ['get', 'label'], 'text-font': ['Noto Sans Bold'], 'text-size': 12,
+          'text-allow-overlap': true },
+        paint: { 'text-color': '#1E2A3A', 'text-halo-color': '#FFFFFF', 'text-halo-width': 1.8 } });
     }
-    ['ws-drawing-fill', 'ws-drawing-line', 'ws-drawing-corner'].forEach(function (id) { map.moveLayer(id); });
+    ['ws-drawing-fill', 'ws-drawing-home', 'ws-drawing-line', 'ws-drawing-corner', 'ws-drawing-measure', 'ws-drawing-label']
+      .forEach(function (id) { if (map.getLayer(id)) map.moveLayer(id); });
     map.setPaintProperty('ws-drawing-fill', 'fill-color', color);
     map.setPaintProperty('ws-drawing-line', 'line-color', color);
     map.setPaintProperty('ws-drawing-corner', 'circle-stroke-color', color);
+    map.setPaintProperty('ws-drawing-home', 'fill-extrusion-color', (state.buildings && state.buildings.color) || '#2F6FED');
   }
 
   // A rectangle drawn by pressing on the map and dragging to the opposite corner. The map
   // does not move meanwhile; letting go reports the four corners as [[lat, lon], ...].
   var drag = null;
 
+  // The rectangle lies on the ground, as the buildings do: the map is tilted, so a rectangle on
+  // the screen would be a trapezium on the ground. Its sides run along the screen's across and up
+  // directions as they lie on the ground (the map's bearing), from where the press started to
+  // where the pointer is (Gál Timea, 2026-12-04).
   function drawRing(a, b) {
-    return [[a[0], a[1]], [b[0], a[1]], [b[0], b[1]], [a[0], b[1]]].map(function (p) {
-      var ll = map.unproject(p);
-      return [ll.lng, ll.lat];
+    var A = map.unproject(a), B = map.unproject(b);
+    var M = 111195, k = Math.cos(A.lat * Math.PI / 180);
+    var bx = (B.lng - A.lng) * M * k, by = (B.lat - A.lat) * M;
+    var br = map.getBearing() * Math.PI / 180;
+    var ex = Math.cos(br), ey = -Math.sin(br);
+    var nx = Math.sin(br), ny = Math.cos(br);
+    var de = bx * ex + by * ey, dn = bx * nx + by * ny;
+    return [[0, 0], [de * ex, de * ey], [de * ex + dn * nx, de * ey + dn * ny], [dn * nx, dn * ny]].map(function (p) {
+      return [A.lng + p[0] / (M * k), A.lat + p[1] / M];
     });
   }
 
@@ -307,9 +334,14 @@
     applyDrawing();
   }
 
+  // Their own building stands up while it is drawn (state.drawSolid metres), seen from the side
+  // as the map's buildings are, not only once it is done; with state.drawKeep the parts drawn
+  // before stay while a new one is drawn (Gál Timea, 2026-12-04).
   function showRing(ring) {
     var color = (state.drawing && state.drawing.color) || '#2E9D5B';
-    var features = [{ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [ring.concat([ring[0]])] } }]
+    var props = state.drawSolid > 0 ? { home: true, height: state.drawSolid } : {};
+    var kept = (state.drawKeep && drag && drag.before) || [];
+    var features = kept.concat([{ type: 'Feature', properties: props, geometry: { type: 'Polygon', coordinates: [ring.concat([ring[0]])] } }])
       .concat(ring.map(function (c) { return { type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: c } }; }));
     state.drawing = { geojson: { type: 'FeatureCollection', features: features }, color: color };
     applyDrawing();
@@ -330,7 +362,10 @@
     if (e.preventDefault) e.preventDefault();
     if (e.originalEvent && e.originalEvent.cancelable) e.originalEvent.preventDefault();
     var p = canvasPoint(e.originalEvent);
-    drag = { start: p, last: p };
+    var was = state.drawing && state.drawing.geojson && state.drawing.geojson.features;
+    drag = { start: p, last: p, before: (was || []).filter(function (f) {
+      return f.properties && f.properties.home;
+    }) };
     window.addEventListener('mousemove', drawMove, true);
     window.addEventListener('touchmove', drawMove, { capture: true, passive: false });
     window.addEventListener('mouseup', drawEnd, true);
@@ -1148,9 +1183,11 @@
 
     /** On: pressing and dragging on the map draws a rectangle instead of moving the map. */
     /** [line]: a straight line from where the press starts to where it ends (a row of trees). */
-    setDrawMode: function (on, line) {
+    setDrawMode: function (on, line, solid, keep) {
       state.drawMode = !!on;
       state.drawLine = !!line;
+      state.drawSolid = +solid || 0;
+      state.drawKeep = !!keep;
       if (drag) drawEnd();
       drag = null;
       whenLoaded(function () {

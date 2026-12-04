@@ -85,7 +85,9 @@ abstract class MapBridge {
 
   /// On: pressing and dragging on the map draws a rectangle (reported on [drawn]) instead
   /// of moving the map.
-  void setDrawMode(bool on, {bool line = false});
+  /// [solid]: the rectangle stands up this many metres while it is drawn, as the buildings do
+  /// (their own building); [keep]: what is already drawn stays while a new part is drawn.
+  void setDrawMode(bool on, {bool line = false, double? solid, bool keep = false});
 
   /// The corners [latitude, longitude] of each rectangle drawn in draw mode.
   Stream<List<List<double>>> get drawn;

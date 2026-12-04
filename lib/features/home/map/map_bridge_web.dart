@@ -34,7 +34,7 @@ extension type _WeShapeMapJs._(JSObject _) implements JSObject {
   external void setBuildings(String geojson, String color);
   external void setOverlayVisible(bool visible);
   external void setDrawing(String geojson, String color);
-  external void setDrawMode(bool on, bool line);
+  external void setDrawMode(bool on, bool line, double solid, bool keep);
   external void setOnDraw(JSFunction fn);
   external void setOnRoads(JSFunction fn);
   external void setPlot(String json, String color, bool editable);
@@ -215,7 +215,8 @@ class _WebMapBridge implements MapBridge {
   void setBuildings(String geoJson, Color color) => _run((m) => m.setBuildings(geoJson, cssColor(color)));
 
   @override
-  void setDrawMode(bool on, {bool line = false}) => _run((m) => m.setDrawMode(on, line));
+  void setDrawMode(bool on, {bool line = false, double? solid, bool keep = false}) =>
+      _run((m) => m.setDrawMode(on, line, solid ?? 0, keep));
 
   @override
   Stream<List<List<double>>> get drawn => _drawn.stream;

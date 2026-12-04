@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/models/building.dart';
 import '../../core/units/units.dart';
 import 'free_area.dart';
+import 'home_union.dart';
 import 'plot_estimate.dart';
 
 /// Who the assessment is for (question 1). Only [home] is open for now.
@@ -1176,6 +1177,275 @@ class HomeAnswers extends ChangeNotifier {
     }
   }
 
+  /// The sides of their drawn building, m: the rectangle as drawn (turning keeps them).
+  /// Null when it is drawn as several parts (each side is written on the map then).
+  (double, double)? get drawnHomeSides {
+    final parts = homeParts(drawnHome);
+    if (parts.length != 1) return null;
+    final c = parts.single;
+    if (c.length < 3) return null;
+    return (_metresBetween(c[0], c[1]), _metresBetween(c[1], c[2]));
+  }
+
+  /// Where to read what is around their drawn building: its middle and its corners
+  /// [latitude, longitude], to about 10 m (so the map reads them once, not at each small change).
+  /// Null when none is drawn.
+  List<(double, double)>? get drawnHomeReadPoints {
+    final ring = _lonLat(drawnHome?['outline']);
+    if (ring.isEmpty) return null;
+    double r(double v) => (v * 1e4).round() / 1e4;
+    final lat = ring.map((c) => c[1]).reduce((x, y) => x + y) / ring.length;
+    final lon = ring.map((c) => c[0]).reduce((x, y) => x + y) / ring.length;
+    // The corners only for a big drawing: within 20 m of its middle, what is 30 m from its sides
+    // is read with the middle (50 m round it), and each point read takes a while.
+    final far = ring.any((c) => _metresBetween([lat, lon], [c[1], c[0]]) > 20);
+    final points = <(double, double)>[
+      (r(lat), r(lon)),
+      if (far) for (final c in ring) (r(c[1]), r(c[0])),
+    ];
+    return points.toSet().toList();
+  }
+
+  /// The map's buildings and trees their drawn building covers or touches (id, number, a tree):
+  /// a building maybe pulled down since the map was made, or their own building drawn there by
+  /// the map in another shape; a tree maybe cut. The drawing is allowed, with a word of warning
+  /// and a way to take each off (Gál Timea, 2026-12-04).
+  List<(String, int, bool)> get drawnHomeCovers {
+    final gaps = drawnHomeGaps(count: 1000);
+    final numbers = aroundNumbers;
+    // The small trees too (no number): in the way all the same, though they cast no shade.
+    final ring = [for (final p in _lonLat(drawnHome?['outline'])) (p[0], p[1])];
+    final small = <(String, int, bool)>[];
+    if (ring.length >= 3) {
+      final lat0 = ring.first.$2;
+      const m = 111195.0;
+      final k = math.cos(lat0 * math.pi / 180);
+      final house = [for (final c in ring) ((c.$1 - ring.first.$1) * m * k, (c.$2 - lat0) * m)];
+      for (final t in smallTrees) {
+        if (smallTreesGone.contains(t.id)) continue;
+        final p = ((t.lon - ring.first.$1) * m * k, (t.lat - lat0) * m);
+        final (d, _, _) = _gap(house, [p], closed: false);
+        if (d < ((t.heightM ?? minTreeM) * 0.3).clamp(1.0, 6.0)) small.add((t.id, 0, true));
+      }
+    }
+    return [
+      ...small,
+      for (final g in gaps)
+        if (g.kind == HomeGapKind.building ? g.metres < 0.01 : g.kind == HomeGapKind.tree && g.metres < _crownOf(g.number))
+          for (final e in numbers.entries)
+            if (e.value == g.number &&
+                around.any((b) => b['id'] == e.key && (b['kind'] == 'tree') == (g.kind == HomeGapKind.tree)))
+              (e.key, e.value, g.kind == HomeGapKind.tree),
+    ];
+  }
+
+  /// The crown radius of tree number [n], m, as the map draws it (0.3 × its height, 1–6 m): a
+  /// tree whose crown reaches under their building counts as covered, not only its trunk.
+  double _crownOf(int? n) {
+    final numbers = aroundNumbers;
+    for (final b in around) {
+      if (b['kind'] == 'tree' && numbers[b['id']] == n) {
+        return (((b['heightM'] as num?)?.toDouble() ?? typicalTreeM) * 0.3).clamp(1.0, 6.0);
+      }
+    }
+    return 0;
+  }
+
+  /// Their drawn building touches or stands on a road of the map (its half width included), and
+  /// they have not chosen to ignore it: then it is theirs to answer for (Gál Timea, 2026-12-04).
+  bool get drawnHomeOnRoad {
+    final b = drawnHome;
+    if (b == null || b['roadOk'] == true) return false;
+    return drawnHomeGaps(count: 0).any((g) => g.kind == HomeGapKind.road && g.metres < 0.5);
+  }
+
+  /// "Ignore": the road their drawn building touches is left as it is (until it is drawn anew).
+  void setDrawnHomeRoadOk() {
+    final b = drawnHome;
+    if (b == null) return;
+    _placeDrawnHome({...b, 'roadOk': true});
+  }
+
+  static double _metresBetween(List<double> a, List<double> b) {
+    const m = 111195.0;
+    final k = math.cos(a[0] * math.pi / 180);
+    return math.sqrt(math.pow((b[0] - a[0]) * m, 2) + math.pow((b[1] - a[1]) * m * k, 2));
+  }
+
+  /// How far their drawn building is from the nearest buildings and trees around (the map's,
+  /// still there) and from the nearest road, so they can see whether they drew it in the right
+  /// place (Gál Timea, 2026-12-04). Nearest first: up to [count] buildings and trees, then the
+  /// road. Each with where the gap starts and ends, [latitude, longitude], for the map.
+  List<HomeGap> drawnHomeGaps({int count = 3}) {
+    final home = drawnHome;
+    if (home == null) return const [];
+    final ring = [for (final p in _lonLat(home['outline'])) [p[1], p[0]]];
+    if (ring.length < 3) return const [];
+    final lat0 = ring.map((c) => c[0]).reduce((x, y) => x + y) / ring.length;
+    final lon0 = ring.map((c) => c[1]).reduce((x, y) => x + y) / ring.length;
+    const m = 111195.0;
+    final k = math.cos(lat0 * math.pi / 180);
+    (double, double) xy(List<double> c) => ((c[1] - lon0) * m * k, (c[0] - lat0) * m);
+    List<double> back((double, double) p) => [lat0 + p.$2 / m, lon0 + p.$1 / (m * k)];
+    final house = [for (final c in ring) xy(c)];
+    final numbers = aroundNumbers;
+    final found = <HomeGap>[];
+    for (final b in around) {
+      if (b['id'] == drawnHomeId || b['gone'] == true) continue;
+      final id = b['id'] as String;
+      if (b['kind'] == 'tree') {
+        final lat = (b['lat'] as num?)?.toDouble(), lon = (b['lon'] as num?)?.toDouble();
+        if (lat == null || lon == null) continue;
+        final (d, from, to) = _gap(house, [xy([lat, lon])], closed: false);
+        found.add(HomeGap(HomeGapKind.tree, numbers[id], d, back(from), back(to)));
+      } else {
+        final other = [for (final p in _lonLat(b['outline'])) xy([p[1], p[0]])];
+        if (other.length < 3) continue;
+        final (d, from, to) = _gap(house, other, closed: true);
+        found.add(HomeGap(HomeGapKind.building, numbers[id], d, back(from), back(to)));
+      }
+    }
+    found.sort((x, y) => x.metres.compareTo(y.metres));
+    HomeGap? road;
+    for (final (half, line) in roads) {
+      final pts = [for (final c in line) xy(c)];
+      if (pts.length < 2) continue;
+      final (d, from, to) = _gap(house, pts, closed: false);
+      final gap = HomeGap(HomeGapKind.road, null, math.max(0.0, d - half), back(from), back(to));
+      if (road == null || gap.metres < road.metres) road = gap;
+    }
+    return [...found.take(count), if (road != null) road];
+  }
+
+  /// The shortest gap between the house's outline and another shape (a closed outline, a line,
+  /// or one point): its length, m, and its two ends. Zero when they touch or overlap.
+  static (double, (double, double), (double, double)) _gap(
+      List<(double, double)> house, List<(double, double)> other, {required bool closed}) {
+    ((double, double), double) nearest((double, double) p, (double, double) a, (double, double) b) {
+      final dx = b.$1 - a.$1, dy = b.$2 - a.$2;
+      final len2 = dx * dx + dy * dy;
+      final t = len2 == 0 ? 0.0 : (((p.$1 - a.$1) * dx + (p.$2 - a.$2) * dy) / len2).clamp(0.0, 1.0);
+      final q = (a.$1 + t * dx, a.$2 + t * dy);
+      return (q, math.sqrt(math.pow(p.$1 - q.$1, 2) + math.pow(p.$2 - q.$2, 2)));
+    }
+
+    List<((double, double), (double, double))> sides(List<(double, double)> pts, bool loop) => [
+          for (var i = 0; i + 1 < pts.length; i++) (pts[i], pts[i + 1]),
+          if (loop && pts.length > 2) (pts.last, pts.first),
+        ];
+
+    var best = double.infinity;
+    var from = house.first, to = other.first;
+    // From each corner of the other shape to the house's sides, and back.
+    for (final p in other) {
+      for (final (a, b) in sides(house, true)) {
+        final (q, d) = nearest(p, a, b);
+        if (d < best) (best, from, to) = (d, q, p);
+      }
+    }
+    for (final p in house) {
+      if (other.length == 1) break;
+      for (final (a, b) in sides(other, closed)) {
+        final (q, d) = nearest(p, a, b);
+        if (d < best) (best, from, to) = (d, p, q);
+      }
+    }
+    if (other.length == 1 && _insideXY(house, other.first)) best = 0;
+    if (closed && (_insideXY(other, house.first) || _insideXY(house, other.first))) best = 0;
+    // A side crossing one of the house's (a road straight through it, both ends outside): they
+    // touch where they cross, though no corner is near the other.
+    if (best > 0 && other.length > 1) {
+      for (final (a, b) in sides(house, true)) {
+        for (final (c, d) in sides(other, closed)) {
+          final r = (b.$1 - a.$1, b.$2 - a.$2), q = (d.$1 - c.$1, d.$2 - c.$2);
+          final den = r.$1 * q.$2 - r.$2 * q.$1;
+          if (den.abs() < 1e-12) continue;
+          final t = ((c.$1 - a.$1) * q.$2 - (c.$2 - a.$2) * q.$1) / den;
+          final u = ((c.$1 - a.$1) * r.$2 - (c.$2 - a.$2) * r.$1) / den;
+          if (t >= 0 && t <= 1 && u >= 0 && u <= 1) {
+            final x = (a.$1 + t * r.$1, a.$2 + t * r.$2);
+            return (0, x, x);
+          }
+        }
+      }
+    }
+    return (best, from, to);
+  }
+
+  static bool _insideXY(List<(double, double)> ring, (double, double) p) {
+    var inside = false;
+    for (var i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      final (xi, yi) = ring[i];
+      final (xj, yj) = ring[j];
+      if ((yi > p.$2) != (yj > p.$2) && p.$1 < (xj - xi) * (p.$2 - yi) / (yj - yi) + xi) inside = !inside;
+    }
+    return inside;
+  }
+
+  /// [geojson] with their drawn building added, for the map: the map's own data does not have it.
+  /// With [length] (metres written as the person reads them), its sides are written along them,
+  /// and the gaps to what is nearest are drawn with their lengths ([drawnHomeGaps]).
+  String? withDrawnHome(String? geojson, {String Function(double metres)? length}) {
+    final b = drawnHome;
+    final ring = b == null ? const <List<double>>[] : _lonLat(b['outline']);
+    if (ring.length < 3) return geojson;
+    final features = <Object?>[
+      if (geojson != null) ...((jsonDecode(geojson) as Map)['features'] as List),
+      {
+        'type': 'Feature',
+        // Stands up on the map as tall as it is.
+        'properties': <String, Object?>{'home': true, 'height': (b!['heightM'] as num?)?.toDouble() ?? 3.0},
+        'geometry': {
+          'type': 'Polygon',
+          'coordinates': [
+            [...ring, ring.first],
+          ],
+        },
+      },
+    ];
+    if (length != null) {
+      // Each side's length at its middle ([lon, lat]).
+      for (var i = 0; i < ring.length; i++) {
+        final a = ring[i], c = ring[(i + 1) % ring.length];
+        final side = _metresBetween([a[1], a[0]], [c[1], c[0]]);
+        // A rectangle: two of its sides say it all; several parts: every side.
+        if (homeParts(b).length == 1 && i >= 2) break;
+        if (side < 1) continue;
+        features.add({
+          'type': 'Feature',
+          'properties': <String, Object?>{'label': length(side)},
+          'geometry': {
+            'type': 'Point',
+            'coordinates': [(a[0] + c[0]) / 2, (a[1] + c[1]) / 2],
+          },
+        });
+      }
+      for (final g in drawnHomeGaps()) {
+        if (g.metres < 0.5) continue;
+        features.add({
+          'type': 'Feature',
+          'properties': <String, Object?>{'measure': true},
+          'geometry': {
+            'type': 'LineString',
+            'coordinates': [
+              [g.from[1], g.from[0]],
+              [g.to[1], g.to[0]],
+            ],
+          },
+        });
+        features.add({
+          'type': 'Feature',
+          'properties': <String, Object?>{'label': length(g.metres)},
+          'geometry': {
+            'type': 'Point',
+            'coordinates': [(g.from[1] + g.to[1]) / 2, (g.from[0] + g.to[0]) / 2],
+          },
+        });
+      }
+    }
+    return jsonEncode({'type': 'FeatureCollection', 'features': features});
+  }
+
   /// The free parts drawn, as GeoJSON for the map; null when there are none.
   String? get gardenPartsGeoJson => gardenParts.isEmpty
       ? null
@@ -1212,6 +1482,270 @@ class HomeAnswers extends ChangeNotifier {
 
   /// "This is not my building" was pressed: the next building tapped becomes theirs. Not saved.
   bool aroundChoosing = false;
+
+  /// The id of the building the person drew because the map does not have it (a new house, a
+  /// village the map has not reached): every assessment is of a home, so there is always one
+  /// (Gál Timea, 2026-12-04). It stands in [around] like a building of the map, with `drawn`,
+  /// its rectangle (`corners`, [latitude, longitude]) and its turn (`rotation`, degrees).
+  static const drawnHomeId = 'drawn-home';
+
+  /// Drawing their building on the map: a drag draws its rectangle, until "Done". Not saved.
+  bool drawingHome = false;
+
+  /// Their building as they drew it, if they did.
+  Map<String, dynamic>? get drawnHome => around.where((b) => b['id'] == drawnHomeId).firstOrNull;
+
+  /// "My building isn't on the map": from now on a drag draws it.
+  void startDrawingHome() {
+    drawingHome = true;
+    aroundChoosing = false;
+  }
+
+  /// "Done", or "Cancel" before anything was drawn.
+  /// How tall their building stands while it is drawn: as drawn so far, else from the floors
+  /// answered, else one floor.
+  double get drawingHomeHeightM {
+    final h = (drawnHome?['heightM'] as num?)?.toDouble();
+    if (h != null && h > 0) return h;
+    final n = floors;
+    return n != null && n > 0 ? n * levelM : levelM;
+  }
+
+  void endDrawingHome() {
+    drawingHome = false;
+    homeAddingPart = false;
+    homePartApart = false;
+  }
+
+  /// The sizes typed for a part did not keep their building in one piece, so they were not
+  /// taken (Gál Timea, 2026-12-04). Not saved.
+  bool homeSizeApart = false;
+
+  /// The two sides of part [i] of their drawn building, m: from its first corner to the second
+  /// (its length) and from the second to the third (its width). Null if there is no such part.
+  (double, double)? homePartSides(int i) {
+    final parts = homeParts(drawnHome);
+    if (i < 0 || i >= parts.length || parts[i].length < 4) return null;
+    final c = parts[i];
+    return (_metresBetween(c[0], c[1]), _metresBetween(c[1], c[2]));
+  }
+
+  /// Part [i] of their drawn building made [length] × [width] m, typed in rather than drawn
+  /// (Gál Timea, 2026-12-04): its first corner stays and its sides keep their directions. Sizes
+  /// that would leave the parts apart are not taken ([homeSizeApart]): it must be one building.
+  void setHomePartSides(int i, {double? length, double? width}) {
+    final b = drawnHome;
+    final parts = homeParts(b);
+    if (b == null || i < 0 || i >= parts.length || parts[i].length < 4) return;
+    final c = parts[i];
+    const m = 111195.0;
+    final k = math.cos(c[0][0] * math.pi / 180);
+    List<double> metres(List<double> p) => [(p[1] - c[0][1]) * m * k, (p[0] - c[0][0]) * m];
+    final u = metres(c[1]), w = metres(c[3]);
+    final lu = math.sqrt(u[0] * u[0] + u[1] * u[1]), lw = math.sqrt(w[0] * w[0] + w[1] * w[1]);
+    if (lu < 0.01 || lw < 0.01) return;
+    final su = (length ?? lu).clamp(1.0, 300.0) / lu, sw = (width ?? lw).clamp(1.0, 300.0) / lw;
+    List<double> at(double x, double y) => [c[0][0] + y / m, c[0][1] + x / (m * k)];
+    final part = [
+      c[0],
+      at(u[0] * su, u[1] * su),
+      at(u[0] * su + w[0] * sw, u[1] * su + w[1] * sw),
+      at(w[0] * sw, w[1] * sw),
+    ];
+    final next = [...parts]..[i] = part;
+    if (unionOutline(next) == null) {
+      homeSizeApart = true;
+      return;
+    }
+    homeSizeApart = false;
+    _placeDrawnHome({...b, 'parts': next});
+  }
+
+  /// "Draw it again": the drawing goes, and a drag draws it anew (the map stays where it is).
+  void redrawHome() {
+    around = [for (final b in around) if (b['id'] != drawnHomeId) b];
+    if (aroundMine == drawnHomeId) aroundMine = null;
+    drawingHome = true;
+    homeAddingPart = false;
+    homePartApart = false;
+    homeSizeApart = false;
+  }
+
+  /// At most this many rectangles make up a drawn building (a house, an extension, a garage).
+  static const maxHomeParts = 3;
+
+  /// "Add another part": the next rectangle drawn is added to their building instead of
+  /// replacing its last part. Not saved.
+  bool homeAddingPart = false;
+
+  /// The last rectangle drawn did not join their building, so it was not taken: it must be one
+  /// building (Gál Timea, 2026-12-04). Not saved.
+  bool homePartApart = false;
+
+  void addHomePart() {
+    homeAddingPart = true;
+    homePartApart = false;
+    drawingHome = true;
+  }
+
+  /// The rectangles their building is drawn as, corners [latitude, longitude] (before turning).
+  static List<List<List<double>>> homeParts(Map<String, dynamic>? b) {
+    if (b == null) return const [];
+    List<List<double>> corners(Object? list) => [
+          for (final c in (list as List?) ?? const [])
+            if (c is List && c.length >= 2) [(c[0] as num).toDouble(), (c[1] as num).toDouble()],
+        ];
+    final parts = b['parts'];
+    if (parts is List) return [for (final p in parts) corners(p)];
+    return [corners(b['corners'])];
+  }
+
+  /// A rectangle drawn for their building (corners [latitude, longitude]): it becomes theirs,
+  /// with the floors given before (3 m each), else a typical height for its size. It replaces
+  /// the last part drawn, or is added to them after "Add another part"; a part that does not
+  /// join the others is not taken.
+  void setDrawnHome(List<List<double>> corners) {
+    if (corners.length < 3) return;
+    final old = drawnHome;
+    final before = homeParts(old);
+    final part = [for (final c in corners) [c[0], c[1]]];
+    final parts = before.isEmpty
+        ? [part]
+        : homeAddingPart && before.length < maxHomeParts
+            ? [...before, part]
+            : [...before.sublist(0, before.length - 1), part];
+    if (unionOutline(parts) == null) {
+      homePartApart = true;
+      return;
+    }
+    homePartApart = false;
+    homeAddingPart = false;
+    final n = (old?['floors'] as num?)?.toInt() ?? floors;
+    final entry = <String, dynamic>{
+      'id': drawnHomeId,
+      'kind': 'building',
+      'main': true,
+      'drawn': true,
+      'parts': parts,
+      'rotation': (old?['rotation'] as num?)?.toDouble() ?? 0.0,
+      'from': 'person',
+    };
+    if (n != null && n > 0) entry['floors'] = n;
+    // A height given before stays; else the floors already known give it.
+    final set = (old?['heightSetM'] as num?)?.toDouble() ?? (n != null && n > 0 ? n * levelM : null);
+    if (set != null) entry['heightSetM'] = set;
+    _placeDrawnHome(entry);
+  }
+
+  /// Their drawn building turned (degrees, clockwise) to lie as on the map.
+  void setDrawnHomeRotation(double degrees) {
+    final b = drawnHome;
+    if (b == null) return;
+    _placeDrawnHome({...b, 'rotation': degrees});
+  }
+
+  /// How many floors their drawn building has; its height is then floors × [levelM] (it can be
+  /// typed over afterwards). Also the answer to "how many floors" later on, so it is not asked
+  /// twice. Null (the field emptied): no floors given, which "Next" waits for again.
+  void setDrawnHomeFloors(int? n) {
+    final b = drawnHome;
+    if (b == null) return;
+    if (n == null || n <= 0) {
+      floors = null;
+      _placeDrawnHome({...b}..remove('floors'));
+      return;
+    }
+    floors = n;
+    // New floors: the height follows them, over one typed in before, and counts as given.
+    _placeDrawnHome({...b, 'floors': n, 'heightSetM': n * levelM});
+  }
+
+  /// Their drawn building's whole height typed in, m (Gál Timea, 2026-12-04): it stands so tall
+  /// whatever its floors say, until the floors are changed. Null (the field emptied): no height
+  /// given, which "Next" waits for again.
+  void setDrawnHomeHeight(double? m) {
+    final b = drawnHome;
+    if (b == null) return;
+    if (m == null || m <= 0) {
+      _placeDrawnHome({...b}..remove('heightSetM'));
+      return;
+    }
+    _placeDrawnHome({...b, 'heightSetM': m.clamp(1.0, 300.0)});
+  }
+
+  /// The least height of one floor, m (Gál Timea, 2026-12-04): a building given more floors
+  /// than its height holds (4 floors, 1 m) is a typing mistake.
+  static const minLevelM = 2.0;
+
+  /// The least height [b]'s floors need, m; null when it has no floors given.
+  static double? minHeightFor(Map<String, dynamic> b) {
+    final n = (b['floors'] as num?)?.toInt();
+    return n != null && n > 0 ? n * minLevelM : null;
+  }
+
+  /// [b]'s height is lower than its floors need: outlined in red, and "Next" waits.
+  static bool heightTooLow(Map<String, dynamic> b) {
+    final min = minHeightFor(b), h = (b['heightM'] as num?)?.toDouble();
+    return min != null && h != null && h < min - 0.01;
+  }
+
+  /// A building (theirs or one around, still standing) lower than its floors need.
+  bool get anyHeightTooLow =>
+      around.any((b) => b['kind'] != 'tree' && b['gone'] != true && heightTooLow(b));
+
+  /// The height field of a building or tree around emptied (Gál Timea, 2026-12-04): its height
+  /// is needed (shade), so the field is outlined in red and "Next" waits for a new one; the one
+  /// it had still counts meanwhile. Its floors may stay empty.
+  void setAroundHeightEmpty(String id) {
+    if (id == drawnHomeId) return setDrawnHomeHeight(null);
+    for (final b in around) {
+      if (b['id'] == id) b['heightEmpty'] = true;
+    }
+  }
+
+  /// A height emptied around and not given again (one pulled down or cut does not count).
+  bool get aroundNeedsHeight => around.any((b) => b['heightEmpty'] == true && b['gone'] != true);
+
+  /// Their own building (drawn, or one of the map's) still waits for its floors: both its floors
+  /// and its height must be given before going on; for the buildings around they are optional
+  /// (Gál Timea, 2026-12-04). The field is outlined in red and "Next" stays off.
+  bool get mainNeedsFloors {
+    final b = mainBuilding;
+    return b != null && b['floors'] == null;
+  }
+
+  /// Their own building's height is not given yet: drawn, none typed (floors fill it in); one of
+  /// the map's, no floors and only our guess from its size (a height in the map's data counts).
+  bool get mainNeedsHeight {
+    final b = mainBuilding;
+    if (b == null) return false;
+    if (b['id'] == drawnHomeId) return b['heightSetM'] == null;
+    if (b['heightEmpty'] == true) return true;
+    if (b['floors'] != null) return false;
+    return b['from'] != 'person' && b['from'] != 'map';
+  }
+
+  void _placeDrawnHome(Map<String, dynamic> entry) {
+    final union = unionOutline(homeParts(entry));
+    if (union == null) return;
+    final ring = turned(union, (entry['rotation'] as num?)?.toDouble() ?? 0);
+    final area = outlineArea(ring);
+    final n = (entry['floors'] as num?)?.toInt();
+    entry['outline'] = [for (final c in ring) [c[1], c[0]]];
+    entry['areaM2'] = area;
+    // As typed in, else its floors × 3 m, else one floor: not guessed from its size, they set it
+    // (Gál Timea, 2026-12-04).
+    final set = (entry['heightSetM'] as num?)?.toDouble();
+    entry['heightM'] = set ?? (n != null && n > 0 ? n * levelM : levelM);
+    entry['main'] = true;
+    around = [
+      entry,
+      for (final b in around)
+        if (b['id'] != drawnHomeId) b['kind'] == 'tree' ? b : {...b, 'main': false},
+    ];
+    aroundMine = drawnHomeId;
+    aroundPicked = null;
+  }
 
   /// Reading the buildings and trees around: "loading", "ready" or "failed" (or slow: after
   /// [aroundWaitLimit] the step goes on without them). Not saved.
@@ -1759,13 +2293,16 @@ class HomeAnswers extends ChangeNotifier {
     final trees = [for (final b in around) if (b['kind'] == 'tree') b];
     // A building chosen as theirs that is not around any more (another place): forgotten.
     final ids = {if (found.building != null) found.building!.id, for (final b in found.nearby) b.id};
-    if (aroundMine != null && !ids.contains(aroundMine)) aroundMine = null;
-    final mine = aroundMine;
+    // Their building as they drew it stays theirs when the map is read again.
+    final drawn = drawnHome;
+    if (aroundMine != null && aroundMine != drawnHomeId && !ids.contains(aroundMine)) aroundMine = null;
+    final mine = drawn != null ? drawnHomeId : aroundMine;
     final all = [
       if (found.building != null) (found.building!, mine == null || found.building!.id == mine),
       for (final b in found.nearby) (b, b.id == mine),
     ];
     around = [
+      if (drawn != null) drawn,
       for (final (b, main) in all)
         () {
           final old = before[b.id];
@@ -1781,6 +2318,8 @@ class HomeAnswers extends ChangeNotifier {
             if (b.roofShape != null) 'roofShape': b.roofShape,
             'heightM': h,
             'from': from,
+            // Marked pulled down before the map was read again (around their drawn building).
+            if (old?['gone'] == true && !main) 'gone': true,
           };
         }(),
       ...trees,
@@ -1795,6 +2334,10 @@ class HomeAnswers extends ChangeNotifier {
   /// longer shades anything, so it is left out of the picture, the map and the sums. Their own
   /// building cannot go.
   void setAroundGone(String id, bool gone) {
+    if (smallTrees.any((t) => t.id == id)) {
+      gone ? smallTreesGone.add(id) : smallTreesGone.remove(id);
+      return;
+    }
     for (final b in around) {
       if (b['id'] != id || b['main'] == true) continue;
       if (gone) {
@@ -1807,6 +2350,8 @@ class HomeAnswers extends ChangeNotifier {
 
   /// The person counted a building's levels (rows of windows): its height is levels × 4 m.
   void setAroundFloors(String id, int? n) {
+    // Their drawn building: as on its own panel, so both say the same.
+    if (id == drawnHomeId) return setDrawnHomeFloors(n);
     for (final b in around) {
       if (b['id'] != id) continue;
       if (n == null || n <= 0) {
@@ -1819,6 +2364,12 @@ class HomeAnswers extends ChangeNotifier {
     }
   }
 
+  /// The trees around up to [minTreeM] tall: shown on the map, not counted for shade.
+  List<MapTree> smallTrees = const [];
+
+  /// Those of [smallTrees] taken off the map (cut, or to be cut when they build).
+  Set<String> smallTreesGone = {};
+
   /// A tree's height when the person has not given one, m [our estimate].
   static const typicalTreeM = 8.0;
 
@@ -1827,6 +2378,9 @@ class HomeAnswers extends ChangeNotifier {
 
   /// The single trees from the map, after the buildings; a height the person gave stays.
   void setAroundTrees(List<MapTree> found) {
+    // Trees up to [minTreeM] cast no shade worth counting: kept apart, only so that one under
+    // their drawn building is still in the way until taken off the map (Gál Timea, 2026-12-04).
+    smallTrees = [for (final t in found) if ((t.heightM ?? typicalTreeM) <= minTreeM) t];
     found = [for (final t in found) if ((t.heightM ?? typicalTreeM) > minTreeM) t];
     final before = {for (final b in around) b['id']: b};
     around = [
@@ -1853,8 +2407,10 @@ class HomeAnswers extends ChangeNotifier {
 
   /// The person's own height for a building; none: back to the suggested one.
   void setAroundHeight(String id, double? m) {
+    if (id == drawnHomeId) return setDrawnHomeHeight(m);
     for (final b in around) {
       if (b['id'] != id) continue;
+      b.remove('heightEmpty');
       if (m == null || m <= 0) {
         final (h, from) = b['kind'] == 'tree'
             ? (typicalTreeM, 'typical')
@@ -1866,7 +2422,9 @@ class HomeAnswers extends ChangeNotifier {
         b['from'] = 'person';
         // Typed metres that no longer match the levels counted: the levels go.
         final f = b['floors'];
-        if (f is num && (f * levelM - m).abs() > 0.05) b.remove('floors');
+        // Not for their own building: both its floors and its height are asked (a high roof, a
+        // tall ground floor), so one does not undo the other (Gál Timea, 2026-12-04).
+        if (f is num && (f * levelM - m).abs() > 0.05 && b['main'] != true) b.remove('floors');
       }
     }
   }
@@ -1910,6 +2468,8 @@ class HomeAnswers extends ChangeNotifier {
     ];
     final inside = candidates.firstWhere((c) => aroundAt(c[0], c[1]) == id, orElse: () => [cLat, cLon]);
     place = AssessmentPlace(lat: inside[0], lon: inside[1], title: before.title, detail: before.detail, country: before.country);
+    // A building of the map chosen: the one they drew goes.
+    if (id != drawnHomeId) around = [for (final x in around) if (x['id'] != drawnHomeId) x];
     for (final x in around) {
       if (x['kind'] != 'tree') x['main'] = x['id'] == id;
     }
@@ -1925,6 +2485,7 @@ class HomeAnswers extends ChangeNotifier {
     final before = place;
     if (before == null) return;
     place = AssessmentPlace(lat: lat, lon: lon, title: before.title, detail: before.detail, country: before.country);
+    around = [for (final x in around) if (x['id'] != drawnHomeId) x];
     aroundMine = null;
     aroundPicked = null;
     aroundChoosing = false;
@@ -2206,7 +2767,11 @@ class HomeAnswers extends ChangeNotifier {
 
   bool get hasPlaces => spaces.isNotEmpty && !spaces.contains(Space.nowhere);
 
-  void setFloors(int value) => update((a) => a.floors = value);
+  void setFloors(int value) => update((a) {
+        a.floors = value;
+        // Their drawn building is as tall as its floors.
+        if (a.drawnHome != null) a.setDrawnHomeFloors(value);
+      });
 
   /// A house and a flat have different places: the places picked go with the type.
   void setType(BuildingType value) => update((a) {
@@ -2405,6 +2970,7 @@ class HomeAnswers extends ChangeNotifier {
         'things': [for (var i = 0; i < things.length; i++) i == editing ? _editorJson() : things[i]],
         'around': around,
         'aroundMine': aroundMine,
+        if (smallTreesGone.isNotEmpty) 'smallTreesGone': smallTreesGone.toList(),
         'plot': plotShown,
         'plotByPerson': plotByPerson,
         'plotFor': plotFor,
@@ -2546,6 +3112,7 @@ class HomeAnswers extends ChangeNotifier {
           if (t is Map) Map<String, dynamic>.from(t),
     ];
     aroundMine = j['aroundMine'] as String?;
+    smallTreesGone = {for (final id in (j['smallTreesGone'] as List?) ?? const []) id as String};
     // Only a plot the person shaped is kept; the estimate is worked out again.
     plot = j['plotByPerson'] == true && j['plot'] is List
         ? [
@@ -2584,4 +3151,19 @@ class HomeAnswers extends ChangeNotifier {
           if (_enum(Zone.values, e.key) case final Zone z) z: ZoneKeep.fromJson(e.value),
     };
   }
+}
+
+/// What a gap from their drawn building leads to.
+enum HomeGapKind { building, tree, road }
+
+/// A gap from their drawn building to something around it: what, its number in the list (for a
+/// building or tree), how long, m, and where it starts and ends, [latitude, longitude].
+class HomeGap {
+  const HomeGap(this.kind, this.number, this.metres, this.from, this.to);
+
+  final HomeGapKind kind;
+  final int? number;
+  final double metres;
+  final List<double> from;
+  final List<double> to;
 }

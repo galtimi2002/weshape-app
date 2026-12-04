@@ -285,7 +285,18 @@ class MultiChips<T> extends StatelessWidget {
 /// A [NumberField] for a metric amount, shown and typed in the person's units (sq ft, cords …).
 /// [value] and [onChanged] stay metric.
 class MeasureField extends StatelessWidget {
-  const MeasureField({super.key, required this.value, required this.measure, required this.onChanged, this.width = 140, this.hint});
+  const MeasureField({
+    super.key,
+    required this.value,
+    required this.measure,
+    required this.onChanged,
+    this.width = 140,
+    this.hint,
+    this.missing = false,
+  });
+
+  /// Outlined thinly in red: an answer is still needed here before going on.
+  final bool missing;
 
   final double? value;
   final Measure measure;
@@ -304,6 +315,7 @@ class MeasureField extends StatelessWidget {
       suffix: u.symbol(measure),
       width: width,
       hint: hint,
+      missing: missing,
       wholeExpected: measure == Measure.area,
       onChanged: (typed) => onChanged(typed == null ? null : u.fromDisplay(typed, measure)),
     );
@@ -383,7 +395,12 @@ class NumberField extends StatefulWidget {
     this.hint,
     this.money = false,
     this.wholeExpected = false,
+    this.missing = false,
   });
+
+  /// Outlined thinly in red: an answer is still needed here, and "Next" waits for it (Gál
+  /// Timea, 2026-12-04).
+  final bool missing;
 
   /// Amounts that are normally large (kWh or m³ a month, m² of a home): a dot or comma followed by
   /// three digits ("1,200") then gets a note asking whether 1200 was meant.
@@ -421,6 +438,9 @@ class _NumberFieldState extends State<NumberField> {
   @override
   void didUpdateWidget(NumberField oldWidget) {
     super.didUpdateWidget(oldWidget);
+    // Only a value changed from outside is written in: one the app did not take (the sizes of a
+    // drawn building that would leave it in two pieces) leaves what is being typed alone.
+    if (widget.value == oldWidget.value) return;
     final parsed = double.tryParse(_controller.text.replaceAll(',', '.').replaceAll(' ', ''));
     if (parsed != widget.value) _controller.text = _format(widget.value);
   }
@@ -472,6 +492,12 @@ class _NumberFieldState extends State<NumberField> {
                 ),
           suffixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
           contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+          enabledBorder: widget.missing
+              ? OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(11),
+                  borderSide: BorderSide(color: p.error, width: 1),
+                )
+              : null,
         ),
         onChanged: (text) {
           final t = text.replaceAll(',', '.').replaceAll(' ', '');

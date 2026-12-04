@@ -198,22 +198,46 @@ class _HomeScreenState extends State<HomeScreen> {
                             : null,
                         // Every thing marked; the one being worked on with its outline.
                         // The free part of the garden: the parts drawn, and drawing more by dragging.
-                        peekShape: _answers.screen == 'gardenFree'
-                            ? _answers.gardenPartsGeoJson
-                            : _answers.newThing == true
-                                ? _answers.thingsGeoJson
-                                : null,
-                        peekDrawing: _answers.screen == 'gardenFree' || (_answers.newThing == true && _answers.drawingNew),
-                        peekDrawLine: _answers.screen != 'gardenFree' && _answers.newKind == NewThingKind.treeRow,
+                        // Their building, when they drew it (the map's data does not have it).
+                        peekShape: _answers.withDrawnHome(
+                            _answers.screen == 'gardenFree'
+                                ? _answers.gardenPartsGeoJson
+                                : _answers.newThing == true
+                                    ? _answers.thingsGeoJson
+                                    : null,
+                            // Its sides and its gaps to what is around, while it is worked on.
+                            length: _answers.screen == 'newThing'
+                                ? (m) => context.units.round(m, Measure.length)
+                                : null),
+                        // Their building drawn: none of the map's buildings is theirs.
+                        peekNoMain: _answers.drawnHome != null,
+                        peekDrawing: _answers.screen == 'gardenFree' ||
+                            (_answers.screen == 'newThing' && _answers.drawingHome) ||
+                            (_answers.newThing == true && _answers.drawingNew),
+                        // Their building stands up while it is drawn, not only once it is done.
+                        peekDrawSolid: _answers.screen == 'newThing' && _answers.drawingHome
+                            ? _answers.drawingHomeHeightM
+                            : null,
+                        // The buildings and trees around their building as they drew it, too.
+                        peekMoreAt: _answers.drawnHomeReadPoints,
+                        peekDrawKeep: _answers.screen == 'newThing' && _answers.drawingHome && _answers.homeAddingPart,
+                        peekDrawLine: _answers.screen != 'gardenFree' &&
+                            !_answers.drawingHome &&
+                            _answers.newKind == NewThingKind.treeRow,
                         // A double click marks where a thing is, once the answer is "yes": it moves
                         // the one being worked on, or starts the next one.
                         onPeekMark: (lat, lon) {
-                          if (_answers.screen != 'newThing' || _answers.newThing != true || _answers.drawingNew) return;
+                          if (_answers.screen != 'newThing' || _answers.newThing != true || _answers.drawingNew || _answers.drawingHome) {
+                            return;
+                          }
                           _answers.update((x) => x.markAt(lat, lon));
                         },
                         // Its outline, drawn as a rectangle by dragging.
-                        onPeekDrawn: (corners) => _answers.update(
-                            (x) => x.screen == 'gardenFree' ? x.addGardenPart(corners) : x.setNewOutline(corners)),
+                        onPeekDrawn: (corners) => _answers.update((x) => x.screen == 'gardenFree'
+                            ? x.addGardenPart(corners)
+                            : x.drawingHome
+                                ? x.setDrawnHome(corners)
+                                : x.setNewOutline(corners)),
                         onPeekRoads: (roads) => _answers.update((x) => x.setRoads(roads)),
                         // The buildings around, with their heights written on them; a tap picks one.
                         onPeekBuildings: (found) => _answers.update((x) => x.setAround(found)),
@@ -227,7 +251,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         },
                         onPeekTap: (lat, lon, building) {
                           // Nothing while the surroundings load, nor on the plot step.
-                          if (_answers.aroundLoading || _answers.screen != 'newThing') return;
+                          if (_answers.aroundLoading || _answers.screen != 'newThing' || _answers.drawingHome) return;
                           // A tree the person marked: open it again.
                           final mark = building == null ? null : RegExp(r'^thing-(\d+)').firstMatch(building);
                           if (mark != null) {
@@ -254,7 +278,10 @@ class _HomeScreenState extends State<HomeScreen> {
                           for (final b in _answers.around) b['id'] as String: (b['heightM'] as num).toDouble(),
                         },
                         peekMarkedTrees: _answers.markedTrees,
-                        peekGone: {for (final b in _answers.around) if (b['gone'] == true) b['id'] as String},
+                        peekGone: {
+                          for (final b in _answers.around) if (b['gone'] == true) b['id'] as String,
+                          ..._answers.smallTreesGone,
+                        },
                         peekSelected: _answers.aroundPicked,
                       ),
                     ),

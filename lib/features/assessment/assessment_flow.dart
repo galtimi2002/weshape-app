@@ -4396,6 +4396,9 @@ class _NewThingStepState extends State<_NewThingStep> {
           SizedBox(height: phone ? 12 : 18),
           ..._around(context, a),
         ],
+        // Their building, drawn when the map does not have it (Gál Timea, 2026-12-04); with
+        // buildings around, it is offered under "This is not my building" instead.
+        if (a.around.isEmpty) ..._homeDraw(context, a, phone),
       ],
       SizedBox(height: phone ? 12 : 18),
       FieldLabel(t.newOtherQ),
@@ -4502,8 +4505,9 @@ class _NewThingStepState extends State<_NewThingStep> {
     ];
     // Continue while still drawing keeps the drawing ("Done" is only needed to add more).
     // Their own building must be chosen first (Gál Timea, 2026-11-30): the plot, the 3D home and the
-    // shade all start from it. Only when no buildings were found around can it go on without.
-    final needsMine = !a.aroundLoading && a.mainBuilding == null && a.around.any((b) => b['kind'] != 'tree');
+    // shade all start from it. Every assessment is of a home: when the map has none there, they
+    // draw it (Gál Timea, 2026-12-04), so there is no going on without.
+    final needsMine = !a.aroundLoading && a.mainBuilding == null;
     if (needsMine) {
       question.addAll([
         const SizedBox(height: 14),
@@ -4535,10 +4539,268 @@ class _NewThingStepState extends State<_NewThingStep> {
     final buttons = _StepButtons(
       nav: drawingNav,
       // Waits for the buildings and trees around (at most 20 s, then goes on without them).
-      canContinue: !a.aroundLoading && !needsMine && (a.newThing == false || (yes && a.thingsComplete)),
+      canContinue: !a.aroundLoading &&
+          !needsMine &&
+          !a.drawingHome &&
+          !a.mainNeedsFloors &&
+          !a.aroundNeedsHeight &&
+          !a.anyHeightTooLow &&
+          !a.mainNeedsHeight &&
+          a.drawnHomeCovers.isEmpty &&
+          (a.newThing == false || (yes && a.thingsComplete)),
     );
 
     return _OverMapPage(question: question, buttons: buttons);
+  }
+
+  /// Their building drawn on the map, when the map has none of theirs: a button to draw it, the
+  /// hint while drawing, then the floors and the turn of the drawing (Gál Timea, 2026-12-04).
+  List<Widget> _homeDraw(BuildContext context, HomeAnswers a, bool phone) {
+    final t = context.t;
+    final p = context.palette;
+    // Read while building: callbacks (typing) must not look it up (provider's rule).
+    final units = context.units;
+    final drawn = a.drawnHome;
+    // Always offered, also when we took a building close to the place as theirs: it may be the
+    // neighbour's, and theirs is not on the map (Gál Timea, 2026-12-04).
+    final floors = (drawn?['floors'] as num?)?.toInt();
+    final rotation = (drawn?['rotation'] as num?)?.toDouble() ?? 0;
+    return [
+      SizedBox(height: phone ? 12 : 18),
+      if (drawn == null && !a.drawingHome)
+        Align(
+          alignment: Alignment.centerLeft,
+          child: OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(minimumSize: const Size(0, 40)),
+            onPressed: () => a.update((x) => x.startDrawingHome()),
+            icon: const Icon(Icons.edit_outlined, size: 18),
+            label: Text(t.homeNotOnMap),
+          ),
+        ),
+      if (a.drawingHome) ...[
+        Text(phone ? t.newDrawHintTouch : t.newDrawHint, style: TextStyle(fontSize: 13.5, color: p.text)),
+        // A part drawn apart from the others is not taken: it must be one building.
+        if (a.homePartApart) _Unsure(t.homePartApart),
+      ],
+      if (drawn != null) ...[
+        if (a.drawingHome) const SizedBox(height: 12),
+        FieldLabel(t.homeDrawnTitle),
+        // Its sides and area, and how far it is from what is nearest, also written on the map, so
+        // they can see whether they drew it right (Gál Timea, 2026-12-04).
+        Text(
+            [
+              if (a.drawnHomeSides case (final w, final d))
+                '${context.units.round(w, Measure.length)} × ${context.units.round(d, Measure.length)}',
+              t.newDrawAreaFor(context.units.round((drawn['areaM2'] as num).toDouble(), Measure.area)),
+            ].join(' · '),
+            style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: p.text)),
+        // Its sides can be typed in too, after drawing: drawing on a map is rough (Gál Timea,
+        // 2026-12-04). One row per part; the map and the gaps follow.
+        const SizedBox(height: 10),
+        for (var i = 0; i < HomeAnswers.homeParts(drawn).length; i++)
+          if (a.homePartSides(i) case (final l, final w))
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Wrap(
+                spacing: 10,
+                runSpacing: 6,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  if (HomeAnswers.homeParts(drawn).length > 1)
+                    Text('${i + 1}.', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: p.text)),
+                  for (final (label, metres, isLength) in [(t.yardLengthLabel, l, true), (t.widthLabel, w, false)])
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(label, style: TextStyle(fontSize: 13.5, color: p.text)),
+                        const SizedBox(width: 6),
+                        NumberField(
+                          key: ValueKey('home-part-$i-$isLength'),
+                          // Shown to a tenth, so a typed 10 stays 10 and not 9.99999.
+                          value: (context.units.toDisplay(metres, Measure.length) * 10).round() / 10,
+                          suffix: context.units.symbol(Measure.length),
+                          width: 110,
+                          onChanged: (v) {
+                            if (v == null || v <= 0) return;
+                            final m = units.fromDisplay(v, Measure.length);
+                            a.update((x) => isLength ? x.setHomePartSides(i, length: m) : x.setHomePartSides(i, width: m));
+                          },
+                        ),
+                      ],
+                    ),
+                ],
+              ),
+            ),
+        if (a.homeSizeApart) _Unsure(t.homeSizeApart),
+        // Drawn over buildings on the map: a warning saying how many (not which), and one button
+        // taking them all off; until then it cannot go on (Gál Timea, 2026-12-04).
+        if (a.drawnHomeCovers.where((c) => !c.$3).toList() case final buildings when buildings.isNotEmpty) ...[
+          _Unsure('${t.homeCoversFor(buildings.length)} ${t.homeCoverBlock}'),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: () => a.update((x) {
+                for (final (id, _, _) in buildings) {
+                  x.setAroundGone(id, true);
+                }
+              }),
+              icon: const Icon(Icons.layers_clear_outlined, size: 18),
+              label: Text(t.homeCoverOff),
+            ),
+          ),
+        ],
+        // Drawn over trees: how many, all taken off at once; until then it cannot go on (cut, or
+        // to be cut when they build) (Gál Timea, 2026-12-04).
+        if (a.drawnHomeCovers.where((c) => c.$3).toList() case final trees when trees.isNotEmpty) ...[
+          _Unsure(t.homeCoversTreeFor(trees.length)),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: () => a.update((x) {
+                for (final (id, _, _) in trees) {
+                  x.setAroundGone(id, true);
+                }
+              }),
+              icon: const Icon(Icons.park_outlined, size: 18),
+              label: Text(t.homeCoverOff),
+            ),
+          ),
+        ],
+        // On a road of the map: a warning, which they may ignore (theirs to answer for then).
+        if (a.drawnHomeOnRoad) ...[
+          _Unsure(t.homeOnRoad),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: () => a.update((x) => x.setDrawnHomeRoadOk()),
+              icon: const Icon(Icons.check_rounded, size: 18),
+              label: Text(t.homeRoadOk),
+            ),
+          ),
+        ],
+        if (a.drawnHomeGaps() case final gaps when gaps.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Text(t.homeNearest, style: TextStyle(fontSize: 13, color: p.muted)),
+          for (final g in gaps)
+            Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: Text(
+                  '${switch (g.kind) {
+                    HomeGapKind.building => t.aroundBuildingFor(g.number ?? 0),
+                    HomeGapKind.tree => t.aroundTreeFor(g.number ?? 0),
+                    HomeGapKind.road => t.homeRoad,
+                  }}: ${context.units.round(g.metres, Measure.length)}',
+                  style: TextStyle(fontSize: 13.5, color: p.text)),
+            ),
+        ],
+        const SizedBox(height: 10),
+        // Floors (3 m each) and the whole height, both to set: one floor (3 m) until then
+        // (Gál Timea, 2026-12-04).
+        Wrap(
+          spacing: 16,
+          runSpacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(t.floorsLabel, style: TextStyle(fontSize: 13.5, color: p.text)),
+                const SizedBox(width: 6),
+                NumberField(
+                  key: const ValueKey('home-floors'),
+                  value: floors?.toDouble(),
+                  missing: a.mainNeedsFloors,
+                  width: 80,
+                  onChanged: (v) {
+                    final n = v?.round();
+                    // Emptied: no floors any more ("Next" waits again).
+                    a.update((x) => x.setDrawnHomeFloors(n != null && n > 0 ? n : null));
+                  },
+                ),
+              ],
+            ),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(t.heightLabel, style: TextStyle(fontSize: 13.5, color: p.text)),
+                const SizedBox(width: 6),
+                NumberField(
+                  key: const ValueKey('home-height'),
+                  missing: a.mainNeedsHeight || HomeAnswers.heightTooLow(drawn),
+                  // Empty until given (floors or a height typed): the 3 m drawn meanwhile is no answer.
+                  value: a.mainNeedsHeight
+                      ? null
+                      : (context.units.toDisplay((drawn['heightM'] as num).toDouble(), Measure.length) * 10).round() / 10,
+                  suffix: context.units.symbol(Measure.length),
+                  width: 110,
+                  onChanged: (v) {
+                    // Emptied: no height any more ("Next" waits again).
+                    a.update((x) => x.setDrawnHomeHeight(v == null || v <= 0 ? null : units.fromDisplay(v, Measure.length)));
+                  },
+                ),
+              ],
+            ),
+          ],
+        ),
+        if (HomeAnswers.heightTooLow(drawn))
+          FieldWarning(t.heightTooLowFor((drawn['floors'] as num).toInt(),
+              units.round(HomeAnswers.minHeightFor(drawn)!, Measure.length))),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            Icon(Icons.rotate_right_rounded, size: 18, color: p.muted),
+            const SizedBox(width: 6),
+            Text('${t.newRotate}: ${rotation.round()}°', style: TextStyle(fontSize: 13.5, color: p.text)),
+          ],
+        ),
+        Slider(
+          value: rotation.clamp(-90, 90),
+          min: -90,
+          max: 90,
+          divisions: 36,
+          label: '${rotation.round()}°',
+          onChanged: (v) => a.update((x) => x.setDrawnHomeRotation(v)),
+        ),
+        Wrap(
+          spacing: 4,
+          children: [
+            // Up to three rectangles that join: a house with an extension or a garage.
+            if (HomeAnswers.homeParts(drawn).length < HomeAnswers.maxHomeParts && !a.homeAddingPart)
+              TextButton.icon(
+                onPressed: () => a.update((x) => x.addHomePart()),
+                icon: const Icon(Icons.add_box_outlined, size: 18),
+                label: Text(t.homeAddPart),
+              ),
+            TextButton.icon(
+              onPressed: () => a.update((x) => x.redrawHome()),
+              icon: const Icon(Icons.edit_outlined, size: 18),
+              label: Text(t.gardenDrawAgain),
+            ),
+          ],
+        ),
+      ],
+      // "Done" last, under the sizes, the floors and the turn (Gál Timea, 2026-12-04).
+      if (a.drawingHome) ...[
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 6,
+          children: [
+            FilledButton.icon(
+              onPressed: drawn != null ? () => a.update((x) => x.endDrawingHome()) : null,
+              icon: const Icon(Icons.check_rounded, size: 18),
+              label: Text(t.newDrawDone),
+            ),
+            if (drawn == null)
+              TextButton(
+                onPressed: () => a.update((x) => x.endDrawingHome()),
+                style: TextButton.styleFrom(foregroundColor: p.muted),
+                child: Text(t.cancel),
+              ),
+          ],
+        ),
+      ],
+    ];
   }
 
   /// How big the new thing is: a size by comparison or in m², or drawn round on the map;
@@ -4731,9 +4993,10 @@ class _NewThingStepState extends State<_NewThingStep> {
     final pickedTree = a.around.any((b) => b['id'] == picked && b['kind'] == 'tree');
     // The buildings: the first few and the one picked. The trees: one group, opened on demand
     // (Gál Timea, 2026-11-29: one row per tree was too long a list).
+    // Their drawn building has its own panel above: not listed a second time (Gál Timea, 2026-12-04).
     final buildingRows = <int>[
       for (var i = 0; i < a.around.length; i++)
-        if (a.around[i]['kind'] != 'tree') i,
+        if (a.around[i]['kind'] != 'tree' && a.around[i]['id'] != HomeAnswers.drawnHomeId) i,
     ];
     final treeRows = <int>[
       for (var i = 0; i < a.around.length; i++)
@@ -4824,8 +5087,10 @@ class _NewThingStepState extends State<_NewThingStep> {
                   NumberField(
                     value: (b['floors'] as num?)?.toDouble(),
                     width: 70,
+                    missing: b['main'] == true && a.mainNeedsFloors,
                     onChanged: (v) {
-                      if (v == null) return;
+                      // Emptied: no floors (needed only for their own building).
+                      if (v == null) return a.update((x) => x.setAroundFloors(id, null));
                       final n = v.round();
                       if (n < 1 || n > 200) return;
                       a.update((x) {
@@ -4839,12 +5104,17 @@ class _NewThingStepState extends State<_NewThingStep> {
                   Text(t.heightLabel, style: TextStyle(fontSize: 12, color: p.muted)),
                   const SizedBox(width: 8),
                   MeasureField(
-                    value: (b['heightM'] as num?)?.toDouble(),
+                    value: b['heightEmpty'] == true ? null : (b['heightM'] as num?)?.toDouble(),
                     measure: Measure.length,
                     width: 110,
-                    // An emptied field keeps the height until a new one is typed.
+                    // A height is needed for each one around too (shade): emptied, it is outlined in red.
+                    missing: b['heightEmpty'] == true ||
+                        (b['main'] == true && a.mainNeedsHeight) ||
+                        (!tree && HomeAnswers.heightTooLow(b)),
+                    // An emptied field keeps the height counted until a new one is typed, but
+                    // "Next" waits for it (Gál Timea, 2026-12-04).
                     onChanged: (v) {
-                      if (v == null) return;
+                      if (v == null) return a.update((x) => x.setAroundHeightEmpty(id));
                       a.update((x) {
                         x.setAroundHeight(id, v);
                         x.aroundPicked = id;
@@ -4853,6 +5123,13 @@ class _NewThingStepState extends State<_NewThingStep> {
                   ),
                     ],
                   ),
+                  // More floors than its height holds: says the least height.
+                  if (!tree && !gone && HomeAnswers.heightTooLow(b))
+                    SizedBox(
+                      width: double.infinity,
+                      child: FieldWarning(t.heightTooLowFor((b['floors'] as num).toInt(),
+                          context.units.round(HomeAnswers.minHeightFor(b)!, Measure.length))),
+                    ),
                   // Pulled down or cut since the map was made (Gál Timea, 2026-11-30): it shades
                   // nothing any more. Not for their own building.
                   if (b['main'] != true)
@@ -4924,7 +5201,7 @@ class _NewThingStepState extends State<_NewThingStep> {
             ],
           ),
         )
-      else if (buildingRows.isNotEmpty)
+      else if (buildingRows.isNotEmpty && !a.drawingHome)
         Align(
           alignment: Alignment.centerLeft,
           child: TextButton.icon(
@@ -4936,6 +5213,8 @@ class _NewThingStepState extends State<_NewThingStep> {
             label: Text(a.around.any((b) => b['main'] == true) ? t.aroundNotMine : t.aroundPickMine),
           ),
         ),
+      // Or theirs is not on the map: drawn (Gál Timea, 2026-12-04).
+      ..._homeDraw(context, a, MediaQuery.sizeOf(context).width < 700),
       for (final i in shownBuildings) row(i),
       if (shownBuildings.length < buildingRows.length)
         Align(

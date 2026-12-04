@@ -104,6 +104,21 @@ class BuildingsAt {
   final List<BuildingShape> nearby;
   final String attribution;
 
+  /// These and, as neighbours, the ones read around another point ([more]): their building may
+  /// be drawn away from the place, among buildings not read before (Gál Timea, 2026-12-04).
+  BuildingsAt withMore(BuildingsAt more) {
+    final ids = {if (building != null) building!.id, for (final b in nearby) b.id};
+    return BuildingsAt(
+      building: building,
+      nearby: [
+        ...nearby,
+        for (final b in [if (more.building != null) more.building!, ...more.nearby])
+          if (ids.add(b.id)) b,
+      ],
+      attribution: attribution.isNotEmpty ? attribution : more.attribution,
+    );
+  }
+
   factory BuildingsAt.fromJson(Map<String, dynamic> j) => BuildingsAt(
         building: j['building'] == null ? null : BuildingShape.fromJson(j['building'] as Map<String, dynamic>),
         nearby: [for (final b in (j['nearby'] as List?) ?? const []) BuildingShape.fromJson(b as Map<String, dynamic>)],
@@ -123,11 +138,13 @@ class BuildingsAt {
     String? selected,
     List<MapTree> trees = const [],
     Set<String> gone = const {},
+    bool noMain = false,
   }) =>
       jsonEncode({
         'type': 'FeatureCollection',
         'features': [
-          if (building != null) _feature(building!, 1, labels, numbers, heights, selected),
+          // [noMain]: their building is one they drew, not this one (2026-12-04).
+          if (building != null) _feature(building!, noMain ? 0 : 1, labels, numbers, heights, selected),
           for (final b in nearby)
             if (!gone.contains(b.id)) _feature(b, 0, labels, numbers, heights, selected),
           for (final t in trees)

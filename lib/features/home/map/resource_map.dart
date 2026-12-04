@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart' show mapEquals, setEquals;
+import 'package:flutter/foundation.dart' show listEquals, mapEquals, setEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -47,6 +47,9 @@ class ResourceMap extends StatefulWidget {
     this.peekShape,
     this.peekDrawing = false,
     this.peekDrawLine = false,
+    this.peekDrawSolid,
+    this.peekDrawKeep = false,
+    this.peekMoreAt,
     this.onPeekMark,
     this.onPeekDrawn,
     this.onPeekRoads,
@@ -59,6 +62,7 @@ class ResourceMap extends StatefulWidget {
     this.peekHeights,
     this.peekMarkedTrees = const [],
     this.peekGone = const {},
+    this.peekNoMain = false,
     this.peekSelected,
     this.peekPlot,
     this.peekPlotEditable = false,
@@ -97,6 +101,18 @@ class ResourceMap extends StatefulWidget {
   /// While [peekDrawing]: a straight line instead of a rectangle (a row of trees).
   final bool peekDrawLine;
 
+  /// While [peekDrawing]: the rectangle stands up this many metres while it is drawn (their own
+  /// building, seen from the side as the map's buildings are), not only once it is done.
+  final double? peekDrawSolid;
+
+  /// While [peekDrawing]: what is drawn already stays on the map while a new part is drawn.
+  final bool peekDrawKeep;
+
+  /// While [peek]: another point [latitude, longitude] whose buildings and trees are read too
+  /// (the middle of their building as they drew it, which may be away from the place), added to
+  /// the ones around the place and reported to [onPeekBuildings] and [onPeekTrees].
+  final List<(double, double)>? peekMoreAt;
+
   /// While [peek] and [peekDrawing]: the corners [latitude, longitude] of the rectangle drawn.
   final void Function(List<List<double>> corners)? onPeekDrawn;
 
@@ -133,6 +149,9 @@ class ResourceMap extends StatefulWidget {
 
   /// While [peek]: buildings pulled down and trees cut since the map was made (by id): not shown.
   final Set<String> peekGone;
+
+  /// Their building is one they drew: none of the map's buildings is shown as theirs.
+  final bool peekNoMain;
 
   static String _treesKey(List<MapTree> trees) => [for (final t in trees) '${t.id}@${t.lat},${t.lon}:${t.heightM}'].join('|');
 
@@ -376,6 +395,7 @@ class _ResourceMapState extends State<ResourceMap> {
     _drawn?.cancel();
     _plotMoved?.cancel();
     _roads?.cancel();
+    _moreWait?.cancel();
     _toastTimer?.cancel();
     _blockerTimer?.cancel();
     _map.dispose();
@@ -400,13 +420,17 @@ class _ResourceMapState extends State<ResourceMap> {
     if (oldWidget.active != widget.active || (oldWidget.peek == null) != (widget.peek == null)) _syncInteractive();
     if (widget.peek != null && widget.peekMark != oldWidget.peekMark) _showPeekMark();
     if (widget.peek != null && widget.peekShape != oldWidget.peekShape) _showPeekShape();
+    if (widget.peek != null && !listEquals(widget.peekMoreAt, oldWidget.peekMoreAt)) _readMoreAround();
     if (widget.peek != null &&
         (!_samePlot(widget.peekPlot, oldWidget.peekPlot) || widget.peekPlotEditable != oldWidget.peekPlotEditable)) {
       _showPeekPlot();
     }
     if (widget.peek != null &&
-        (widget.peekDrawing != oldWidget.peekDrawing || widget.peekDrawLine != oldWidget.peekDrawLine)) {
-      _map.setDrawMode(widget.peekDrawing, line: widget.peekDrawLine);
+        (widget.peekDrawing != oldWidget.peekDrawing ||
+            widget.peekDrawLine != oldWidget.peekDrawLine ||
+            widget.peekDrawSolid != oldWidget.peekDrawSolid ||
+            widget.peekDrawKeep != oldWidget.peekDrawKeep)) {
+      _setDrawMode();
     }
     if (widget.peek != null &&
         (!mapEquals(widget.peekLabels, oldWidget.peekLabels) ||
@@ -414,6 +438,7 @@ class _ResourceMapState extends State<ResourceMap> {
             !mapEquals(widget.peekHeights, oldWidget.peekHeights) ||
             ResourceMap._treesKey(widget.peekMarkedTrees) != ResourceMap._treesKey(oldWidget.peekMarkedTrees) ||
             !setEquals(widget.peekGone, oldWidget.peekGone) ||
+            widget.peekNoMain != oldWidget.peekNoMain ||
             widget.peekSelected != oldWidget.peekSelected)) {
       _showPeekBuildings();
     }
@@ -461,13 +486,18 @@ class _ResourceMapState extends State<ResourceMap> {
     _showPeekMark();
     _showPeekShape();
     _showPeekPlot();
-    _map.setDrawMode(widget.peekDrawing, line: widget.peekDrawLine);
+    _setDrawMode();
     _map.flyTo(place.lat, place.lon, zoom: MapPeek.zoom, offset: MapPeek.offsetFor(size));
     // The roads, so nothing drawn reaches onto them (read once the tiles are there).
     _map.requestRoads(place.lat, place.lon, 250);
     _roadsAsked = (place.lat, place.lon, 250);
-    _peekFound = null;
-    _peekTrees = const [];
+    _placeFound = null;
+    _placeTrees = const [];
+    _moreAt = null;
+    _morePending = 0;
+    _moreWait?.cancel();
+    _moreFound = null;
+    _moreTrees = null;
     _treeAttribution = '';
     _peekBuildingAttribution = '';
     setState(() {
@@ -481,9 +511,8 @@ class _ResourceMapState extends State<ResourceMap> {
       setState(() => _peekTreesIn = true);
       _syncInteractive();
       widget.onPeekLoad?.call(trees: true);
-      _peekTrees = found.trees;
-      _showPeekBuildings();
-      widget.onPeekTrees?.call(found.trees);
+      _placeTrees = _near(found.trees, [(place.lat, place.lon)]);
+      _reportPeek();
       if (found.trees.isNotEmpty && found.attribution.isNotEmpty) {
         _treeAttribution = found.attribution;
         _map.setAttribution(_peekAttribution());
@@ -497,12 +526,11 @@ class _ResourceMapState extends State<ResourceMap> {
     });
     _api.buildingsAt(place.lat, place.lon).then((found) {
       if (!mounted || request != _peekRequest || widget.peek == null) return;
-      _peekFound = found;
+      _placeFound = found;
       setState(() => _peekBuildingsIn = true);
       _syncInteractive();
       widget.onPeekLoad?.call(buildings: true);
-      _showPeekBuildings();
-      widget.onPeekBuildings?.call(found);
+      _reportPeek();
       if (found.attribution.isNotEmpty) {
         _peekBuildingAttribution = found.attribution;
         _map.setAttribution(_peekAttribution());
@@ -516,11 +544,108 @@ class _ResourceMapState extends State<ResourceMap> {
     });
   }
 
-  /// The buildings read for the peek place, if any.
-  BuildingsAt? _peekFound;
+  /// The buildings and trees read around the assessment's place.
+  BuildingsAt? _placeFound;
+  List<MapTree> _placeTrees = const [];
 
-  /// The single trees around the assessment's place, drawn with the buildings.
-  List<MapTree> _peekTrees = const [];
+  /// The buildings and trees read around [peekMoreAt] (the middle and the corners of their
+  /// building as they drew it), and the points they were read for.
+  List<(double, double)>? _moreAt;
+  BuildingsAt? _moreFound;
+  List<MapTree>? _moreTrees;
+
+  /// What the map shows and the assessment counts: only what is near their building and so
+  /// matters (shade, distances) (Gál Timea, 2026-12-04). Once it is drawn, the ones around the
+  /// drawing replace the place's (all of them neighbours: theirs is the drawing), and a drawing
+  /// moved replaces those, so nothing read for an earlier spot stays.
+  BuildingsAt? get _peekFound {
+    if (_moreAt == null) return _placeFound;
+    // Still loading: nothing rather than the place's, which may be far from the drawing.
+    final more = _moreFound ?? const BuildingsAt(building: null, nearby: [], attribution: '');
+    return BuildingsAt(building: null, nearby: const [], attribution: more.attribution).withMore(more);
+  }
+
+  List<MapTree> get _peekTrees => _moreAt != null ? (_moreTrees ?? const []) : _placeTrees;
+
+  /// Reads what is around each point of [peekMoreAt] (the backend gives the buildings within
+  /// 50 m of a point, so a big drawing is read at its corners too); none: back to the place's.
+  void _readMoreAround() {
+    final at = widget.peekMoreAt;
+    if (widget.peek == null) return;
+    if (at == null || at.isEmpty) {
+      _moreWait?.cancel();
+      if (_moreAt == null) return;
+      setState(() => _morePending = 0);
+      _moreAt = null;
+      _moreFound = null;
+      _moreTrees = null;
+      _reportPeek();
+      return;
+    }
+    if (listEquals(at, _moreAt)) return;
+    // Sizes typed in change the drawing at each key: read once the typing stops.
+    _moreWait?.cancel();
+    _moreWait = Timer(const Duration(milliseconds: 500), () => _readMore(at));
+  }
+
+  Timer? _moreWait;
+
+  /// Reads still under way around their drawing: the map says so, and still takes clicks.
+  int _morePending = 0;
+
+  void _readMore(List<(double, double)> at) {
+    if (!mounted || widget.peek == null || !listEquals(widget.peekMoreAt, at)) return;
+    _moreAt = at;
+    _moreFound = null;
+    _moreTrees = null;
+    _reportPeek();
+    final request = _peekRequest;
+    bool still() => mounted && request == _peekRequest && widget.peek != null && identical(_moreAt, at);
+    void done() {
+      if (!mounted || !identical(_moreAt, at)) return;
+      setState(() => _morePending = math.max(0, _morePending - 1));
+    }
+
+    setState(() => _morePending = at.length * 2);
+    // The middle first: it holds most of what matters, and shows soonest.
+    for (final p in at) {
+      _api.buildingsAt(p.$1, p.$2).then((more) {
+        if (!still()) return;
+        final had = _moreFound;
+        _moreFound = had == null ? more : had.withMore(more);
+        _reportPeek();
+      }, onError: (Object _) {}).whenComplete(done);
+      _api.treesNear(p.$1, p.$2).then((more) {
+        if (!still()) return;
+        final ids = {for (final t in _moreTrees ?? const <MapTree>[]) t.id};
+        _moreTrees = [...?_moreTrees, for (final t in _near(more.trees, at)) if (ids.add(t.id)) t];
+        _reportPeek();
+      }, onError: (Object _) {}).whenComplete(done);
+    }
+  }
+
+  /// The trees that matter around a point (Gál Timea, 2026-12-04): within 50 m, as the
+  /// neighbouring buildings, or farther only if their shadow reaches that far (height ÷ tan 15°,
+  /// the sun's lowest useful height, as for buildings).
+  static List<MapTree> _near(List<MapTree> trees, List<(double, double)> points) {
+    const m = 111195.0, nearM = 50.0, reachPerM = 3.732;
+    bool near(MapTree t, (double, double) at) {
+      final k = math.cos(at.$1 * math.pi / 180);
+      return math.sqrt(math.pow((t.lat - at.$1) * m, 2) + math.pow((t.lon - at.$2) * m * k, 2)) <=
+          math.max(nearM, (t.heightM ?? 8) * reachPerM);
+    }
+
+    return [for (final t in trees) if (points.any((p) => near(t, p))) t];
+  }
+
+  /// The map and the assessment take what is shown now.
+  void _reportPeek() {
+    _showPeekBuildings();
+    final found = _peekFound;
+    if (found != null) widget.onPeekBuildings?.call(found);
+    widget.onPeekTrees?.call(_peekTrees);
+  }
+
 
   /// Whether the buildings and the trees around the assessment's place have come in.
   bool _peekBuildingsIn = true, _peekTreesIn = true;
@@ -547,12 +672,16 @@ class _ResourceMapState extends State<ResourceMap> {
           selected: widget.peekSelected,
           trees: [..._peekTrees, ...widget.peekMarkedTrees],
           gone: widget.peekGone,
+          noMain: widget.peekNoMain,
         ),
         context.palette.primary);
   }
 
   /// The outline being drawn on the assessment's map, if any.
   /// The person's plot, with handles on its corners while it can be changed.
+  void _setDrawMode() => _map.setDrawMode(widget.peekDrawing,
+      line: widget.peekDrawLine, solid: widget.peekDrawSolid, keep: widget.peekDrawKeep);
+
   void _showPeekPlot() {
     _map.setPlot(widget.peekPlot ?? const [], context.palette.green, editable: widget.peekPlotEditable);
   }
@@ -995,6 +1124,35 @@ class _ResourceMapState extends State<ResourceMap> {
         });
         return Stack(key: _stackKey, fit: StackFit.expand, children: [
           Positioned.fill(child: _mapView!),
+          // Reading what is around their drawing: said in a corner; the map still takes clicks.
+          if (_morePending > 0 && _peekBuildingsIn && _peekTreesIn)
+            Positioned(
+              top: 12,
+              right: 12,
+              child: IgnorePointer(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: context.palette.surface,
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: context.palette.border),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2.2, color: context.palette.primary),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(context.t.map3dLoading,
+                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: context.palette.text)),
+                    ],
+                  ),
+                ),
+              ),
+            ),
           // Until the buildings and trees are in: the map is dimmed and takes no clicks.
           if (!_peekBuildingsIn || !_peekTreesIn)
             Positioned.fill(
