@@ -14,8 +14,14 @@ import 'plot_estimate.dart';
 /// Who the assessment is for (question 1). Only [home] is open for now.
 enum Audience { home, farm, business, community, village, site }
 
-/// What the person wants to power (question 3, pick any).
-enum Use { appliances, cooking, heating, hotWater, car, pumping }
+/// What the person wants to power (question 3, pick any). [heating] is heating only since cooling and a
+/// pool's heating have rows of their own (Gál Timea, 2026-12-04, agreed with the engineer).
+enum Use { appliances, cooking, heating, cooling, hotWater, car, pool, pumping }
+
+/// What powers one use today (Gál Timea, 2026-12-04, agreed with the engineer): asked for each use, so
+/// nothing is assumed about which source does what (water heated with electricity, or boiled on the
+/// stove). [stove]: boiled on the cooking stove; [solarWater]: a solar water heater; [byHand]: no energy.
+enum Power { mains, generator, solarPanels, pipedGas, gasBottles, wood, pellets, district, stove, solarWater, heatPump, byHand }
 
 enum BuildingType { house, flat }
 
@@ -340,6 +346,62 @@ class HomeAnswers extends ChangeNotifier {
 
   Set<Source> sources = {};
 
+  /// What powers each use today (step "What do you power now, and with what?"); [sources] follows it.
+  Map<Use, Set<Power>> powers = {};
+
+  /// The person changed what they want to power (step 2): it no longer follows what they power now.
+  bool usesChosen = false;
+
+  /// What each use can be powered by, in the order shown.
+  static const powerChoices = <Use, List<Power>>{
+    Use.appliances: [Power.mains, Power.generator, Power.solarPanels],
+    Use.cooking: [Power.mains, Power.pipedGas, Power.gasBottles, Power.wood],
+    Use.heating: [Power.mains, Power.pipedGas, Power.gasBottles, Power.wood, Power.pellets, Power.district],
+    // Solar panels too where they often run it already (Gál Timea, 2026-12-04).
+    Use.cooling: [Power.mains, Power.solarPanels],
+    Use.hotWater: [Power.mains, Power.pipedGas, Power.gasBottles, Power.wood, Power.stove, Power.solarWater],
+    Use.car: [Power.mains, Power.solarPanels],
+    Use.pool: [Power.mains, Power.solarWater, Power.heatPump, Power.pipedGas, Power.gasBottles],
+    Use.pumping: [Power.mains, Power.generator, Power.solarPanels, Power.byHand],
+  };
+
+  /// What powers [use] today is ticked or not.
+  void togglePower(Use use, Power p) => update((a) {
+        final set = {...?a.powers[use]};
+        set.contains(p) ? set.remove(p) : set.add(p);
+        a.powers = {...a.powers, use: set}..removeWhere((_, v) => v.isEmpty);
+        a._syncFromPowers();
+      });
+
+  /// What they want to power is ticked or not (step 2): from now on it is theirs.
+  void toggleUse(Use use) => update((a) {
+        a.usesChosen = true;
+        a.uses.contains(use) ? a.uses.remove(use) : a.uses.add(use);
+      });
+
+  /// The sources of the bills to ask about follow what powers the uses. Until the person changes them,
+  /// everything is ticked in "What would you like to power?" (what they power now, and the rest as new),
+  /// and they take out what they do not want (Gál Timea, 2026-12-04).
+  void _syncFromPowers() {
+    final all = {for (final s in powers.values) ...s};
+    sources = {
+      if (all.contains(Power.mains) || all.contains(Power.heatPump)) Source.mains,
+      if (all.contains(Power.generator)) Source.generator,
+      if (all.contains(Power.pipedGas)) Source.pipedGas,
+      if (all.contains(Power.gasBottles)) Source.gasBottles,
+      if (all.contains(Power.wood)) Source.wood,
+      if (all.contains(Power.pellets)) Source.pellets,
+      if (all.contains(Power.district)) Source.district,
+    };
+    if (sources.isEmpty && all.isNotEmpty) sources = {Source.nothing};
+    if (!usesChosen) uses = Use.values.toSet();
+  }
+
+  /// Gas bottles also heat the home: their use differs between winter and summer, so both are asked;
+  /// otherwise (cooking, hot water) one average month (the engineer, 2026-12-04). Drafts from before
+  /// what powers what was asked keep both.
+  bool get bottlesHeat => powers.isEmpty || (powers[Use.heating]?.contains(Power.gasBottles) ?? false);
+
   /// Month indexes 0–11 of the three months asked about.
   List<int> months = [0, 1, 2];
   bool useAverage = false;
@@ -399,6 +461,9 @@ class HomeAnswers extends ChangeNotifier {
   double? gasBottlesWinter;
   double? gasBottlesSummer;
   double? bottlePrice;
+
+  /// What the generator's fuel (diesel or petrol) costs a month (Gál Timea, 2026-12-04).
+  double? generatorFuelPerMonth;
 
   /// One bottle's size in [bottleUnit]: as written on it (26 L, 11 kg).
   double? bottleSize;
@@ -2754,7 +2819,8 @@ class HomeAnswers extends ChangeNotifier {
       sources.contains(Source.wood) ||
       sources.contains(Source.pellets) ||
       sources.contains(Source.gasBottles) ||
-      sources.contains(Source.district);
+      sources.contains(Source.district) ||
+      sources.contains(Source.generator);
   /// Marks a part as kept free, or (with [isMissing]) as not there; a part is never both.
   void markZone(Zone z, {required bool isMissing}) => update((a) {
         final target = isMissing ? a.missing : a.zones;
@@ -2777,7 +2843,12 @@ class HomeAnswers extends ChangeNotifier {
       (spaces.contains(Space.land) ||
           ((spaces.contains(Space.garden) || spaces.contains(Space.notSure)) && sizes[Space.garden]?.size != AreaSize.none));
 
-  bool get hasPlaces => spaces.isNotEmpty && !spaces.contains(Space.nowhere);
+  /// Places whose size is asked: a balcony is not among them, it is drawn on the building (Gál Timea,
+  /// 2026-12-04).
+  bool get hasPlaces => spaces.any((s) => s != Space.nowhere && s != Space.balcony);
+
+  /// A balcony is drawn on their building: only then does it count (Gál Timea, 2026-12-04).
+  bool get balconyDrawn => balconiesShown.isNotEmpty;
 
   void setFloors(int value) => update((a) {
         a.floors = value;
@@ -2913,6 +2984,8 @@ class HomeAnswers extends ChangeNotifier {
         'floorInsulation': floorInsulation?.name,
         'windows': windows?.name,
         'sources': [for (final s in sources) s.name],
+        'powers': {for (final e in powers.entries) e.key.name: [for (final p in e.value) p.name]},
+        'usesChosen': usesChosen,
         'months': months,
         'useAverage': useAverage,
         'useYear': useYear,
@@ -2944,6 +3017,7 @@ class HomeAnswers extends ChangeNotifier {
         'gasBottlesWinter': gasBottlesWinter,
         'gasBottlesSummer': gasBottlesSummer,
         'bottlePrice': bottlePrice,
+        'generatorFuelPerMonth': generatorFuelPerMonth,
         'bottleSize': bottleSize,
         'bottleUnit': bottleUnit?.name,
         'bottleLitres': bottleLitres?.name,
@@ -3018,6 +3092,12 @@ class HomeAnswers extends ChangeNotifier {
     floorInsulation = _enum(FloorInsulation.values, j['floorInsulation']);
     windows = _enum(WindowKind.values, j['windows']);
     sources = _enumSet(Source.values, j['sources']);
+    powers = {
+      for (final e in ((j['powers'] as Map?) ?? const {}).entries)
+        if (Use.values.where((u) => u.name == e.key).firstOrNull case final u?) u: _enumSet(Power.values, e.value),
+    }..removeWhere((_, v) => v.isEmpty);
+    // A draft from before: what it wants to power was chosen by the person.
+    usesChosen = j['usesChosen'] as bool? ?? uses.isNotEmpty;
     if (j['months'] is List && (j['months'] as List).length == 3) months = [for (final m in j['months'] as List) (m as num).toInt()];
     useAverage = j['useAverage'] as bool? ?? useAverage;
     useYear = j['useYear'] as bool? ?? false;
@@ -3055,6 +3135,7 @@ class HomeAnswers extends ChangeNotifier {
     gasBottlesWinter = (j['gasBottlesWinter'] as num?)?.toDouble() ?? perMonth;
     gasBottlesSummer = (j['gasBottlesSummer'] as num?)?.toDouble() ?? perMonth;
     bottlePrice = (j['bottlePrice'] as num?)?.toDouble();
+    generatorFuelPerMonth = (j['generatorFuelPerMonth'] as num?)?.toDouble();
     bottleSize = (j['bottleSize'] as num?)?.toDouble();
     bottleUnit = _enum(BottleUnit.values, j['bottleUnit']);
     bottleLitres = _enum(BottleLitres.values, j['bottleLitres']);

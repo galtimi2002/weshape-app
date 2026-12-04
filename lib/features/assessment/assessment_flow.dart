@@ -30,6 +30,7 @@ import 'page_frame.dart';
 import 'roof_card.dart';
 import 'roof_summary.dart';
 import 'submission.dart';
+import '../../core/widgets/shine.dart';
 
 /// The assessment tab: the questions of the home path, one screen at a time. Which screens
 /// appear depends on the answers (no gas questions without piped gas, and so on), so the
@@ -274,6 +275,9 @@ class _AssessmentFlowState extends State<AssessmentFlow> {
       if (a.mainBuilding != null) 'plot',
       // And their building in 3D, with its plot and what is round it (Gál Timea, 2026-11-29).
       if (a.mainBuilding != null) 'home3d',
+      // What powers what now, then what to power when going green (Gál Timea, 2026-12-04, agreed
+      // with the engineer); the old "Where does the energy come from?" follows from the first.
+      'powers',
       'uses',
       if (a.uses.contains(Use.heating)) ...[
         'building',
@@ -285,7 +289,6 @@ class _AssessmentFlowState extends State<AssessmentFlow> {
       // Hot water without heating: the building questions are not asked, but the number of people
       // is what hot water is worked out from.
       if (a.asksPeople && !a.uses.contains(Use.heating)) 'people',
-      'sources',
       if (mains) ...['cuts', 'electricity', 'paid'],
       if (a.sources.contains(Source.pipedGas)) 'gas',
       if (a.hasFuels) 'fuels',
@@ -334,6 +337,7 @@ class _AssessmentFlowState extends State<AssessmentFlow> {
         final Widget page = _oneMore ? const _OneMoreStep() : switch (id) {
           'audience' => _AudienceStep(answers: a, nav: nav),
           'place' => _PlaceStep(answers: a, nav: nav, countryCode: widget.countryCode, onPickOnMap: widget.onPickOnMap),
+          'powers' => _PowersStep(answers: a, nav: nav),
           'uses' => _UsesStep(answers: a, nav: nav),
           'building' => _BuildingStep(answers: a, nav: nav, forRoof: !a.uses.contains(Use.heating)),
           'people' => _PeopleStep(answers: a, nav: nav),
@@ -341,7 +345,6 @@ class _AssessmentFlowState extends State<AssessmentFlow> {
           'renovation' => _RenovationStep(answers: a, nav: nav, forRoof: !a.uses.contains(Use.heating)),
           'insulation' => _InsulationStep(answers: a, nav: nav),
           'windows' => _WindowsStep(answers: a, nav: nav),
-          'sources' => _SourcesStep(answers: a, nav: nav),
           'cuts' => _CutsStep(answers: a, nav: nav),
           'electricity' => _ElectricityStep(answers: a, nav: nav),
           'paid' => _PaidStep(answers: a, nav: nav, countryCode: widget.countryCode),
@@ -734,7 +737,10 @@ class _OptionRow extends StatelessWidget {
       label: title,
       child: InkWell(
         onTap: onTap,
-        child: Container(
+        child: Shine(
+          on: selected,
+          radius: 0,
+          child: Container(
           padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 4),
           decoration: BoxDecoration(border: Border(bottom: BorderSide(color: p.border))),
           child: Row(
@@ -774,6 +780,7 @@ class _OptionRow extends StatelessWidget {
             ],
           ),
         ),
+        ),
       ),
     );
   }
@@ -781,7 +788,11 @@ class _OptionRow extends StatelessWidget {
 
 /// Several answers out of a list, one under the other, with a square tick and an icon.
 class _CheckOptions<T> extends StatelessWidget {
-  const _CheckOptions({required this.values, required this.title, required this.selected, required this.onToggle, this.icon});
+  const _CheckOptions({required this.values, required this.title, required this.selected, required this.onToggle, this.icon, this.tag});
+
+  /// A short word at the end of a row ("now", "new"), if any; `true` marks
+  /// it as news (shown in green).
+  final (String, bool)? Function(T)? tag;
 
   final List<T> values;
   final String Function(T) title;
@@ -792,18 +803,22 @@ class _CheckOptions<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    return Column(
-      children: [
-        Container(height: 1, color: p.border),
-        for (final v in values)
-          Semantics(
-            checked: selected.contains(v),
-            label: title(v),
-            child: InkWell(
-              onTap: () => onToggle(v),
+    Widget row(T v, {bool top = false}) => Semantics(
+          checked: selected.contains(v),
+          label: title(v),
+          child: InkWell(
+            onTap: () => onToggle(v),
+            child: Shine(
+              on: selected.contains(v),
+              radius: 0,
               child: Container(
                 padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
-                decoration: BoxDecoration(border: Border(bottom: BorderSide(color: p.border))),
+                decoration: BoxDecoration(
+                  border: Border(
+                    top: top ? BorderSide(color: p.border) : BorderSide.none,
+                    bottom: BorderSide(color: p.border),
+                  ),
+                ),
                 child: Row(
                   children: [
                     AnimatedContainer(
@@ -823,12 +838,42 @@ class _CheckOptions<T> extends StatelessWidget {
                       const SizedBox(width: 10),
                     ],
                     Expanded(child: Text(title(v), style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: p.text))),
+                    if (tag?.call(v) case (final word, final isNew))
+                      Padding(
+                        padding: const EdgeInsets.only(left: 8),
+                        child: Text(
+                          word,
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: isNew ? FontWeight.w600 : FontWeight.w400,
+                            color: !isNew
+                                ? p.muted
+                                : Theme.of(context).brightness == Brightness.light
+                                    ? Color.lerp(p.green, Colors.black, 0.3)
+                                    : p.green,
+                          ),
+                        ),
+                      ),
                   ],
                 ),
               ),
             ),
           ),
-      ],
+        );
+    return LayoutBuilder(
+      builder: (context, box) {
+        // Wide screens (laptop): two columns, so a long list is not one tall strip.
+        // Phones keep one column and scroll.
+        const gap = 28.0;
+        if (box.maxWidth < 620 || values.length < 4) {
+          return Column(children: [for (final (i, v) in values.indexed) row(v, top: i == 0)]);
+        }
+        final w = (box.maxWidth - gap) / 2;
+        return Wrap(
+          spacing: gap,
+          children: [for (final (i, v) in values.indexed) SizedBox(width: w, child: row(v, top: i < 2))],
+        );
+      },
     );
   }
 }
@@ -1004,7 +1049,10 @@ class _AudienceCard extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(14),
         mouseCursor: enabled ? SystemMouseCursors.click : SystemMouseCursors.basic,
-        child: AnimatedContainer(
+        child: Shine(
+          on: selected,
+          radius: 14,
+          child: AnimatedContainer(
           duration: const Duration(milliseconds: 200),
           constraints: const BoxConstraints(minHeight: 150),
           padding: const EdgeInsets.all(14),
@@ -1037,6 +1085,7 @@ class _AudienceCard extends StatelessWidget {
               ],
             ),
           ),
+        ),
         ),
       ),
     );
@@ -1281,6 +1330,114 @@ class _PlaceStepState extends State<_PlaceStep> {
 
 // ---------------------------------------------------------------- 3: what to power
 
+/// What powers each use today (Gál Timea, 2026-12-04, agreed with the engineer): a row per use, the
+/// sources it can run on; an empty row is a use they do not have.
+class _PowersStep extends StatelessWidget {
+  const _PowersStep({required this.answers, required this.nav});
+
+  final HomeAnswers answers;
+  final _Nav nav;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.t;
+    final p = context.palette;
+    final a = answers;
+    String label(Use use, Power v) => switch (v) {
+          Power.mains => use == Use.appliances
+              ? t.srcMains
+              : use == Use.hotWater
+                  ? t.powElecHeater
+                  : t.powElectricity,
+          Power.generator => t.srcGenerator,
+          Power.solarPanels => t.powSolarPanels,
+          Power.pipedGas => t.srcPipedGas,
+          Power.gasBottles => t.srcBottles,
+          Power.wood => t.srcWood,
+          Power.pellets => t.srcPellets,
+          Power.district => t.srcDistrict,
+          Power.stove => t.powStove,
+          Power.solarWater => t.powSolarWater,
+          Power.heatPump => t.powHeatPump,
+          Power.byHand => t.powByHand,
+        };
+    return _StepPage(
+      nav: nav,
+      title: t.powersTitle,
+      hint: t.powersHint,
+      note: t.noteSrc,
+      canContinue: a.powers.values.any((v) => v.isNotEmpty),
+      children: [
+        for (final use in Use.values)
+          // A row with something ticked is outlined as chosen, as a whole, with a short shine at
+          // each option ticked (Gál Timea, 2026-12-04).
+          _ChosenRow(
+            ticked: a.powers[use]?.length ?? 0,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(_useIcon(use), size: 18, color: p.primary),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(_useLabel(t, use),
+                          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: p.text)),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                MultiChips<Power>(
+                  shine: false,
+                  values: HomeAnswers.powerChoices[use]!,
+                  label: (v) => label(use, v),
+                  selected: a.powers[use] ?? const {},
+                  onToggle: (v) => a.togglePower(use, v),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// A card outlined as chosen when something in it is [ticked]; at each option ticked, a light sweeps
+/// across it once ([Shine]).
+class _ChosenRow extends StatelessWidget {
+  const _ChosenRow({required this.ticked, required this.child});
+
+  /// How many options are ticked in it.
+  final int ticked;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final on = ticked > 0;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Shine(
+        on: on,
+        pulse: ticked,
+        radius: 10,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+          decoration: BoxDecoration(
+            color: on ? p.selected : p.fieldFill,
+            border: Border.all(color: on ? p.primary : p.fieldBorder, width: on ? 1.5 : 1),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: child,
+        ),
+      ),
+    );
+  }
+}
+
+/// What they want to power when going green: what they power now is ticked, and they add what they do
+/// not have yet (hot water, a car) or take out what they would leave as it is.
 class _UsesStep extends StatelessWidget {
   const _UsesStep({required this.answers, required this.nav});
 
@@ -1293,7 +1450,8 @@ class _UsesStep extends StatelessWidget {
     final a = answers;
     return _StepPage(
       nav: nav,
-      title: t.usesTitle,
+      title: t.wantsTitle,
+      hint: t.wantsHint,
       note: t.noteUses,
       canContinue: a.uses.isNotEmpty,
       children: [
@@ -1301,20 +1459,26 @@ class _UsesStep extends StatelessWidget {
           values: Use.values,
           selected: a.uses,
           title: (v) => _useLabel(t, v),
-          icon: (v) => switch (v) {
-            Use.appliances => Icons.lightbulb_outline_rounded,
-            Use.cooking => Icons.soup_kitchen_outlined,
-            Use.heating => Icons.thermostat_rounded,
-            Use.hotWater => Icons.shower_outlined,
-            Use.car => Icons.ev_station_outlined,
-            Use.pumping => Icons.water_drop_outlined,
-          },
-          onToggle: (v) => a.update((x) => x.uses.contains(v) ? x.uses.remove(v) : x.uses.add(v)),
+          icon: _useIcon,
+          // Each says whether they have it now or it would be new (Gál Timea, 2026-12-04).
+          tag: (v) => (a.powers[v]?.isNotEmpty ?? false) ? (t.wantsNow, false) : (t.wantsNew, true),
+          onToggle: a.toggleUse,
         ),
       ],
     );
   }
 }
+
+IconData _useIcon(Use v) => switch (v) {
+      Use.appliances => Icons.lightbulb_outline_rounded,
+      Use.cooking => Icons.soup_kitchen_outlined,
+      Use.heating => Icons.thermostat_rounded,
+      Use.cooling => Icons.ac_unit_rounded,
+      Use.hotWater => Icons.shower_outlined,
+      Use.car => Icons.ev_station_outlined,
+      Use.pool => Icons.pool_outlined,
+      Use.pumping => Icons.water_drop_outlined,
+    };
 
 // ---------------------------------------------------------------- 4: the building
 
@@ -1650,53 +1814,15 @@ class _WindowsStep extends StatelessWidget {
 
 // ---------------------------------------------------------------- 5–6: energy today
 
-class _SourcesStep extends StatelessWidget {
-  const _SourcesStep({required this.answers, required this.nav});
-
-  final HomeAnswers answers;
-  final _Nav nav;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.t;
-    final a = answers;
-    String label(Source s) => switch (s) {
-          Source.mains => t.srcMains,
-          Source.pipedGas => t.srcPipedGas,
-          Source.district => t.srcDistrict,
-          Source.gasBottles => t.srcBottles,
-          Source.wood => t.srcWood,
-          Source.pellets => t.srcPellets,
-          Source.generator => t.srcGenerator,
-          Source.nothing => t.srcNothing,
-        };
-    return _StepPage(
-      nav: nav,
-      title: t.srcTitle,
-      hint: t.srcHint,
-      note: t.noteSrc,
-      canContinue: a.sources.isNotEmpty,
-      children: [
-        // What "these" in the title means: the uses chosen a few screens earlier.
-        if (a.uses.isNotEmpty) ...[
-          Text(
-            Use.values.where(a.uses.contains).map((u) => _useLabel(t, u)).join('  ·  '),
-            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: context.palette.green),
-          ),
-          const SizedBox(height: 14),
-        ],
-        MultiChips<Source>(values: Source.values, label: label, selected: a.sources, onToggle: a.toggleSource),
-      ],
-    );
-  }
-}
 
 String _useLabel(AppStrings t, Use v) => switch (v) {
       Use.appliances => t.useAppliances,
       Use.cooking => t.useCooking,
       Use.heating => t.useHeating,
+      Use.cooling => t.useCooling,
       Use.hotWater => t.useHotWater,
       Use.car => t.useCar,
+      Use.pool => t.usePool,
       Use.pumping => t.usePumping,
     };
 
@@ -2217,7 +2343,8 @@ class _FuelsStepState extends State<_FuelsStep> {
                 a.gasBottlesSummer != null &&
                 a.bottlePrice != null &&
                 a.bottleSize != null &&
-                (bottleUnit != BottleUnit.litre || a.bottleLitres != null)));
+                (bottleUnit != BottleUnit.litre || a.bottleLitres != null))) &&
+        (!a.sources.contains(Source.generator) || a.generatorFuelPerMonth != null);
     Widget field(double? value, String? suffix, ValueChanged<double?> onChanged, {bool money = false}) =>
         NumberField(value: value, suffix: suffix, width: 200, money: money, onChanged: onChanged);
     Widget row(String question, double? value, String? suffix, ValueChanged<double?> onChanged, {bool money = false}) => Padding(
@@ -2348,9 +2475,21 @@ class _FuelsStepState extends State<_FuelsStep> {
           const SizedBox(height: 22),
         ],
         if (a.sources.contains(Source.gasBottles)) ...[
-          // A winter and a summer month: the months between follow the place's heating need (backend Baseline).
-          row(t.bottlesWinterQ, a.gasBottlesWinter, null, (v) => a.update((x) => x.gasBottlesWinter = v)),
-          row(t.bottlesSummerQ, a.gasBottlesSummer, null, (v) => a.update((x) => x.gasBottlesSummer = v)),
+          // Heating with them: a winter and a summer month, the months between following the place's
+          // heating need (backend Baseline). Otherwise one average month, kept as both (the engineer,
+          // 2026-12-04: cooking and hot water do not change with the seasons).
+          if (a.bottlesHeat) ...[
+            row(t.bottlesWinterQ, a.gasBottlesWinter, null, (v) => a.update((x) => x.gasBottlesWinter = v)),
+            row(t.bottlesSummerQ, a.gasBottlesSummer, null, (v) => a.update((x) => x.gasBottlesSummer = v)),
+          ] else ...[
+            SubQuestion(t.bottlesAvgQ),
+            field(a.gasBottlesWinter == a.gasBottlesSummer ? a.gasBottlesWinter : null, null,
+                (v) => a.update((x) => x..gasBottlesWinter = v..gasBottlesSummer = v)),
+            Padding(
+              padding: const EdgeInsets.only(top: 6, bottom: 22),
+              child: Text(t.bottlesAvgHint, style: TextStyle(fontSize: 12.5, color: context.palette.muted)),
+            ),
+          ],
           // The size in the unit the person picks: litres (as European bottles are labelled), kg, or
           // US gallons (backend GasBottle).
           SubQuestion(t.bottleSizeQ),
@@ -2399,6 +2538,10 @@ class _FuelsStepState extends State<_FuelsStep> {
           const SizedBox(height: 22),
           row(t.bottlePriceQ, a.bottlePrice, currency, (v) => a.update((x) => x.bottlePrice = v), money: true),
         ],
+        // A generator: what its fuel costs a month (Gál Timea, 2026-12-04).
+        if (a.sources.contains(Source.generator))
+          row(t.generatorFuelQ, a.generatorFuelPerMonth, currency, (v) => a.update((x) => x.generatorFuelPerMonth = v),
+              money: true),
         if (a.sources.contains(Source.district)) ...[
           row(t.fuelDistrict, a.districtPerMonth, currency, (v) => a.update((x) => x.districtPerMonth = v), money: true),
           // All year, or only in the heating season (whose length comes from the place's climate).
@@ -2526,6 +2669,19 @@ class _SpacesStep extends StatelessWidget {
           },
           onToggle: a.toggleSpace,
         ),
+        // A balcony counts only drawn on the building, in the 3D step (Gál Timea, 2026-12-04).
+        if (a.spaces.contains(Space.balcony) && !a.balconyDrawn) ...[
+          _Unsure(t.balconyNotDrawn),
+          if (a.mainBuilding != null)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: () => a.update((x) => x.screen = 'home3d'),
+                icon: const Icon(Icons.balcony_outlined, size: 18),
+                label: Text(t.balconyDrawIt),
+              ),
+            ),
+        ],
         const SizedBox(height: 14),
         _SoonAction(icon: Icons.landscape_outlined, label: t.landElsewhereSoon),
       ],
@@ -2670,26 +2826,8 @@ class _SizesStep extends StatelessWidget {
       else if (a.spaces.contains(Space.garden) || notSure)
         landSection(Space.garden, t.sizeGardenLabel, canBeNone: true),
       if (a.spaces.contains(Space.land)) landSection(Space.land, t.sizeLandLabel),
-      if (a.spaces.contains(Space.balcony)) ...[
-        SubQuestion(t.sizeBalconyLabel),
-        sizes(Space.balcony, const [AreaSize.small, AreaSize.large], (v) => v == AreaSize.small
-                ? t.balconySmallFor(context.units.range(1, 2, Measure.length))
-                : t.balconyLargeFor(context.units.round(3, Measure.length))),
-        const SizedBox(height: 18),
-        // The panels hang almost upright there, so the direction matters even more than on a roof.
-        FieldLabel(t.facingQuestion),
-        ChoiceChips<Facing>(
-          values: const [Facing.south, Facing.eastWest, Facing.north],
-          label: (v) => switch (v) {
-            Facing.south => t.faceSouth,
-            Facing.eastWest => t.faceEastWest,
-            Facing.north => t.faceNorth,
-            Facing.flat => t.faceFlat,
-          },
-          selected: a.balconyFacing,
-          onSelect: (v) => a.update((x) => x.balconyFacing = v),
-        ),
-      ],
+      // The balcony is not asked here: drawn on the building, its wall gives the way it faces and its
+      // length the panels (Gál Timea, 2026-12-04).
     ];
     final note = [
       if (notSure) ...[
@@ -2702,11 +2840,9 @@ class _SizesStep extends StatelessWidget {
       if (a.spaces.contains(Space.roof) || notSure) Space.roof,
       if (a.spaces.contains(Space.garden) || notSure) Space.garden,
       if (a.spaces.contains(Space.land)) Space.land,
-      if (a.spaces.contains(Space.balcony)) Space.balcony,
     ];
     final complete = shown.every((s) => (s == Space.roof && drawn != null) || a.sizeOf(s).size != null || (a.sizeOf(s).exactM2 ?? 0) > 0) &&
-        (!shown.contains(Space.roof) || drawn != null || a.facing != null) &&
-        (!shown.contains(Space.balcony) || a.balconyFacing != null);
+        (!shown.contains(Space.roof) || drawn != null || a.facing != null);
     return _StepPage(
       nav: nav,
       title: t.sizesTitle,
@@ -3691,13 +3827,26 @@ class _HomeStep extends StatelessWidget {
             ],
           ),
         );
+    // What it is, its size and "Remove" side by side, not "Remove" at the far end (Gál Timea, 2026-12-04).
     Widget row(String text, VoidCallback onRemove, {Widget? extra}) => Padding(
           padding: const EdgeInsets.only(top: 6),
-          child: Row(
+          child: Wrap(
+            spacing: 10,
+            runSpacing: 2,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              Expanded(child: Text(text, style: TextStyle(fontSize: 14, color: p.text))),
+              Text(text, style: TextStyle(fontSize: 14, color: p.text)),
               if (extra != null) extra,
-              TextButton(onPressed: onRemove, child: Text(t.newRemove)),
+              TextButton.icon(
+                onPressed: onRemove,
+                style: TextButton.styleFrom(
+                  foregroundColor: p.muted,
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  minimumSize: const Size(0, 36),
+                ),
+                icon: const Icon(Icons.delete_outline_rounded, size: 17),
+                label: Text(t.newRemove),
+              ),
             ],
           ),
         );
@@ -4232,7 +4381,12 @@ class _HomeStep extends StatelessWidget {
             return row(
               '${t.wallBalcony}${sideOf((b['wall'] as num).toInt())} · ${t.levelFor('${(b['level'] as num).toInt()}')}',
               () => a.update((z) => z.removeBalcony(i)),
-              extra: DropdownButton<double>(
+              // A length picked shines, as every option does.
+              extra: Shine(
+                on: false,
+                value: width,
+                radius: 8,
+                child: DropdownButton<double>(
                 value: const [2.0, 3.0, 4.0, 6.0].contains(width) ? width : null,
                 hint: Text(context.units.round(width, Measure.length)),
                 underline: const SizedBox.shrink(),
@@ -4243,6 +4397,7 @@ class _HomeStep extends StatelessWidget {
                 onChanged: (w) {
                   if (w != null) a.update((z) => z.setBalconyWidth(i, w));
                 },
+              ),
               ),
             );
           }(),

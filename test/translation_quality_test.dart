@@ -123,6 +123,8 @@ const _latinOk = {
   'ft', 'mi', 'F', 'cord',
   // The letters written on the 3D picture of a flat (its sizes A, B, C), the same everywhere.
   'A', 'B',
+  // "3D" (the drawing step) is written the same way everywhere.
+  'D',
 };
 
 final _nonLatinScripts = RegExp(

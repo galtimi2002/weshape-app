@@ -271,6 +271,26 @@ class AppStrings {
     required this.useHotWater,
     required this.useCar,
     required this.usePumping,
+    required this.powersTitle,
+    required this.powersHint,
+    required this.wantsTitle,
+    required this.wantsHint,
+    required this.wantsNow,
+    required this.wantsNew,
+    required this.useCooling,
+    required this.usePool,
+    required this.powElectricity,
+    required this.powElecHeater,
+    required this.powSolarPanels,
+    required this.powStove,
+    required this.powSolarWater,
+    required this.powHeatPump,
+    required this.powByHand,
+    required this.bottlesAvgQ,
+    required this.bottlesAvgHint,
+    required this.generatorFuelQ,
+    required this.balconyNotDrawn,
+    required this.balconyDrawIt,
     required this.eraTitle,
     required this.eraTitleFlat,
     required this.dontKnow,
@@ -1098,6 +1118,26 @@ class AppStrings {
   final String useHotWater;
   final String useCar;
   final String usePumping;
+  final String powersTitle;
+  final String powersHint;
+  final String wantsTitle;
+  final String wantsHint;
+  final String wantsNow;
+  final String wantsNew;
+  final String useCooling;
+  final String usePool;
+  final String powElectricity;
+  final String powElecHeater;
+  final String powSolarPanels;
+  final String powStove;
+  final String powSolarWater;
+  final String powHeatPump;
+  final String powByHand;
+  final String bottlesAvgQ;
+  final String bottlesAvgHint;
+  final String generatorFuelQ;
+  final String balconyNotDrawn;
+  final String balconyDrawIt;
   final String eraTitle;
   final String eraTitleFlat;
   final String dontKnow;

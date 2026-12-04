@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import '../../core/i18n/app_localizations.dart';
 import '../../core/theme/weshape_palette.dart';
 import '../../core/units/units.dart';
+import '../../core/widgets/shine.dart';
 
 /// Small grey label over a group of choices.
 class FieldLabel extends StatelessWidget {
@@ -56,7 +57,9 @@ class ChoiceChips<T> extends StatelessWidget {
             child: InkWell(
               borderRadius: BorderRadius.circular(9),
               onTap: () => onSelect(v),
-              child: AnimatedContainer(
+              child: Shine(
+                on: v == selected,
+                child: AnimatedContainer(
                 duration: const Duration(milliseconds: 180),
                 padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
                 decoration: BoxDecoration(
@@ -72,6 +75,7 @@ class ChoiceChips<T> extends StatelessWidget {
                     if (sublabel?.call(v) case final String s) Text(s, style: TextStyle(fontSize: 11, color: p.muted)),
                   ],
                 ),
+              ),
               ),
             ),
           ),
@@ -163,7 +167,10 @@ class CheckRow extends StatelessWidget {
       label: title,
       child: InkWell(
         onTap: onTap,
-        child: Container(
+        child: Shine(
+          on: checked,
+          radius: 0,
+          child: Container(
           padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 4),
           decoration: BoxDecoration(border: Border(bottom: BorderSide(color: p.border))),
           child: Row(
@@ -196,6 +203,7 @@ class CheckRow extends StatelessWidget {
               ),
             ],
           ),
+        ),
         ),
       ),
     );
@@ -231,7 +239,18 @@ class LinkButton extends StatelessWidget {
 
 /// Several choices out of a few (pick any), as chips with a tick.
 class MultiChips<T> extends StatelessWidget {
-  const MultiChips({super.key, required this.values, required this.label, required this.selected, required this.onToggle, this.icon});
+  const MultiChips({
+    super.key,
+    required this.values,
+    required this.label,
+    required this.selected,
+    required this.onToggle,
+    this.icon,
+    this.shine = true,
+  });
+
+  /// A light sweeps across an option when it is picked; off where the row around it shines instead.
+  final bool shine;
 
   final List<T> values;
   final String Function(T) label;
@@ -256,7 +275,9 @@ class MultiChips<T> extends StatelessWidget {
             child: InkWell(
               borderRadius: BorderRadius.circular(9),
               onTap: () => onToggle(v),
-              child: AnimatedContainer(
+              child: Shine(
+                on: shine && selected.contains(v),
+                child: AnimatedContainer(
                 duration: const Duration(milliseconds: 180),
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
                 decoration: BoxDecoration(
@@ -272,6 +293,7 @@ class MultiChips<T> extends StatelessWidget {
                     if (selected.contains(v)) ...[const SizedBox(width: 6), Icon(Icons.check_rounded, size: 15, color: p.primary)],
                   ],
                 ),
+              ),
               ),
             ),
           ),
@@ -549,7 +571,12 @@ class SmallDropdown<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    return Container(
+    // A value picked shines, as every option does (Gál Timea, 2026-12-04).
+    return Shine(
+      on: false,
+      value: value,
+      radius: 10,
+      child: Container(
       width: width,
       padding: const EdgeInsets.symmetric(horizontal: 12),
       decoration: BoxDecoration(color: p.fieldFill, borderRadius: BorderRadius.circular(10), border: Border.all(color: p.fieldBorder)),
@@ -564,6 +591,7 @@ class SmallDropdown<T> extends StatelessWidget {
             if (v != null) onChanged(v);
           },
         ),
+      ),
       ),
     );
   }
