@@ -320,4 +320,20 @@ void main() {
     expect(a.anyHeightTooLow, isFalse);
     a.dispose();
   });
+
+  test('built already or only planned: asked, and kept when it is drawn again', () {
+    final a = drawn();
+    expect(a.drawnHomeBuilt, isNull);
+    a.setDrawnHomeBuilt(false);
+    expect(a.drawnHomeBuilt, isFalse);
+    a.setDrawnHome(rect);
+    expect(a.drawnHomeBuilt, isFalse);
+    a.setDrawnHomeBuilt(true);
+    a.setDrawnHomeRotation(20);
+    expect(a.drawnHomeBuilt, isTrue);
+    final back = HomeAnswers.fromJsonForTest(a.toJson());
+    expect(back.drawnHomeBuilt, isTrue);
+    a.dispose();
+    back.dispose();
+  });
 }

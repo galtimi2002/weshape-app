@@ -736,6 +736,11 @@ class AppStrings {
     required this.homeCover,
     required this.homeCoverBlock,
     required this.heightTooLow,
+    required this.homeBuiltQ,
+    required this.homeBuiltYes,
+    required this.homeBuiltNo,
+    required this.homePlannedTitle,
+    required this.homePlannedText,
     required this.homeCoverOff,
     required this.homeCoverTree,
     required this.homeOnRoad,
@@ -1636,6 +1641,11 @@ class AppStrings {
   final String homeCover;
   final String homeCoverBlock;
   final String heightTooLow;
+  final String homeBuiltQ;
+  final String homeBuiltYes;
+  final String homeBuiltNo;
+  final String homePlannedTitle;
+  final String homePlannedText;
   final String homeCoverOff;
   final String homeCoverTree;
   final String homeOnRoad;

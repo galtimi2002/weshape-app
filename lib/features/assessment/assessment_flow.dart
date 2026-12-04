@@ -4542,6 +4542,7 @@ class _NewThingStepState extends State<_NewThingStep> {
       canContinue: !a.aroundLoading &&
           !needsMine &&
           !a.drawingHome &&
+          (a.drawnHome == null || a.drawnHomeBuilt == true) &&
           !a.mainNeedsFloors &&
           !a.aroundNeedsHeight &&
           !a.anyHeightTooLow &&
@@ -4594,6 +4595,18 @@ class _NewThingStepState extends State<_NewThingStep> {
               t.newDrawAreaFor(context.units.round((drawn['areaM2'] as num).toDouble(), Measure.area)),
             ].join(' · '),
             style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: p.text)),
+        // Built already, or only planned: for now only houses that stand are assessed; a planned
+        // one gets "coming soon" and cannot go on (Gál Timea, 2026-12-04).
+        const SizedBox(height: 12),
+        Text(t.homeBuiltQ, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: p.text)),
+        const SizedBox(height: 6),
+        _Options<bool>(
+          values: const [true, false],
+          title: (v) => v ? t.homeBuiltYes : t.homeBuiltNo,
+          selected: a.drawnHomeBuilt,
+          onSelect: (v) => a.update((x) => x.setDrawnHomeBuilt(v)),
+        ),
+        if (a.drawnHomeBuilt == false) _Unsure('${t.homePlannedTitle}. ${t.homePlannedText}'),
         // Its sides can be typed in too, after drawing: drawing on a map is rough (Gál Timea,
         // 2026-12-04). One row per part; the map and the gaps follow.
         const SizedBox(height: 10),

@@ -1631,6 +1631,7 @@ class HomeAnswers extends ChangeNotifier {
       'from': 'person',
     };
     if (n != null && n > 0) entry['floors'] = n;
+    if (old?['built'] is bool) entry['built'] = old!['built'];
     // A height given before stays; else the floors already known give it.
     final set = (old?['heightSetM'] as num?)?.toDouble() ?? (n != null && n > 0 ? n * levelM : null);
     if (set != null) entry['heightSetM'] = set;
@@ -1671,6 +1672,17 @@ class HomeAnswers extends ChangeNotifier {
       return;
     }
     _placeDrawnHome({...b, 'heightSetM': m.clamp(1.0, 300.0)});
+  }
+
+  /// Whether their drawn building already stands (it is only missing from the map) or is still
+  /// being planned; null until answered. A planned house cannot go on yet: the questions that
+  /// follow are about what is used and paid now (Gál Timea, 2026-12-04; planned houses coming soon).
+  bool? get drawnHomeBuilt => drawnHome?['built'] as bool?;
+
+  void setDrawnHomeBuilt(bool built) {
+    final b = drawnHome;
+    if (b == null) return;
+    _placeDrawnHome({...b, 'built': built});
   }
 
   /// The least height of one floor, m (Gál Timea, 2026-12-04): a building given more floors
