@@ -50,6 +50,8 @@ class ResourceMap extends StatefulWidget {
     this.peekDrawSolid,
     this.peekDrawKeep = false,
     this.peekMoreAt,
+    this.peekReload = 0,
+    this.peekFailed = false,
     this.onPeekMark,
     this.onPeekDrawn,
     this.onPeekRoads,
@@ -112,6 +114,12 @@ class ResourceMap extends StatefulWidget {
   /// (the middle of their building as they drew it, which may be away from the place), added to
   /// the ones around the place and reported to [onPeekBuildings] and [onPeekTrees].
   final List<(double, double)>? peekMoreAt;
+
+  /// Raised to read the buildings and trees around the place again ("Try again"), and true while
+  /// they could not be read: the map then goes back to the place, so it can be drawn on
+  /// (Gál Timea, 2026-12-04: it stayed far out on a phone).
+  final int peekReload;
+  final bool peekFailed;
 
   /// While [peek] and [peekDrawing]: the corners [latitude, longitude] of the rectangle drawn.
   final void Function(List<List<double>> corners)? onPeekDrawn;
@@ -443,6 +451,12 @@ class _ResourceMapState extends State<ResourceMap> {
       _showPeekBuildings();
     }
     final peek = widget.peek, old = oldWidget.peek;
+    if (peek != null && widget.peekFailed && !oldWidget.peekFailed) _backToPeekPlace();
+    if (peek != null && widget.peekReload != oldWidget.peekReload && peek.lat == old?.lat && peek.lon == old?.lon) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && widget.peek != null) _startPeek(widget.peek!);
+      });
+    }
     if (peek?.lat != old?.lat || peek?.lon != old?.lon) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
@@ -471,6 +485,13 @@ class _ResourceMapState extends State<ResourceMap> {
     final peek = widget.peek, size = _stackSize;
     // Once something is marked, the person has the map where they want it.
     if (peek == null || size == null || _peekSize == null || widget.peekMark != null) return;
+    _map.jumpTo(peek.lat, peek.lon, zoom: MapPeek.zoom, offset: MapPeek.offsetFor(size));
+  }
+
+  /// Straight back to the place, at the assessment's zoom.
+  void _backToPeekPlace() {
+    final peek = widget.peek, size = _stackSize;
+    if (peek == null || size == null || widget.peekMark != null) return;
     _map.jumpTo(peek.lat, peek.lon, zoom: MapPeek.zoom, offset: MapPeek.offsetFor(size));
   }
 
@@ -541,6 +562,7 @@ class _ResourceMapState extends State<ResourceMap> {
       setState(() => _peekBuildingsIn = true);
       _syncInteractive();
       widget.onPeekLoad?.call(buildings: true, failed: true);
+      _backToPeekPlace();
     });
   }
 

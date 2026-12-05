@@ -1495,6 +1495,7 @@ class _BuildingStep extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.t;
     final a = answers;
+    if (a.fromSurvey) return _surveyed(context);
     return _StepPage(
       nav: nav,
       title: t.buildingTitle,
@@ -1549,6 +1550,104 @@ class _BuildingStep extends StatelessWidget {
           _gap,
           FieldLabel(t.peopleLabel),
           _PeopleChips(answers: a),
+        ],
+      ],
+    );
+  }
+}
+
+extension on _BuildingStep {
+  /// The type, floors and area are known from the survey of the plot or flat (Gál Timea,
+  /// 2026-12-04): they are shown, and only the people, the basement and the attic are asked.
+  Widget _surveyed(BuildContext context) {
+    final t = context.t;
+    final a = answers;
+    final u = context.units;
+    final p = context.palette;
+    String m2(double v) => u.round(v, Measure.area);
+    Widget fact(IconData icon, String label, String value) => Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Row(children: [
+            Icon(icon, size: 18, color: p.primary),
+            const SizedBox(width: 8),
+            Expanded(child: Text(label, style: TextStyle(fontSize: 14, color: p.text))),
+            Text(value, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: p.text)),
+          ]),
+        );
+    Widget heat(ExtraHeat? selected, ValueChanged<ExtraHeat> onSelect) => ChoiceChips<ExtraHeat>(
+          values: ExtraHeat.values,
+          label: (v) => switch (v) {
+            ExtraHeat.now => t.heatNowOpt,
+            ExtraHeat.want => t.heatWantOpt,
+            ExtraHeat.no => t.heatNoOpt,
+          },
+          selected: selected,
+          onSelect: onSelect,
+        );
+    Widget box(List<Widget> children) => Container(
+          width: double.infinity,
+          margin: const EdgeInsets.only(top: 8),
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(border: Border.all(color: p.border), borderRadius: BorderRadius.circular(10)),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: children),
+        );
+    final level = (a.flatSpotShown?['level'] as num?)?.toInt();
+    final floors = a.surveyFloors ?? 1;
+    return _StepPage(
+      nav: nav,
+      title: t.buildingTitle,
+      note: forRoof ? t.noteBuildingRoof : t.noteBuilding,
+      canContinue: a.surveyComplete,
+      children: [
+        SubQuestion(a.noPlot ? t.surveyFromFlat : t.surveyFromPlot),
+        if (a.noPlot) ...[
+          fact(Icons.apartment_rounded, t.typeLabel, t.typeFlat),
+          if (level != null)
+            fact(Icons.stairs_rounded, t.flatFloorLabel, level <= 1 ? t.groundFloor : t.floorFor('${level - 1}')),
+          fact(Icons.straighten_rounded, t.flatAreaLabel, m2(a.flatAreaM2!)),
+        ] else ...[
+          fact(Icons.house_rounded, t.typeLabel, t.typeHouse),
+          fact(Icons.layers_outlined, t.livingFloorsLabel, '$floors'),
+          fact(Icons.straighten_rounded, t.footprintLabel,
+              floors > 1 ? '${m2(a.houseFootprintM2)} × $floors = ${m2(a.livingM2)}' : m2(a.houseFootprintM2)),
+        ],
+        if (a.asksPeople) ...[
+          _gap,
+          FieldLabel(t.peopleShortQ),
+          _PeopleChips(answers: a),
+        ],
+        if (!a.noPlot) ...[
+          _gap,
+          FieldLabel(t.cellarQ),
+          ChoiceChips<bool>(
+            values: const [true, false],
+            label: (v) => v ? t.yes : t.no,
+            selected: a.cellar,
+            onSelect: a.setCellar,
+          ),
+          if (a.cellar == true)
+            box([
+              Text('${t.cellarLabel} · ${m2(a.houseFootprintM2)}',
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: p.text)),
+              const SizedBox(height: 8),
+              heat(a.cellarHeat, a.setCellarHeat),
+            ]),
+          if (a.hasAttic) ...[
+            _gap,
+            FieldLabel(t.atticLabel),
+            box([
+              Row(children: [
+                Text(t.atticLabel, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: p.text)),
+                const SizedBox(width: 10),
+                // Short, and never more than the footprint (Gál Timea, 2026-12-04).
+                MeasureField(value: a.atticAreaM2, measure: Measure.area, width: 110, onChanged: a.setAtticM2),
+              ]),
+              const SizedBox(height: 4),
+              Text(t.atticNote, style: TextStyle(fontSize: 12, color: p.muted)),
+              const SizedBox(height: 8),
+              heat(a.atticHeat, a.setAtticHeat),
+            ]),
+          ],
         ],
       ],
     );
@@ -2309,6 +2408,9 @@ class _FuelsStep extends StatefulWidget {
 }
 
 class _FuelsStepState extends State<_FuelsStep> {
+  /// The card shown (Gál Timea, 2026-12-04).
+  int _card = 0;
+
   @override
   Widget build(BuildContext context) {
     final t = context.t;
@@ -2344,9 +2446,21 @@ class _FuelsStepState extends State<_FuelsStep> {
                 a.bottlePrice != null &&
                 a.bottleSize != null &&
                 (bottleUnit != BottleUnit.litre || a.bottleLitres != null))) &&
-        (!a.sources.contains(Source.generator) || a.generatorFuelPerMonth != null);
-    Widget field(double? value, String? suffix, ValueChanged<double?> onChanged, {bool money = false}) =>
-        NumberField(value: value, suffix: suffix, width: 200, money: money, onChanged: onChanged);
+        (!a.sources.contains(Source.generator) || (a.generatorFuelPerMonth != null && a.generatorFuelPrice != null));
+    // Once something is filled in, what is still needed to go on is outlined in red (Gál Timea,
+    // 2026-12-04: it was not clear why "Continue" did not go).
+    final started = [
+      a.firewoodAmount, a.firewoodPrice, a.pelletsAmount, a.pelletsPrice, a.gasBottlesWinter, a.bottleSize,
+      a.bottlePrice, a.generatorFuelPerMonth, a.generatorFuelPrice, a.districtPerMonth, a.districtHeatAmount,
+    ].any((v) => v != null);
+    // Counts short, money a little wider (large amounts in some currencies) (Gál Timea, 2026-12-04).
+    Widget field(double? value, String? suffix, ValueChanged<double?> onChanged, {bool money = false}) => NumberField(
+        value: value,
+        suffix: suffix,
+        width: money ? 200 : 140,
+        money: money,
+        missing: started && value == null,
+        onChanged: onChanged);
     Widget row(String question, double? value, String? suffix, ValueChanged<double?> onChanged, {bool money = false}) => Padding(
           padding: const EdgeInsets.only(bottom: 22),
           child: Column(
@@ -2357,18 +2471,9 @@ class _FuelsStepState extends State<_FuelsStep> {
             ],
           ),
         );
-    return _StepPage(
-      nav: nav,
-      canContinue: complete,
-      title: t.fuelsTitle,
-      note: t.noteFuels,
-      hint: t.fuelsHint,
-      children: [
-        if (a.sources.contains(Source.district) || hasWood) ...[
-          _CurrencyPicker(answers: a, countryCode: widget.countryCode),
-          _gap,
-        ],
-        if (wood) ...[
+    // One card per fuel, with its picture; the currency above them all (Gál Timea, 2026-12-04).
+    final cards = <_FuelCard>[
+        if (wood) _FuelCard('wood', t.srcWood, (a.firewoodAmount != null && (!hasWood || (a.firewoodKind != null && a.firewoodPrice != null))), Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           SubQuestion(t.fuelFirewood),
           // In the unit the person measures in: stacked, loose or solid m³, 100 kg, tonnes or cords
           // (backend Firewood.Unit); it starts on the usual one.
@@ -2380,6 +2485,7 @@ class _FuelsStepState extends State<_FuelsStep> {
               NumberField(
                 value: a.firewoodAmount,
                 width: 140,
+                missing: started && a.firewoodAmount == null,
                 onChanged: (v) => a.update((x) {
                   x.firewoodAmount = v;
                   x.firewoodUnit ??= woodUnit;
@@ -2419,8 +2525,8 @@ class _FuelsStepState extends State<_FuelsStep> {
             field(a.firewoodPrice, currency, (v) => a.update((x) => x.firewoodPrice = v), money: true),
             const SizedBox(height: 22),
           ],
-        ],
-        if (pellets) ...[
+        ])),
+        if (pellets) _FuelCard('pellet', t.srcPellets, (a.pelletsAmount != null && ((a.pelletsAmount ?? 0) == 0 || a.pelletsPrice != null)), Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           // Pellets as they are bought: bags (15 kg, 40 lb in US units, or the size typed), kg, tonnes,
           // or US tons (backend Pellets).
           SubQuestion(t.fuelPellets),
@@ -2432,6 +2538,7 @@ class _FuelsStepState extends State<_FuelsStep> {
               NumberField(
                 value: a.pelletsAmount,
                 width: 140,
+                missing: started && a.pelletsAmount == null,
                 onChanged: (v) => a.update((x) {
                   x.pelletsAmount = v;
                   x.pelletsUnit ??= pelletUnit;
@@ -2473,8 +2580,8 @@ class _FuelsStepState extends State<_FuelsStep> {
             field(a.pelletsPrice, currency, (v) => a.update((x) => x.pelletsPrice = v), money: true),
           ],
           const SizedBox(height: 22),
-        ],
-        if (a.sources.contains(Source.gasBottles)) ...[
+        ])),
+        if (a.sources.contains(Source.gasBottles)) _FuelCard('bottle', t.srcBottles, (a.gasBottlesWinter != null && a.gasBottlesSummer != null && a.bottlePrice != null && a.bottleSize != null && (bottleUnit != BottleUnit.litre || a.bottleLitres != null)), Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           // Heating with them: a winter and a summer month, the months between following the place's
           // heating need (backend Baseline). Otherwise one average month, kept as both (the engineer,
           // 2026-12-04: cooking and hot water do not change with the seasons).
@@ -2501,6 +2608,7 @@ class _FuelsStepState extends State<_FuelsStep> {
               NumberField(
                 value: a.bottleSize,
                 width: 140,
+                missing: started && a.bottleSize == null,
                 onChanged: (v) => a.update((x) {
                   x.bottleSize = v;
                   x.bottleUnit ??= bottleUnit;
@@ -2509,9 +2617,9 @@ class _FuelsStepState extends State<_FuelsStep> {
               ChoiceChips<BottleUnit>(
                 values: BottleUnit.values,
                 label: (v) => switch (v) {
-                  BottleUnit.litre => 'L',
+                  BottleUnit.litre => 'l (${t.unitLitre})',
                   BottleUnit.kg => 'kg',
-                  BottleUnit.gallon => 'gal',
+                  BottleUnit.gallon => 'gal (${t.unitGallon})',
                   BottleUnit.lb => 'lb',
                 },
                 selected: bottleUnit,
@@ -2533,16 +2641,23 @@ class _FuelsStepState extends State<_FuelsStep> {
             Text(t.bottleLitresWhy, style: TextStyle(fontSize: 13, color: context.palette.muted)),
           ],
           const SizedBox(height: 6),
-          Text(bottleUnit == BottleUnit.lb || bottleUnit == BottleUnit.gallon ? t.bottleSizeNoteFor('20 lb', '4.7 gal') : t.bottleSizeNoteFor('11 kg', '26 L'),
+          Text(bottleUnit == BottleUnit.lb || bottleUnit == BottleUnit.gallon ? t.bottleSizeNoteFor('20 lb', '4.7 gal') : t.bottleSizeNoteFor('11 kg', '26 l'),
               style: TextStyle(fontSize: 13, color: context.palette.muted)),
           const SizedBox(height: 22),
           row(t.bottlePriceQ, a.bottlePrice, currency, (v) => a.update((x) => x.bottlePrice = v), money: true),
-        ],
+        ])),
         // A generator: what its fuel costs a month (Gál Timea, 2026-12-04).
-        if (a.sources.contains(Source.generator))
+        if (a.sources.contains(Source.generator)) _FuelCard('generator', t.srcGenerator, (a.generatorFuelPerMonth != null && a.generatorFuelPrice != null), Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           row(t.generatorFuelQ, a.generatorFuelPerMonth, currency, (v) => a.update((x) => x.generatorFuelPerMonth = v),
               money: true),
-        if (a.sources.contains(Source.district)) ...[
+          // And what a litre (a gallon with US units) costs, so we know how much it burns (Gál Timea, 2026-12-04).
+          row(u.isUs ? t.generatorPriceGallonQ : t.generatorPriceLitreQ, a.generatorFuelPrice,
+              u.isUs ? '$currency/gal (${t.unitGallon})' : '$currency/l (${t.unitLitre})', (v) => a.update((x) {
+            x.generatorFuelPrice = v;
+            x.generatorFuelPriceUnit = u.isUs ? 'gallon' : 'litre';
+          }), money: true),
+        ])),
+        if (a.sources.contains(Source.district)) _FuelCard(null, t.srcDistrict, (a.districtPerMonth != null && a.districtWholeYear != null && (a.districtNotOnBill || a.districtHeatAmount != null)), Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           row(t.fuelDistrict, a.districtPerMonth, currency, (v) => a.update((x) => x.districtPerMonth = v), money: true),
           // All year, or only in the heating season (whose length comes from the place's climate).
           SubQuestion(t.districtSeasonQ),
@@ -2564,6 +2679,7 @@ class _FuelsStepState extends State<_FuelsStep> {
                 NumberField(
                   value: a.districtHeatAmount,
                   width: 140,
+                  missing: started && a.districtHeatAmount == null,
                   onChanged: (v) => a.update((x) => x.districtHeatAmount = v),
                 ),
                 ChoiceChips<DistrictUnit>(
@@ -2586,6 +2702,116 @@ class _FuelsStepState extends State<_FuelsStep> {
             onTap: () => a.update((x) => x.districtNotOnBill = !x.districtNotOnBill),
           ),
           const SizedBox(height: 22),
+        ])),
+    ];
+    final at = cards.isEmpty ? 0 : _card.clamp(0, cards.length - 1);
+    final card = cards.isEmpty ? null : cards[at];
+    // Back and Continue move between the cards first, then between the steps.
+    final pageNav = _Nav(
+      index: nav.index,
+      total: nav.total,
+      onBack: at > 0 ? () => setState(() => _card = at - 1) : nav.onBack,
+      onNext: at < cards.length - 1 ? () => setState(() => _card = at + 1) : nav.onNext,
+      onFirst: nav.onFirst,
+      onReset: nav.onReset,
+      onToMap: nav.onToMap,
+      onFinish: nav.onFinish,
+    );
+    return _StepPage(
+      nav: pageNav,
+      canContinue: card == null ? complete : card.done,
+      title: t.fuelsTitle,
+      note: t.noteFuels,
+      hint: t.buildingHint,
+      children: [
+        if (a.sources.contains(Source.district) || hasWood || cards.isNotEmpty) ...[
+          _CurrencyPicker(answers: a, countryCode: widget.countryCode),
+          _gap,
+        ],
+        if (card != null) _FuelCardView(card: card, index: at, count: cards.length),
+      ],
+    );
+  }
+}
+
+/// One fuel's questions on the fuels step: its picture, its name and whether it is answered.
+class _FuelCard {
+  const _FuelCard(this.picture, this.title, this.done, this.child);
+
+  /// The file in assets/fuels/ (without .png); null: no picture.
+  final String? picture;
+  final String title;
+  final bool done;
+  final Widget child;
+}
+
+/// A fuel card: the picture on top, the questions under it, and dots for where we are
+/// (Gál Timea, 2026-12-04: one card per fuel, on a phone and a laptop alike).
+class _FuelCardView extends StatelessWidget {
+  const _FuelCardView({required this.card, required this.index, required this.count});
+
+  final _FuelCard card;
+  final int index;
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final picture = card.picture;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: double.infinity,
+          decoration: BoxDecoration(border: Border.all(color: p.border), borderRadius: BorderRadius.circular(16)),
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                height: 140,
+                width: double.infinity,
+                color: p.selected,
+                padding: const EdgeInsets.fromLTRB(20, 14, 20, 14),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
+                          Text(card.title, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600, color: p.text)),
+                          const SizedBox(height: 4),
+                          Text('${index + 1} / $count', style: TextStyle(fontSize: 13, color: p.muted)),
+                        ],
+                      ),
+                    ),
+                    if (picture != null) Image.asset('assets/fuels/$picture.png', height: 112, fit: BoxFit.contain),
+                  ],
+                ),
+              ),
+              Padding(padding: const EdgeInsets.fromLTRB(20, 18, 20, 4), child: card.child),
+            ],
+          ),
+        ),
+        if (count > 1) ...[
+          const SizedBox(height: 14),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              for (var i = 0; i < count; i++)
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 200),
+                  margin: const EdgeInsets.symmetric(horizontal: 4),
+                  width: i == index ? 18 : 8,
+                  height: 8,
+                  decoration: BoxDecoration(
+                    color: i == index ? p.primary : p.border,
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                ),
+            ],
+          ),
         ],
       ],
     );
@@ -3540,6 +3766,8 @@ class _OverMapPageState extends State<_OverMapPage> {
   /// where the panels are (their clicks are the page's).
   void _measure() {
     if (!mounted) return;
+    // While typing on a phone the keyboard takes the bottom: the map stays where it was.
+    if (MediaQuery.viewInsetsOf(context).bottom > 0) return;
     final page = context.findRenderObject();
     if (page is! RenderBox || !page.hasSize || page.size.isEmpty) return;
     final boxes = [
@@ -3640,6 +3868,10 @@ class _OverMapPageState extends State<_OverMapPage> {
           ],
         );
       }
+      // Typing on a phone (Gál Timea, 2026-12-04: the field jumped away): the keyboard leaves
+      // little room, so the question takes all of it and the buttons wait until it closes. The
+      // same widgets stay in place, or the field being typed in would lose the keyboard.
+      final typing = MediaQuery.viewInsetsOf(context).bottom > 0;
       // Phone and narrow windows: the question on top, the buttons at the bottom, the map
       // between them.
       return Stack(
@@ -3649,7 +3881,7 @@ class _OverMapPageState extends State<_OverMapPage> {
             right: 0,
             top: 0,
             child: ConstrainedBox(
-              constraints: BoxConstraints(maxHeight: size.height * 0.48),
+              constraints: BoxConstraints(maxHeight: typing ? size.height : size.height * 0.48),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -3664,13 +3896,16 @@ class _OverMapPageState extends State<_OverMapPage> {
             left: 0,
             right: 0,
             bottom: 0,
-            child: Column(
+            child: Offstage(
+              offstage: typing,
+              child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 fade(Alignment.bottomCenter, height: _fade),
                 panel(_second, [buttons], EdgeInsets.fromLTRB(side, 2, side, phone ? 8 : 14)),
               ],
+            ),
             ),
           ),
         ],
@@ -4546,6 +4781,16 @@ class _NewThingStepState extends State<_NewThingStep> {
         if (a.aroundState == 'failed') ...[
           SizedBox(height: phone ? 12 : 18),
           _Unsure(t.aroundLoadFailed),
+          // Read again: the server may only have been waking up (Gál Timea, 2026-12-04).
+          const SizedBox(height: 8),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: () => a.update((x) => x.aroundReload++),
+              icon: const Icon(Icons.refresh_rounded, size: 18),
+              label: Text(t.retry),
+            ),
+          ),
         ],
         if (a.around.isNotEmpty) ...[
           SizedBox(height: phone ? 12 : 18),
@@ -4554,6 +4799,19 @@ class _NewThingStepState extends State<_NewThingStep> {
         // Their building, drawn when the map does not have it (Gál Timea, 2026-12-04); with
         // buildings around, it is offered under "This is not my building" instead.
         if (a.around.isEmpty) ..._homeDraw(context, a, phone),
+        // Why "Continue" waits, right under the drawing button, so a phone shows it without
+        // scrolling (Gál Timea, 2026-12-04).
+        if (a.mainBuilding == null) ...[
+          const SizedBox(height: 10),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(padding: const EdgeInsets.only(top: 1), child: Icon(Icons.error_outline_rounded, size: 17, color: p.error)),
+              const SizedBox(width: 8),
+              Expanded(child: Text(t.needMainBuilding, style: TextStyle(fontSize: 13.5, color: p.error))),
+            ],
+          ),
+        ],
       ],
       SizedBox(height: phone ? 12 : 18),
       FieldLabel(t.newOtherQ),
@@ -4663,19 +4921,6 @@ class _NewThingStepState extends State<_NewThingStep> {
     // shade all start from it. Every assessment is of a home: when the map has none there, they
     // draw it (Gál Timea, 2026-12-04), so there is no going on without.
     final needsMine = !a.aroundLoading && a.mainBuilding == null;
-    if (needsMine) {
-      question.addAll([
-        const SizedBox(height: 14),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(padding: const EdgeInsets.only(top: 1), child: Icon(Icons.error_outline_rounded, size: 17, color: p.error)),
-            const SizedBox(width: 8),
-            Expanded(child: Text(t.needMainBuilding, style: TextStyle(fontSize: 13.5, color: p.error))),
-          ],
-        ),
-      ]);
-    }
     final drawingNav = _Nav(
       index: nav.index,
       total: nav.total,

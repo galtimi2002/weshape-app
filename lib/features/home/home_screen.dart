@@ -220,6 +220,8 @@ class _HomeScreenState extends State<HomeScreen> {
                             : null,
                         // The buildings and trees around their building as they drew it, too.
                         peekMoreAt: _answers.drawnHomeReadPoints,
+                        peekReload: _answers.aroundReload,
+                        peekFailed: _answers.aroundState == 'failed',
                         peekDrawKeep: _answers.screen == 'newThing' && _answers.drawingHome && _answers.homeAddingPart,
                         peekDrawLine: _answers.screen != 'gardenFree' &&
                             !_answers.drawingHome &&

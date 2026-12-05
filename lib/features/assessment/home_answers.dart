@@ -39,6 +39,10 @@ enum InsulationLevel { none, thin, medium, thick, unknown }
 
 enum FloorInsulation { none, insulated, unknown }
 
+/// A basement or an attic: heated now, to be heated with the green energy, or not at all
+/// (Gál Timea, 2026-12-04). Heated now means it stays heated.
+enum ExtraHeat { now, want, no }
+
 enum WindowKind { single, doubleOld, doubleNew, triple, mix, unknown }
 
 /// How the home gets energy today (question 5, pick any; [nothing] stands alone).
@@ -335,6 +339,14 @@ class HomeAnswers extends ChangeNotifier {
   int? area;
   bool areaSet = false;
 
+  /// The building step from the survey (Gál Timea, 2026-12-04): whether there is a basement, and
+  /// how the basement and the attic are heated. [atticM2] is null while the 70% of the footprint
+  /// is taken.
+  bool? cellar;
+  ExtraHeat? cellarHeat;
+  ExtraHeat? atticHeat;
+  double? atticM2;
+
   BuildEra? era;
   BuildMaterial? material;
   Set<Renovation> renovations = {};
@@ -464,6 +476,13 @@ class HomeAnswers extends ChangeNotifier {
 
   /// What the generator's fuel (diesel or petrol) costs a month (Gál Timea, 2026-12-04).
   double? generatorFuelPerMonth;
+
+  /// What one litre (or one US gallon, see [generatorFuelPriceUnit]) of its fuel costs (Gál Timea,
+  /// 2026-12-04): with the monthly spend this gives the litres it burns.
+  double? generatorFuelPrice;
+
+  /// 'litre' or 'gallon', as the price was given.
+  String? generatorFuelPriceUnit;
 
   /// One bottle's size in [bottleUnit]: as written on it (26 L, 11 kg).
   double? bottleSize;
@@ -1827,6 +1846,9 @@ class HomeAnswers extends ChangeNotifier {
   /// Reading the buildings and trees around: "loading", "ready" or "failed" (or slow: after
   /// [aroundWaitLimit] the step goes on without them). Not saved.
   String aroundState = 'ready';
+
+  /// Raised by "Try again": the map reads the surroundings again (Gál Timea, 2026-12-04). Not saved.
+  int aroundReload = 0;
   bool _buildingsIn = true, _treesIn = true;
   Timer? _aroundTimer;
   static const aroundWaitLimit = Duration(seconds: 20);
@@ -2771,6 +2793,73 @@ class HomeAnswers extends ChangeNotifier {
     _scheduleSave();
   }
 
+  // ------------------------------------------------------------- the building, from the survey
+
+  /// The attic, of the footprint, while the person does not give it (Gál Timea, 2026-12-04).
+  static const atticShare = 0.7;
+
+  /// The floors of their building, as set in the 3D step.
+  int? get surveyFloors => (mainBuilding?['floors'] as num?)?.toInt();
+
+  /// The type, floors and area come from the survey of the plot or the flat (Gál Timea,
+  /// 2026-12-04): a house drawn with its floors, or a flat drawn in its block.
+  bool get fromSurvey => noPlot
+      ? flatAreaM2 != null && flatAreaM2! > 0
+      : mainBuilding != null && (surveyFloors ?? 0) > 0 && houseFootprintM2 > 0;
+
+  /// A house with a roof that is not flat has an attic.
+  bool get hasAttic => fromSurvey && !noPlot && roofDrawn != RoofShape.flat;
+
+  /// The attic's area, m²: given, else 70% of the footprint; never more than the footprint.
+  double get atticAreaM2 => (atticM2 ?? (houseFootprintM2 * atticShare).roundToDouble()).clamp(0.0, houseFootprintM2);
+
+  /// The floors lived on, m²: the flat, or the footprint times the floors.
+  double get livingM2 => noPlot ? (flatAreaM2 ?? 0) : houseFootprintM2 * (surveyFloors ?? 0);
+
+  double _extraM2(bool Function(ExtraHeat?) counts) => noPlot
+      ? 0
+      : (cellar == true && counts(cellarHeat) ? houseFootprintM2 : 0) +
+          (hasAttic && counts(atticHeat) ? atticAreaM2 : 0);
+
+  /// Heated now, m².
+  double get heatedNowM2 => livingM2 + _extraM2((h) => h == ExtraHeat.now);
+
+  /// To be heated with the green energy, m²: what is heated now and what they want heated.
+  double get heatedWantM2 => livingM2 + _extraM2((h) => h == ExtraHeat.now || h == ExtraHeat.want);
+
+  /// The building step from the survey is answered.
+  bool get surveyComplete =>
+      (!asksPeople || people != null) &&
+      (noPlot ||
+          (cellar != null && (cellar == false || cellarHeat != null) && (!hasAttic || atticHeat != null)));
+
+  /// Every change, also the drawing's own (which does not go through [update]), keeps the type,
+  /// floors and area in step with the survey.
+  @override
+  void notifyListeners() {
+    _syncSurvey();
+    super.notifyListeners();
+  }
+
+  /// The type, floors and heated area follow the survey.
+  void _syncSurvey() {
+    if (!fromSurvey) return;
+    final t = noPlot ? BuildingType.flat : BuildingType.house;
+    if (type != t) {
+      if (type != null) spaces = {};
+      type = t;
+    }
+    if (!noPlot) floors = surveyFloors!.clamp(1, 3);
+    area = heatedNowM2.round().clamp(10, 2000);
+    areaSet = true;
+  }
+
+  /// There is a basement or not; and how it, or the attic, is heated.
+  void setCellar(bool v) => update((a) => a.cellar = v);
+  void setCellarHeat(ExtraHeat v) => update((a) => a.cellarHeat = v);
+  void setAtticHeat(ExtraHeat v) => update((a) => a.atticHeat = v);
+  void setAtticM2(double? v) => update((a) => a.atticM2 = v?.clamp(1.0, a.houseFootprintM2));
+
   // ------------------------------------------------------------- rules
 
   bool get heats => uses.contains(Use.heating) || uses.contains(Use.hotWater);
@@ -2974,6 +3063,11 @@ class HomeAnswers extends ChangeNotifier {
         'floors': floors,
         'people': people,
         'area': area,
+        'areaWanted': fromSurvey ? heatedWantM2.round() : null,
+        'cellar': cellar,
+        'cellarHeat': cellarHeat?.name,
+        'atticHeat': atticHeat?.name,
+        'atticM2': atticM2,
         'areaSet': areaSet,
         'era': era?.name,
         'material': material?.name,
@@ -3018,6 +3112,8 @@ class HomeAnswers extends ChangeNotifier {
         'gasBottlesSummer': gasBottlesSummer,
         'bottlePrice': bottlePrice,
         'generatorFuelPerMonth': generatorFuelPerMonth,
+        'generatorFuelPrice': generatorFuelPrice,
+        'generatorFuelPriceUnit': generatorFuelPriceUnit,
         'bottleSize': bottleSize,
         'bottleUnit': bottleUnit?.name,
         'bottleLitres': bottleLitres?.name,
@@ -3078,6 +3174,10 @@ class HomeAnswers extends ChangeNotifier {
     floors = j['floors'] as int?;
     people = j['people'] as int?;
     area = j['area'] as int?;
+    cellar = j['cellar'] as bool?;
+    cellarHeat = ExtraHeat.values.where((e) => e.name == j['cellarHeat']).firstOrNull;
+    atticHeat = ExtraHeat.values.where((e) => e.name == j['atticHeat']).firstOrNull;
+    atticM2 = (j['atticM2'] as num?)?.toDouble();
     areaSet = j['areaSet'] as bool? ?? areaSet;
     era = _enum(BuildEra.values, j['era']);
     material = _enum(BuildMaterial.values, j['material']);
@@ -3136,6 +3236,8 @@ class HomeAnswers extends ChangeNotifier {
     gasBottlesSummer = (j['gasBottlesSummer'] as num?)?.toDouble() ?? perMonth;
     bottlePrice = (j['bottlePrice'] as num?)?.toDouble();
     generatorFuelPerMonth = (j['generatorFuelPerMonth'] as num?)?.toDouble();
+    generatorFuelPrice = (j['generatorFuelPrice'] as num?)?.toDouble();
+    generatorFuelPriceUnit = j['generatorFuelPriceUnit'] as String?;
     bottleSize = (j['bottleSize'] as num?)?.toDouble();
     bottleUnit = _enum(BottleUnit.values, j['bottleUnit']);
     bottleLitres = _enum(BottleLitres.values, j['bottleLitres']);

@@ -528,7 +528,9 @@ class _NumberFieldState extends State<NumberField> {
         },
       ),
     );
-    if (whole == null) return field;
+    // Its own width also where the page stretches its children (Gál Timea, 2026-12-04: a field as
+    // wide as the page looked wrong).
+    if (whole == null) return Align(alignment: AlignmentDirectional.centerStart, widthFactor: 1, child: field);
     final t = context.t;
     final language = context.units.language;
     // What the app takes it for: "1.200" is 1.2 (trailing zeros dropped), written the language's way.
@@ -540,7 +542,7 @@ class _NumberFieldState extends State<NumberField> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        field,
+        Align(alignment: AlignmentDirectional.centerStart, widthFactor: 1, child: field),
         ConstrainedBox(
           constraints: BoxConstraints(maxWidth: math.max(widget.width, 300)),
           child: FieldWarning(

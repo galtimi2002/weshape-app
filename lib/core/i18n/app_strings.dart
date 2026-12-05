@@ -218,6 +218,20 @@ class AppStrings {
     required this.typeFlat,
     required this.floorsLabel,
     required this.peopleLabel,
+    required this.surveyFromPlot,
+    required this.surveyFromFlat,
+    required this.livingFloorsLabel,
+    required this.footprintLabel,
+    required this.flatFloorLabel,
+    required this.flatAreaLabel,
+    required this.peopleShortQ,
+    required this.cellarQ,
+    required this.cellarLabel,
+    required this.atticLabel,
+    required this.atticNote,
+    required this.heatNowOpt,
+    required this.heatWantOpt,
+    required this.heatNoOpt,
     required this.areaLabel,
     required this.eraBefore1960,
     required this.era1960,
@@ -289,6 +303,10 @@ class AppStrings {
     required this.bottlesAvgQ,
     required this.bottlesAvgHint,
     required this.generatorFuelQ,
+    required this.generatorPriceLitreQ,
+    required this.generatorPriceGallonQ,
+    required this.unitLitre,
+    required this.unitGallon,
     required this.balconyNotDrawn,
     required this.balconyDrawIt,
     required this.eraTitle,
@@ -1058,6 +1076,22 @@ class AppStrings {
   final String typeFlat;
   final String floorsLabel;
   final String peopleLabel;
+
+  /// The building step from the survey of the plot or flat (Gál Timea, 2026-12-04).
+  final String surveyFromPlot;
+  final String surveyFromFlat;
+  final String livingFloorsLabel;
+  final String footprintLabel;
+  final String flatFloorLabel;
+  final String flatAreaLabel;
+  final String peopleShortQ;
+  final String cellarQ;
+  final String cellarLabel;
+  final String atticLabel;
+  final String atticNote;
+  final String heatNowOpt;
+  final String heatWantOpt;
+  final String heatNoOpt;
   final String areaLabel;
   final String eraBefore1960;
   final String era1960;
@@ -1136,6 +1170,12 @@ class AppStrings {
   final String bottlesAvgQ;
   final String bottlesAvgHint;
   final String generatorFuelQ;
+  final String generatorPriceLitreQ;
+  final String generatorPriceGallonQ;
+
+  /// The word for the unit, shown after its symbol: "l (litre)", "gal (gallon)" (Gál Timea, 2026-12-04).
+  final String unitLitre;
+  final String unitGallon;
   final String balconyNotDrawn;
   final String balconyDrawIt;
   final String eraTitle;

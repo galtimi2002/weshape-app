@@ -125,6 +125,8 @@ const _latinOk = {
   'A', 'B',
   // "3D" (the drawing step) is written the same way everywhere.
   'D',
+  // The litre, written small (Gál Timea, 2026-12-04).
+  'l',
 };
 
 final _nonLatinScripts = RegExp(
