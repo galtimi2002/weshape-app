@@ -21,6 +21,10 @@ class ApiException implements Exception {
     return t.errorGeneric;
   }
 
+  /// For an assessment: no connection or an expired session as above; anything else says sorry
+  /// and that the answers are kept (Gál Timea, 2026-12-05).
+  String assessmentMessage(AppStrings t) => isNetwork || isUnauthorized ? message(t) : t.errorKept;
+
   @override
   String toString() => 'ApiException($statusCode, $serverMessage, $fieldErrors)';
 }

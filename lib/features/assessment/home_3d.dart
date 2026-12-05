@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
-import 'package:flutter/foundation.dart' show mapEquals;
+import 'package:flutter/foundation.dart' show mapEquals, setEquals;
 import 'package:flutter/material.dart';
 
 import 'home_answers.dart';
@@ -155,7 +155,14 @@ class Balcony {
 /// along that side.
 @immutable
 class FlatMark {
-  const FlatMark(this.wall, this.along, this.level, this.widthM, this.windows, {this.depthM, this.heightM, this.end});
+  const FlatMark(this.wall, this.along, this.level, this.widthM, this.windows,
+      {this.depthM, this.heightM, this.end, this.keptWall, this.keptSide});
+
+  /// A part of its wall, or of its side round the corner, kept free: like a window (middle along,
+  /// middle above the floor, width, height), drawn as `flatKeep:wall` / `flatKeep:side`
+  /// (Gál Timea, 2026-12-05).
+  final (double, double, double, double)? keptWall;
+  final (double, double, double, double)? keptSide;
 
   /// Kept in the corner at this end of its side (0 its start, 1 its end), when put there.
   final int? end;
@@ -209,7 +216,15 @@ class HomeModel {
     this.flat,
     this.yard = const [],
     this.windowRows = true,
+    this.floors,
   }) : outline = _ccw(outline);
+
+  /// The building's levels as the person gave them (2: a ground floor and one above), so a tall
+  /// level is one level, not two (Gál Timea, 2026-12-05). Null: counted from the height, 3 m each.
+  final int? floors;
+
+  /// How many levels the building is drawn with.
+  int get levels => floors != null && floors! > 0 ? floors! : math.max(1, (heightM / HomeAnswers.levelM).round());
 
   /// Rows of windows drawn on every side; off for a block, where the person marks their own.
   final bool windowRows;
@@ -269,9 +284,16 @@ class HomeModel {
           (ll((b['lat'] as num).toDouble(), (b['lon'] as num).toDouble()), (b['heightM'] as num?)?.toDouble() ?? 8),
       for (final t in a.markedTrees) (ll(t.lat, t.lon), t.heightM ?? 8),
     ];
+    // A height from the map or the satellite is mostly to the ridge: the walls are lower by the
+    // roof (Gál Timea, 2026-12-05). One the person gave is the walls' already.
+    var height = (main['heightM'] as num?)?.toDouble() ?? 7;
+    if (main['from'] == 'map' || main['from'] == 'satellite') {
+      height -= HomeScene.roofRiseM(ringOf(main['outline']), a.roofDrawn, a.roofPitchDeg);
+    }
     return HomeModel(
       outline: ringOf(main['outline']),
-      heightM: ((main['heightM'] as num?)?.toDouble() ?? 7).clamp(2.5, 400.0),
+      heightM: height.clamp(2.5, 400.0),
+      floors: (main['floors'] as num?)?.toInt(),
       roof: a.roofDrawn,
       pitchDeg: a.roofPitchDeg,
       plot: plot == null ? const [] : [for (final c in plot) ll(c[0], c[1])],
@@ -307,6 +329,8 @@ class HomeModel {
                 depthM: (f['depthM'] as num?)?.toDouble(),
                 heightM: (f['heightM'] as num?)?.toDouble(),
                 end: (f['end'] as num?)?.toInt(),
+                keptWall: _kept(a.flatKeeps['wall']),
+                keptSide: _kept(a.flatKeeps['side']),
               );
       }(),
       yard: () {
@@ -328,6 +352,9 @@ class HomeModel {
       ],
     );
   }
+
+  static (double, double, double, double)? _kept(FlatKeep? k) =>
+      k != null && k.extent == KeepExtent.part && k.s != null && k.z != null ? (k.s!, k.z!, k.w, k.h) : null;
 
   static List<List<double>> _lonLat(Object? outline) {
     final r = [
@@ -495,7 +522,7 @@ class HomeScene {
       _ => (flat.along * len - w / 2).clamp(0.0, len - w).toDouble(),
     };
     final h = m.heightM;
-    final levels = math.max(1, (h / levelM).round());
+    final levels = m.levels;
     final lv = math.min(flat.level - 1, levels - 1);
     var z0 = lv * h / levels;
     final z1 = (lv + 1) * h / levels;
@@ -553,7 +580,7 @@ class HomeScene {
     // The person's building.
     final wallFaces = <Face>[];
     final h = m.heightM;
-    final levels = math.max(1, (h / levelM).round());
+    final levels = m.levels;
     for (var i = 0; i < pts.length; i++) {
       final a = pts[i], b = pts[(i + 1) % pts.length];
       final d = b - a;
@@ -711,7 +738,7 @@ class HomeScene {
       final centre = onFlat
           ? a + t * ((flatAt.from + flatAt.to) / 2).clamp(w / 2, len - w / 2).toDouble()
           : a + t * (bal.along.clamp(w / 2 / len, 1 - w / 2 / len) * len);
-      final z0 = ofFlat ? math.max(0.3, flatAt.z0) : (bal.level <= 1 ? 0.3 : (bal.level - 1) * levelM);
+      final z0 = ofFlat ? math.max(0.3, flatAt.z0) : (bal.level <= 1 ? 0.3 : (bal.level - 1) * m.heightM / m.levels);
       if (z0 >= h) continue;
       const depth = 1.3, rail = 1.0;
       final id = 'balcony:$i';
@@ -779,6 +806,30 @@ class HomeScene {
           hit: 'flatWindow:$i',
           normal: normal,
           layer: 1,
+        ));
+      }
+      // A part of the wall kept free, over the wall and its windows.
+      for (final (kept, round) in [(flat.keptWall, false), (flat.keptSide, true)]) {
+        if (kept == null || (round && corner == null)) continue;
+        final (at, mid, ww, wh) = kept;
+        final zb = (z0 + mid - wh / 2).clamp(z0, top), zt = (z0 + mid + wh / 2).clamp(z0, top);
+        final V3 c, dir, normal;
+        if (round) {
+          final edge = corner == 1 ? p1 : p0;
+          normal = corner == 1 ? t : t * -1;
+          dir = out * -1;
+          c = edge + dir * at.clamp(0.0, box.depth) + normal * 0.04;
+        } else {
+          normal = out;
+          dir = t;
+          c = box.a + t * at.clamp(0.0, box.len) + out * 0.04;
+        }
+        faces.add(Face(
+          [(c - dir * (ww / 2)).at(zb), (c + dir * (ww / 2)).at(zb), (c + dir * (ww / 2)).at(zt), (c - dir * (ww / 2)).at(zt)],
+          Surface.flatMark,
+          hit: round ? 'flatKeep:side' : 'flatKeep:wall',
+          normal: normal,
+          layer: 2,
         ));
       }
       solids.add(Solid(faces, shadow: false));
@@ -869,6 +920,15 @@ class HomeScene {
 
   /// The roof's main rectangle: turned like the building, the largest one inside its outline
   /// (all of it for a plain box; the main wing of an L).
+  /// How much higher the ridge is than the walls, m (0 on a flat roof): a height from the map is
+  /// mostly to the ridge, the walls are lower by this (Gál Timea, 2026-12-05).
+  static double roofRiseM(List<V3> outline, RoofShape roof, double pitchDeg) {
+    if (roof == RoofShape.flat) return 0;
+    final wing = _wingOf(outline);
+    if (wing == null) return 0;
+    return wing.halfAcross * math.tan(pitchDeg * math.pi / 180);
+  }
+
   static _Wing? _wingOf(List<V3> pts) {
     if (pts.length < 3) return null;
     final angle = PlotEstimate.mainAngle([for (final p in pts) (p.x, p.y)]);
@@ -1171,7 +1231,19 @@ class HomePainter extends CustomPainter {
     this.highlight,
     this.northLabel = 'N',
     this.labelText = const {},
+    this.marked = const {},
+    this.markColor,
+    this.outlined = const {},
+    this.outlineColor,
   });
+
+  /// Faces (by tap id) filled in [markColor].
+  final Set<String> marked;
+  final Color? markColor;
+
+  /// Faces (by tap id) outlined in [outlineColor].
+  final Set<String> outlined;
+  final Color? outlineColor;
 
   /// What to write instead of a letter on the picture (`A` → `12 m`), when known.
   final Map<String, String> labelText;
@@ -1220,8 +1292,9 @@ class HomePainter extends CustomPainter {
     canvas.drawPath(_path([for (final p in top) view.project(p)]), Paint()..color = c.land);
     // How long and wide the land shown is, beside its two near sides (Gál Timea, 2026-11-30): so
     // the size of the ground in the picture can be read.
+    // An empty text: not written.
     final landText = labelText['land'] ?? '${(2 * e).round()} m';
-    for (var i = 0; i < 4; i++) {
+    for (var i = 0; i < 4 && landText.isNotEmpty; i++) {
       final a = top[i], b = top[(i + 1) % 4];
       final out = V3(b.y - a.y, -(b.x - a.x)).unit;
       if (out.dot(view.toEye) <= 0) continue;
@@ -1358,6 +1431,26 @@ class HomePainter extends CustomPainter {
                     [_tint(glass, 0.22), _tint(glass, -0.08)]));
           canvas.drawPath(dp, frame);
         }
+        if (markColor != null && marked.contains(f.hit)) {
+          canvas.drawPath(path, Paint()..color = markColor!.withValues(alpha: 0.45));
+          canvas.drawPath(
+            path,
+            Paint()
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = 1.6
+              ..color = markColor!,
+          );
+        }
+        if (outlineColor != null && outlined.contains(f.hit)) {
+          canvas.drawPath(
+            path,
+            Paint()
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = 2.4
+              ..strokeJoin = StrokeJoin.round
+              ..color = outlineColor!,
+          );
+        }
         if (highlight != null && solid == building && (f.hit?.startsWith(highlight!) ?? false)) {
           canvas.drawPath(
             path,
@@ -1374,6 +1467,7 @@ class HomePainter extends CustomPainter {
     // the picture.
     for (final (at, letter) in scene.labels) {
       final text = labelText[letter] ?? letter;
+      if (text.isEmpty) continue;
       _plainLabel(canvas, size, view.project(at), text, c);
     }
     canvas.restore();
@@ -1583,6 +1677,9 @@ class HomePainter extends CustomPainter {
       old.view.azimuthDeg != view.azimuthDeg ||
       old.colors != colors ||
       old.highlight != highlight ||
+      old.markColor != markColor ||
+      !setEquals(old.marked, marked) ||
+      !setEquals(old.outlined, outlined) ||
       !mapEquals(old.labelText, labelText);
 }
 
@@ -1601,14 +1698,39 @@ class HomeView3D extends StatefulWidget {
     this.turnLabel = '',
     this.onDragYard,
     this.zoomFlat = false,
+    this.zoomFlatRoom = false,
     this.labelText = const {},
+    this.maxHeight,
+    this.marked = const {},
+    this.markColor,
+    this.outlined = const {},
+    this.faceHit,
   });
+
+  /// Faces (by tap id) filled in [markColor]: the parts kept free (Gál Timea, 2026-12-05).
+  final Set<String> marked;
+  final Color? markColor;
+
+  /// Faces (by tap id) outlined: the part being asked about.
+  final Set<String> outlined;
+
+  /// Turned to face this face (by tap id) whenever it changes; the arrows still turn it.
+  final String? faceHit;
+
+  /// At most this tall (a laptop, with the questions beside it); null: as wide allows.
+  final double? maxHeight;
 
   /// What to write instead of the letters A, B, C of the flat (its sizes, close up).
   final Map<String, String> labelText;
 
   /// Close up on the person's flat, turned to face it (to mark its windows).
   final bool zoomFlat;
+
+  /// Closer on the person's flat, turned to face it, yet with its own yard and some of the
+  /// neighbourhood in view (Gál Timea, 2026-12-05).
+  final bool zoomFlatRoom;
+
+  bool get _zoom => zoomFlat || zoomFlatRoom;
 
   final HomeModel model;
   final String? highlight;
@@ -1647,10 +1769,49 @@ class _HomeView3DState extends State<HomeView3D> {
   /// Close up, the picture looks at the side of the building the flat is on (else it would be
   /// seen through the building): when first shown close, and whenever the flat moves to
   /// another side.
+  /// How much round the flat is shown: a close-up for its windows, else room for its yard and
+  /// the neighbourhood.
+  double _focusRadius(HomeScene scene) {
+    if (!widget.zoomFlatRoom) return 7;
+    final mid = scene.flatMiddle;
+    // Without a yard of its own: close enough to see the flat well, however small (Gál Timea,
+    // 2026-12-05).
+    final f = widget.model.flat;
+    final flatM = math.max(f?.widthM ?? 6, math.max(f?.heightM ?? 3, f?.depthM ?? 6));
+    var r = math.max(5.0, flatM * 1.1);
+    if (mid == null) return r;
+    for (final (ring, kind) in scene.ground) {
+      if (kind != 'yard') continue;
+      for (final p in ring) {
+        r = math.max(r, V3(p.x - mid.x, p.y - mid.y).length + 4);
+      }
+    }
+    return math.min(r, scene.extent);
+  }
+
+  String? _facedHit;
+
+  /// Turns to face [HomeView3D.faceHit] once each time it changes.
+  void _faceHit() {
+    final hit = widget.faceHit;
+    if (hit == _facedHit) return;
+    _facedHit = hit;
+    if (hit == null) return;
+    for (final solid in scene.solids) {
+      for (final f in solid.faces) {
+        if (f.hit != hit) continue;
+        final n = V3(f.normal.x, f.normal.y);
+        if (n.length < 1e-6) return;
+        _azimuth = (math.atan2(-n.x, -n.y) * 180 / math.pi + 20 + 360) % 360;
+        return;
+      }
+    }
+  }
+
   void _faceFlat() {
     final out = scene.flatOut;
-    if (!widget.zoomFlat || out == null) {
-      if (!widget.zoomFlat) _turnedTo = null;
+    if (!widget._zoom || out == null) {
+      if (!widget._zoom) _turnedTo = null;
       return;
     }
     final last = _turnedTo;
@@ -1729,6 +1890,10 @@ class _HomeView3DState extends State<HomeView3D> {
           highlight: widget.highlight,
           northLabel: widget.northLabel,
           labelText: widget.labelText,
+          marked: widget.marked,
+          markColor: widget.markColor,
+          outlined: widget.outlined,
+          outlineColor: Theme.of(context).colorScheme.primary,
         ),
       );
 
@@ -1736,10 +1901,13 @@ class _HomeView3DState extends State<HomeView3D> {
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     return LayoutBuilder(builder: (context, box) {
-      final width = math.min(box.maxWidth, 560.0);
+      final maxH = widget.maxHeight;
+      final width = math.min(math.min(box.maxWidth, 560.0), maxH == null ? double.infinity : maxH / 0.8);
       final size = Size(width, width * 0.8);
       _faceFlat();
-      final view = _view = HomeView(scene, size, _azimuth, focus: widget.zoomFlat ? scene.flatMiddle : null);
+      _faceHit();
+      final view = _view = HomeView(scene, size, _azimuth,
+          focus: widget._zoom ? scene.flatMiddle : null, focusRadius: _focusRadius(scene));
       Widget turn(IconData icon, double by) => Material(
             color: dark ? const Color(0xCC1E283C) : const Color(0xE6FFFFFF),
             shape: const CircleBorder(),
@@ -1778,4 +1946,51 @@ class _HomeView3DState extends State<HomeView3D> {
       );
     });
   }
+}
+
+/// Which roof face (by tap id) is the front, back, left or right of the roof, as seen from the
+/// street: the nearest road, else the south (Gál Timea, 2026-12-05). The faces as built in
+/// [HomeScene]: `roof:0` and `roof:1` the two long sides, `roof:2` and `roof:3` the ends (on a
+/// gambrel roof the upper and lower slopes of the same sides).
+Map<String, Zone> roofFaceZones(HomeModel m) {
+  if (m.roof == RoofShape.flat) return const {'roof:0': Zone.roofWhole};
+  final wing = HomeScene._wingOf(m.outline);
+  if (wing == null) return const {};
+  final c = wing.centre;
+  V3? near;
+  var best = double.infinity;
+  // The nearest point of any road: along its segments, not only at their ends.
+  for (final (_, line) in m.roads) {
+    for (var i = 0; i + 1 < line.length; i++) {
+      final a = V3(line[i].x, line[i].y), b = V3(line[i + 1].x, line[i + 1].y);
+      final ab = b - a;
+      final len2 = ab.dot(ab);
+      final f = len2 < 1e-9 ? 0.0 : ((V3(c.x, c.y) - a).dot(ab) / len2).clamp(0.0, 1.0);
+      final p = a + ab * f;
+      final d = V3(p.x - c.x, p.y - c.y).length;
+      if (d < best) {
+        best = d;
+        near = p;
+      }
+    }
+  }
+  final toStreet = near == null || best < 1e-6 ? const V3(0, -1) : V3(near.x - c.x, near.y - c.y).unit;
+  final across = V3(wing.across.x, wing.across.y);
+  final front = across.dot(toStreet) >= 0;
+  final (fz, bz) = front ? (Zone.roofFront, Zone.roofBack) : (Zone.roofBack, Zone.roofFront);
+  if (m.roof == RoofShape.gable) return {'roof:0': fz, 'roof:1': bz};
+  if (m.roof == RoofShape.gambrel) return {'roof:0': fz, 'roof:2': fz, 'roof:1': bz, 'roof:3': bz};
+  // Hipped: four sides. The one turned most to the street is the front, the opposite one the back;
+  // of the ends, the one on the right as seen from the street is the right.
+  final along = V3(wing.along.x, wing.along.y);
+  final sides = {'roof:0': across, 'roof:1': across * -1, 'roof:2': along, 'roof:3': along * -1};
+  final frontKey = sides.entries.reduce((a, b) => a.value.dot(toStreet) >= b.value.dot(toStreet) ? a : b).key;
+  final frontN = sides[frontKey]!;
+  final backKey = sides.entries.reduce((a, b) => a.value.dot(frontN) <= b.value.dot(frontN) ? a : b).key;
+  // Looking at the house from the street: the right hand points this way.
+  final right = V3(-toStreet.y, toStreet.x);
+  final ends = [for (final k in sides.keys) if (k != frontKey && k != backKey) k];
+  if (ends.length != 2) return {frontKey: Zone.roofFront, backKey: Zone.roofBack};
+  final (r, l) = sides[ends[0]]!.dot(right) >= sides[ends[1]]!.dot(right) ? (ends[0], ends[1]) : (ends[1], ends[0]);
+  return {frontKey: Zone.roofFront, backKey: Zone.roofBack, r: Zone.roofRight, l: Zone.roofLeft};
 }

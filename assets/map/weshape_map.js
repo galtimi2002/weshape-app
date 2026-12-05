@@ -9,7 +9,7 @@
   'use strict';
   // Must match _bridgeVersion in map_bridge_web.dart. A newer copy replaces an older one
   // (after a hot restart the page still holds the previous script).
-  var VERSION = 32;
+  var VERSION = 33;
   if (window.WeShapeMap && window.WeShapeMap.version === VERSION) return;
   if (window.WeShapeMap && window.WeShapeMap.destroy) {
     try { window.WeShapeMap.destroy(); } catch (e) { /* already gone */ }
@@ -1239,6 +1239,32 @@
     jumpTo: function (lon, lat, zoom, offsetX, offsetY) {
       whenLoaded(function () {
         map.easeTo({ center: [lon, lat], zoom: zoom, offset: [offsetX, offsetY], duration: 0 });
+      });
+    },
+
+    /**
+     * A thin red post at a corner of a building, from the ground to its top (h metres), while its
+     * height is typed: the whole height is asked, not one level's (Gál Timea, 2026-12-05).
+     * h <= 0 takes it away.
+     */
+    setHeightGuide: function (lon, lat, h) {
+      whenLoaded(function () {
+        var half = 0.2, dLat = half / 111195, dLon = half / (111195 * Math.cos(lat * Math.PI / 180));
+        var data = { type: 'FeatureCollection', features: h > 0 ? [{
+          type: 'Feature', properties: { h: h },
+          geometry: { type: 'Polygon', coordinates: [[[lon - dLon, lat - dLat], [lon + dLon, lat - dLat],
+            [lon + dLon, lat + dLat], [lon - dLon, lat + dLat], [lon - dLon, lat - dLat]]] }
+        }] : [] };
+        var source = map.getSource('ws-height-guide');
+        if (source) {
+          source.setData(data);
+        } else {
+          map.addSource('ws-height-guide', { type: 'geojson', data: data });
+          map.addLayer({ id: 'ws-height-guide', type: 'fill-extrusion', source: 'ws-height-guide',
+            paint: { 'fill-extrusion-color': '#E5484D', 'fill-extrusion-height': ['get', 'h'],
+              'fill-extrusion-base': 0, 'fill-extrusion-opacity': 1 } });
+        }
+        map.moveLayer('ws-height-guide');
       });
     },
 

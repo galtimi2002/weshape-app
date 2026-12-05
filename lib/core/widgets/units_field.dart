@@ -42,6 +42,11 @@ class _UnitsFieldState extends State<UnitsField> {
             value: s,
             child: Text(s == UnitSystem.metric ? t.unitsMetric : t.unitsUs, style: TextStyle(fontSize: 14, color: p.text)),
           ),
+        // Coming soon (Gál Timea, 2026-12-05): metric with lengths in feet, as in Nigeria and Kenya.
+        DropdownMenuItem<UnitSystem>(
+          enabled: false,
+          child: Text('${t.unitsMetricFeet} · ${t.comingSoon}', style: TextStyle(fontSize: 14, color: p.muted)),
+        ),
       ],
       onChanged: (s) async {
         if (s == null || s == value) return;

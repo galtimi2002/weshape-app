@@ -106,7 +106,9 @@ void main() {
     a.addBalcony(0, 0.5, 2);
     final m = HomeModel.of(a)!;
     expect(m.outline, hasLength(4));
-    expect(m.heightM, 8);
+    // The map's 8 m is to the ridge: the walls are lower by the roof (Gál Timea, 2026-12-05).
+    expect(m.heightM, closeTo(8 - HomeScene.roofRiseM(m.outline, RoofShape.hip, a.roofPitchDeg), 0.01));
+    expect(m.heightM, lessThan(8));
     expect(m.trees.single.$1.y, closeTo(10, 0.01));
     expect(m.roofThings.single.kind, 'chimney');
     expect(m.balconies.single.level, 2);

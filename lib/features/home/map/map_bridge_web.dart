@@ -30,6 +30,7 @@ extension type _WeShapeMapJs._(JSObject _) implements JSObject {
   external void setPeek(bool on);
   external void jumpTo(double lon, double lat, double zoom, double offsetX, double offsetY);
   external void setMarker(double lon, double lat, String color);
+  external void setHeightGuide(double lon, double lat, double h);
   external void clearMarker();
   external void setBuildings(String geojson, String color);
   external void setOverlayVisible(bool visible);
@@ -50,7 +51,7 @@ extension type _WeShapeMapJs._(JSObject _) implements JSObject {
 }
 
 /// Raise together with VERSION in assets/map/weshape_map.js whenever that file changes.
-const _bridgeVersion = 32;
+const _bridgeVersion = 33;
 
 Future<void>? _scriptLoading;
 
@@ -207,6 +208,9 @@ class _WebMapBridge implements MapBridge {
 
   @override
   void setMarker(double lat, double lon, Color color) => _run((m) => m.setMarker(lon, lat, cssColor(color)));
+
+  @override
+  void setHeightGuide(double lat, double lon, double heightM) => _run((m) => m.setHeightGuide(lon, lat, heightM));
 
   @override
   void clearMarker() => _run((m) => m.clearMarker());

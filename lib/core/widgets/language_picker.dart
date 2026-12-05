@@ -27,7 +27,8 @@ const _english = {
 };
 
 /// Lower case, without accents, so "cestina" finds Čeština.
-String _fold(String s) {
+/// Lower case, accents taken off: what a search matches on (also used by SearchSelect).
+String foldForSearch(String s) {
   const from = 'áàâäãåāăąçćčďéèêëēėęěíìîïīįłñńňóòôöõőøōŕřśšşșťţțúùûüűūůýÿźžżß';
   const to = 'aaaaaaaaacccdeeeeeeeeiiiiiilnnnooooooooorrssssttttuuuuuuuyyzzzs';
   final lower = s.toLowerCase();
@@ -55,12 +56,12 @@ class _LanguagePickerState extends State<_LanguagePicker> {
   Widget build(BuildContext context) {
     final t = context.t;
     final p = context.palette;
-    final q = _fold(_query.trim());
+    final q = foldForSearch(_query.trim());
     final shown = [
       for (final lang in AppLanguages.all)
         if (q.isEmpty ||
-            _fold(lang.nativeName).contains(q) ||
-            _fold(_english[lang.code] ?? '').contains(q) ||
+            foldForSearch(lang.nativeName).contains(q) ||
+            foldForSearch(_english[lang.code] ?? '').contains(q) ||
             lang.code.startsWith(q))
           lang,
     ];

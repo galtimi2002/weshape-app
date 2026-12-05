@@ -9,6 +9,7 @@ import '../../core/models/user_profile.dart';
 import '../../core/theme/weshape_palette.dart';
 import '../../core/units/units.dart';
 import '../../core/widgets/auth_layout.dart';
+import '../../core/widgets/error_line.dart';
 import '../../core/widgets/language_menu.dart';
 import '../../core/widgets/theme_switch.dart';
 import '../../core/widgets/units_field.dart';
@@ -69,6 +70,8 @@ class _HomeScreenState extends State<HomeScreen> {
   bool _picking = false;
 
   void _go(HomeTab tab) {
+    // Another tab: a red error line from before goes (Gál Timea, 2026-12-05).
+    if (tab != _tab) ErrorLine.clear();
     if (tab != _tab || _picking) {
       setState(() {
         _tab = tab;
@@ -151,7 +154,9 @@ class _HomeScreenState extends State<HomeScreen> {
       HomeTab.installers => InstallersPage(key: const ValueKey('installers'), countryCode: profile.country),
     };
 
-    return Scaffold(
+    return Stack(
+      children: [
+        Scaffold(
       body: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -221,6 +226,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         // The buildings and trees around their building as they drew it, too.
                         peekMoreAt: _answers.drawnHomeReadPoints,
                         peekReload: _answers.aroundReload,
+                        peekHeightGuide: _answers.screen == 'newThing' ? _answers.heightGuide : null,
                         peekFailed: _answers.aroundState == 'failed',
                         peekDrawKeep: _answers.screen == 'newThing' && _answers.drawingHome && _answers.homeAddingPart,
                         peekDrawLine: _answers.screen != 'gardenFree' &&
@@ -314,6 +320,15 @@ class _HomeScreenState extends State<HomeScreen> {
           ],
         ),
       ),
+        ),
+        // Something went wrong: a red line at the bottom middle (Gál Timea, 2026-12-05).
+        const Positioned(
+          left: 0,
+          right: 0,
+          bottom: 0,
+          child: Material(type: MaterialType.transparency, child: ErrorLineView()),
+        ),
+      ],
     );
   }
 }

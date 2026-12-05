@@ -127,6 +127,14 @@ const _latinOk = {
   'D',
   // The litre, written small (Gál Timea, 2026-12-04).
   'l',
+  // The R-value on US insulation packs and PUR / PIR foam, the same everywhere (Gál Timea, 2026-12-05).
+  'R', 'PUR', 'PIR',
+  // Brand names of building blocks, the same everywhere (Gál Timea, 2026-12-05).
+  'Ytong', 'Siporex', 'Porotherm', 'AAC', 'ALC', 'Q', 'Con',
+  // "Plot", the way land is sold in Nigeria and Kenya (Gál Timea, 2026-12-05).
+  'Plot', 'plot',
+  // PVC (plastic doors and windows), the same everywhere.
+  'PVC',
 };
 
 final _nonLatinScripts = RegExp(

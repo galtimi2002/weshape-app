@@ -51,6 +51,7 @@ class ResourceMap extends StatefulWidget {
     this.peekDrawKeep = false,
     this.peekMoreAt,
     this.peekReload = 0,
+    this.peekHeightGuide,
     this.peekFailed = false,
     this.onPeekMark,
     this.onPeekDrawn,
@@ -119,6 +120,9 @@ class ResourceMap extends StatefulWidget {
   /// they could not be read: the map then goes back to the place, so it can be drawn on
   /// (Gál Timea, 2026-12-04: it stayed far out on a phone).
   final int peekReload;
+
+  /// A red post from the ground to the top of a building (lat, lon, m), while its height is typed.
+  final (double, double, double)? peekHeightGuide;
   final bool peekFailed;
 
   /// While [peek] and [peekDrawing]: the corners [latitude, longitude] of the rectangle drawn.
@@ -338,7 +342,7 @@ class _ResourceMapState extends State<ResourceMap> {
     if (widget.peek != null) {
       // The assessment's page lies over the map: its panels block it.
       final rects = MapPeek.blockers.value;
-      if (!_sameRects(rects, _blockers)) {
+      if (!_sameRects(rects, _blockers) || _resendBlockers()) {
         _blockers = rects;
         _map.setBlockers(rects);
       }
@@ -378,10 +382,17 @@ class _ResourceMapState extends State<ResourceMap> {
         _map.setAttributionBottom(lift);
       }
     }
-    if (_sameRects(rects, _blockers)) return;
+    if (_sameRects(rects, _blockers) && !_resendBlockers()) return;
     _blockers = rects;
     _map.setBlockers(rects);
   }
+
+  int _blockerTicks = 0;
+
+  /// Every second the blockers go again even unchanged (Gál Timea, 2026-12-05): when the map's page
+  /// element is made anew (back from another tab, a restart) it starts with none, and clicks on
+  /// the controls went through to the map.
+  bool _resendBlockers() => ++_blockerTicks % 4 == 0;
 
   static bool _sameRects(List<Rect> a, List<Rect> b) {
     if (a.length != b.length) return false;
@@ -452,6 +463,14 @@ class _ResourceMapState extends State<ResourceMap> {
     }
     final peek = widget.peek, old = oldWidget.peek;
     if (peek != null && widget.peekFailed && !oldWidget.peekFailed) _backToPeekPlace();
+    if (widget.peekHeightGuide != oldWidget.peekHeightGuide) {
+      final g = widget.peekHeightGuide;
+      if (g == null) {
+        _map.setHeightGuide(0, 0, 0);
+      } else {
+        _map.setHeightGuide(g.$1, g.$2, g.$3);
+      }
+    }
     if (peek != null && widget.peekReload != oldWidget.peekReload && peek.lat == old?.lat && peek.lon == old?.lon) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted && widget.peek != null) _startPeek(widget.peek!);

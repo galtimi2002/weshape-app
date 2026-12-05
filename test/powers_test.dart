@@ -4,18 +4,17 @@ import 'package:weshape_app/features/assessment/home_answers.dart';
 /// What powers what now, and what to power when going green (Gál Timea, 2026-12-04, agreed with the
 /// engineer).
 void main() {
-  test('what powers each use gives the bills to ask about; everything is to power until they change it', () {
+  test('what powers each use gives the bills to ask about; nothing is ticked for them in what to power', () {
     final a = HomeAnswers();
     a.togglePower(Use.hotWater, Power.mains);
     a.togglePower(Use.cooking, Power.gasBottles);
     a.togglePower(Use.cooking, Power.wood);
     expect(a.sources, {Source.mains, Source.gasBottles, Source.wood});
-    // Everything is ticked to start with: what they have now and the rest as new.
-    expect(a.uses, Use.values.toSet());
-    // They take out the pool: from now on what they want is theirs.
+    // Nothing is ticked for them: "now" and "new" only guide.
+    expect(a.uses, isEmpty);
     a.toggleUse(Use.pool);
     a.togglePower(Use.appliances, Power.mains);
-    expect(a.uses, Use.values.toSet()..remove(Use.pool));
+    expect(a.uses, {Use.pool});
     // Untick: the source goes when nothing uses it.
     a.togglePower(Use.cooking, Power.wood);
     expect(a.sources.contains(Source.wood), isFalse);
@@ -50,5 +49,30 @@ void main() {
     a.dispose();
     back.dispose();
     old.dispose();
+  });
+
+  test('new uses: a card each for what is ticked and not powered today; a planned car does not go on', () {
+    final a = HomeAnswers();
+    a.togglePower(Use.appliances, Power.mains);
+    a.togglePower(Use.pool, Power.gasBottles);
+    expect(a.asksNewUses, isFalse); // the pool is powered today: not new
+    a.toggleUse(Use.car);
+    a.toggleUse(Use.cooling);
+    expect(a.newUseCards, [Use.car, Use.cooling]);
+    expect(a.newUseDone(Use.car), isFalse);
+    a.update((x) => x.carHave = false);
+    expect(a.newUseDone(Use.car), isFalse); // only planned: coming soon, no going on
+    a.update((x) => x..carHave = true..carKmYear = 12000);
+    expect(a.newUseDone(Use.car), isFalse);
+    a.update((x) => x.carCharge = CarCharge.mixed);
+    expect(a.newUseDone(Use.car), isTrue);
+    a.update((x) => x.coolWhat = CoolWhat.some);
+    expect(a.newUseDone(Use.cooling), isFalse);
+    a.update((x) => x.coolRooms = 2);
+    expect(a.newUseDone(Use.cooling), isTrue);
+    final back = HomeAnswers.fromJsonForTest(a.toJson());
+    expect(back.carCharge, CarCharge.mixed);
+    expect(back.coolRooms, 2);
+    a.dispose();
   });
 }

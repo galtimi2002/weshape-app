@@ -64,4 +64,13 @@ void main() {
     expect(a.atticAreaM2, 40);
     a.dispose();
   });
+
+  test('no basement: its insulation is not kept', () {
+    final a = house(1);
+    a.update((x) => x.floorInsulation = FloorInsulation.insulated);
+    a.setCellar(false);
+    expect(a.floorInsulation, isNull);
+    expect(a.toJson()['cellar'], isFalse);
+    a.dispose();
+  });
 }

@@ -53,6 +53,9 @@ class _NoMap implements MapBridge {
   void jumpTo(double lat, double lon, {double zoom = 11, Offset offset = Offset.zero}) {}
   @override
   void setMarker(double lat, double lon, Color color) {}
+
+  @override
+  void setHeightGuide(double lat, double lon, double heightM) {}
   @override
   void clearMarker() {}
   @override

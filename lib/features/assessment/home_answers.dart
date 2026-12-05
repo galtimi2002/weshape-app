@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/models/building.dart';
 import '../../core/units/units.dart';
 import 'free_area.dart';
+import 'home_3d.dart';
 import 'home_union.dart';
 import 'plot_estimate.dart';
 
@@ -29,7 +30,25 @@ enum BuildEra { before1960, from1960, from1990, from2010, unknown }
 
 /// What the building is made of (backend `RoofSafety.Material`): with the age and a renovated roof
 /// it says whether the roof can carry panels.
-enum BuildMaterial { brick, concrete, wood, stoneAdobe, unknown }
+/// What the walls are built of, in groups people recognise (Gál Timea, 2026-12-05). Saved before
+/// that, `stoneAdobe` reads as [stone].
+enum BuildMaterial { brick, aerated, concreteBlock, concrete, stone, earth, wood, metal, plant, mixed, unknown }
+
+/// Words people may type for each material, in no language in particular: brand names and
+/// everyday words (the names in every language of the app are searched too).
+const buildMaterialKeywords = {
+  BuildMaterial.brick: 'porotherm poroton caramida tegla ziegel brick',
+  BuildMaterial.aerated: 'ytong siporex hebel bca aac cellet cellbeton celular gazbeton gasbeton porenbeton',
+  BuildMaterial.concreteBlock: 'bolțari boltari cinder breeze cmu hollow block salak schlacke batako',
+  BuildMaterial.concrete: 'panel plattenbau beton concrete monolit',
+  BuildMaterial.stone: 'stone piatra ko kamen stein',
+  BuildMaterial.earth: 'adobe cob chirpici valyog paianta patics rammed wattle daub lehm',
+  BuildMaterial.wood: 'lemn fa holz timber log osb clt',
+  BuildMaterial.metal: 'container sandwich tabla steel acel mabati zinc yero',
+  BuildMaterial.plant: 'bamboo straw reed stuf paie nad szalma',
+  BuildMaterial.mixed: '',
+  BuildMaterial.unknown: '',
+};
 
 enum Renovation { walls, roof, windows, heating, none, unknown }
 
@@ -38,6 +57,30 @@ enum RenovationAge { recent, middle, old }
 enum InsulationLevel { none, thin, medium, thick, unknown }
 
 enum FloorInsulation { none, insulated, unknown }
+
+/// What the outer doors are like (Gál Timea, 2026-12-05).
+enum DoorKind { oldWood, insulated, metal, glass, unknown }
+
+/// What the doors to the unheated parts (basement, attic, garage, stairwell) are like.
+enum InnerDoors { insulated, plain, open, none, unknown }
+
+/// Where a wall's or the roof's insulation is (Gál Timea, 2026-12-05): the roof's in the slope or
+/// on the attic floor, the wall's outside, inside or within it.
+enum InsulationPlace { slope, atticFloor, both, outside, inside, cavity, none, unknown }
+
+/// What the insulation is made of. A US pack gives the R-value instead, which already says this.
+enum InsulationMaterial { rockWool, glassWool, eps, graphiteEps, pur, cellulose, woodFibre, traditional, unknown }
+
+/// The uses ticked as new (Gál Timea, 2026-12-05): a few questions each, for their kWh.
+enum CarCharge { home, mixed, elsewhere }
+
+enum CoolWhat { whole, some }
+
+enum PoolCover { covered, open, indoor }
+
+enum PumpSource { well, surface, tank }
+
+enum CookOften { rarely, once, more }
 
 /// A basement or an attic: heated now, to be heated with the green energy, or not at all
 /// (Gál Timea, 2026-12-04). Heated now means it stays heated.
@@ -120,7 +163,11 @@ enum WindExposure { open, some, lots }
 
 /// Parts of the place the person does not want anything on (question 13). Left and right
 /// are as seen from the street.
-enum Zone { roofFront, roofBack, roofLeft, roofRight, roofWhole, frontYard, backYard, sideLeft, sideRight }
+enum Zone { roofFront, roofBack, roofLeft, roofRight, roofWhole, frontYard, backYard, sideLeft, sideRight, flatWall, flatBalcony }
+
+/// In a block only the flat's own walls and balcony can be kept free: the block's roof is not
+/// theirs and nothing goes on it (Gál Timea, 2026-12-05).
+const flatZones = [Zone.flatWall, Zone.flatBalcony];
 
 /// The parts of the plot around the house, which can be missing at someone's place.
 const groundZones = [Zone.frontYard, Zone.backYard, Zone.sideLeft, Zone.sideRight];
@@ -190,7 +237,65 @@ const roofZones = {
 };
 
 /// Why a part is kept free; more than one can be true (a chimney and a window).
-enum KeepWhy { chimney, window, notWanted, hardToReach, rules }
+enum KeepWhy { chimney, window, notWanted, hardToReach, rules, panels }
+
+/// What can be on a side of the roof (Gál Timea, 2026-12-05): solar panels already there and a
+/// roof window (with their size) and a chimney only take their place; "not wanted" and "the rules
+/// forbid it" keep the whole side free.
+const roofSideWhys = [KeepWhy.panels, KeepWhy.window, KeepWhy.chimney, KeepWhy.notWanted, KeepWhy.rules];
+
+/// Why a flat's wall or balcony, or part of it, is kept free.
+const flatKeepWhys = [KeepWhy.notWanted, KeepWhy.rules, KeepWhy.hardToReach];
+
+/// How much of a flat's wall or balcony is kept free.
+enum KeepExtent { whole, part }
+
+/// One wall of a flat (`wall`, or `side` round the corner) or one balcony (`balcony:<i>`) kept
+/// free (Gál Timea, 2026-12-05): all of it, or a part. On a wall the part is a rectangle (middle
+/// [s] m along the side, [z] m above the floor, [w] × [h] m); on a balcony a side of its railing.
+class FlatKeep {
+  KeepExtent? extent;
+  double? s;
+  double? z;
+  double w = 1.5;
+  double h = 1.2;
+
+  /// `front`, `left` or `right` (as seen facing the balcony).
+  String? railing;
+  Set<KeepWhy> whys = {};
+
+  /// Answered: the part marked (when only a part) and at least one reason.
+  bool done(bool balcony) {
+    if (extent == null) return true;
+    if (whys.isEmpty) return false;
+    if (extent == KeepExtent.part) return balcony ? railing != null : s != null && z != null;
+    return true;
+  }
+
+  Map<String, Object?> toJson() => {
+        'extent': extent?.name,
+        's': s,
+        'z': z,
+        'w': w,
+        'h': h,
+        'railing': railing,
+        'whys': [for (final y in whys) y.name],
+      };
+
+  static FlatKeep fromJson(Object? json) {
+    final k = FlatKeep();
+    if (json is Map) {
+      k.extent = _enum(KeepExtent.values, json['extent']);
+      k.s = (json['s'] as num?)?.toDouble();
+      k.z = (json['z'] as num?)?.toDouble();
+      k.w = (json['w'] as num?)?.toDouble() ?? 1.5;
+      k.h = (json['h'] as num?)?.toDouble() ?? 1.2;
+      k.railing = json['railing'] as String?;
+      k.whys = _enumSet(KeepWhy.values, json['whys']);
+    }
+    return k;
+  }
+}
 
 /// Why one part is kept free, and with a window its rough size (m).
 class ZoneKeep {
@@ -198,10 +303,15 @@ class ZoneKeep {
   double? windowW;
   double? windowH;
 
-  /// Answered: at least one reason, and with a window its size.
+  /// Solar panels already on that side of the roof: how wide and how high they cover, m.
+  double? panelsW;
+  double? panelsH;
+
+  /// Answered: at least one reason, and with a window or panels their size.
   bool get complete {
     if (whys.isEmpty) return false;
     if (whys.contains(KeepWhy.window) && (windowW == null || windowH == null)) return false;
+    if (whys.contains(KeepWhy.panels) && (panelsW == null || panelsH == null)) return false;
     return true;
   }
 
@@ -209,6 +319,8 @@ class ZoneKeep {
         'whys': [for (final w in whys) w.name],
         'windowW': windowW,
         'windowH': windowH,
+        'panelsW': panelsW,
+        'panelsH': panelsH,
       };
 
   static ZoneKeep fromJson(Object? json) {
@@ -229,6 +341,8 @@ class ZoneKeep {
       }
       k.windowW = (json['windowW'] as num?)?.toDouble();
       k.windowH = (json['windowH'] as num?)?.toDouble();
+      k.panelsW = (json['panelsW'] as num?)?.toDouble();
+      k.panelsH = (json['panelsH'] as num?)?.toDouble();
     }
     return k;
   }
@@ -343,6 +457,28 @@ class HomeAnswers extends ChangeNotifier {
   /// how the basement and the attic are heated. [atticM2] is null while the 70% of the footprint
   /// is taken.
   bool? cellar;
+
+  /// The uses ticked as new (Gál Timea, 2026-12-05). An electric car: had already (else only
+  /// planned, "coming soon"), km a year, where it is charged (home 100%, both 50%, elsewhere not
+  /// counted). Cooling: the whole home or some rooms. A pool: its area, its cover, months in use,
+  /// the water's temperature. Pumping: where from, how deep, litres a day (or the pump's power and
+  /// hours). Cooking: how often.
+  bool? carHave;
+  double? carKmYear;
+  CarCharge? carCharge;
+  CoolWhat? coolWhat;
+  int? coolRooms;
+  double? poolM2;
+  PoolCover? poolCover;
+  int? poolMonths;
+  double? poolTempC;
+  PumpSource? pumpSource;
+  double? pumpDepthM;
+  double? pumpLitresDay;
+  bool pumpByPower = false;
+  double? pumpWatts;
+  double? pumpHours;
+  CookOften? cookOften;
   ExtraHeat? cellarHeat;
   ExtraHeat? atticHeat;
   double? atticM2;
@@ -354,7 +490,36 @@ class HomeAnswers extends ChangeNotifier {
   InsulationLevel? wallInsulation;
   InsulationLevel? roofInsulation;
   FloorInsulation? floorInsulation;
+
+  // Where, how thick and of what (Gál Timea, 2026-12-05). The thickness stays in [wallInsulation] and
+  // [roofInsulation]; given as the R-value on a US pack it is turned into one of those levels too.
+  InsulationPlace? wallPlace;
+  InsulationPlace? roofPlace;
+  InsulationMaterial? wallMaterial;
+  InsulationMaterial? roofMaterial;
+
+  /// Thickness given as the R-value on the pack rather than in mm; null: as the units chosen.
+  bool? wallByR;
+  bool? roofByR;
+
+  /// The US R-value picked or typed (ft²·°F·h/BTU).
+  double? wallR;
+  double? roofR;
+
+  /// "Another number" picked: the R-value is typed.
+  bool wallROther = false;
+  bool roofROther = false;
+
+  /// The roof's area typed over the one worked out from the drawing, m².
+  double? roofM2;
   WindowKind? windows;
+
+  /// The doors (Gál Timea, 2026-12-05): how many open outside (3 meaning 3 or more), what they are
+  /// like, a porch before the front door, and the doors to the unheated parts. Not yet counted.
+  int? outerDoors;
+  DoorKind? doorKind;
+  bool? porch;
+  InnerDoors? innerDoors;
 
   Set<Source> sources = {};
 
@@ -392,8 +557,8 @@ class HomeAnswers extends ChangeNotifier {
       });
 
   /// The sources of the bills to ask about follow what powers the uses. Until the person changes them,
-  /// everything is ticked in "What would you like to power?" (what they power now, and the rest as new),
-  /// and they take out what they do not want (Gál Timea, 2026-12-04).
+  /// nothing is ticked for them in "What would you like to power?": "now" and "new" only guide
+  /// them, and they tick what they want (Gál Timea, 2026-12-05).
   void _syncFromPowers() {
     final all = {for (final s in powers.values) ...s};
     sources = {
@@ -406,7 +571,6 @@ class HomeAnswers extends ChangeNotifier {
       if (all.contains(Power.district)) Source.district,
     };
     if (sources.isEmpty && all.isNotEmpty) sources = {Source.nothing};
-    if (!usesChosen) uses = Use.values.toSet();
   }
 
   /// Gas bottles also heat the home: their use differs between winter and summer, so both are asked;
@@ -613,12 +777,88 @@ class HomeAnswers extends ChangeNotifier {
       'along': _round(along.clamp(0.0, 1.0)),
       'level': lv,
       if (end == 0 || end == 1) 'end': end,
-      if (before?['widthM'] is num) 'widthM': before!['widthM'],
-      if (before?['depthM'] is num) 'depthM': before!['depthM'],
-      if (before?['heightM'] is num) 'heightM': before!['heightM'],
+      for (final k in ['widthM', 'depthM', 'heightM'])
+        if (flatSizesWaiting[k] ?? (before?[k] as num?)?.toDouble() case final v?) k: v,
       'windows': same ? flatWindowsOf(before) : <Map<String, double>>[],
     };
     _followFlat(moved: true);
+  }
+
+  /// The flat's sizes given before it is placed (Gál Timea, 2026-12-05: sizes first, then the tap
+  /// on the wall, so the box is placed at its real size): 'widthM', 'depthM', 'heightM'. Not saved.
+  Map<String, double> flatSizesWaiting = {};
+
+  /// Under this a flat is asked about: is it really so small? Said yes, it is still worked out as
+  /// this much, the least the backend takes (Gál Timea, 2026-12-05).
+  static const flatSmallM2 = 10.0;
+
+  /// "Yes, it is this small", said for the sizes given; new sizes ask again.
+  bool flatSmallOk = false;
+
+  /// The flat's floor area from its sizes, placed or not yet, m².
+  double? get flatSizeM2 {
+    final w = flatSize('widthM'), d = flatSize('depthM');
+    return w == null || d == null ? null : w * d;
+  }
+
+  bool get flatSmall => (flatSizeM2 ?? flatSmallM2) < flatSmallM2;
+
+  /// Waiting on "yes, it is this small".
+  bool get flatSmallAsked => flatSmall && !flatSmallOk;
+
+  /// A size of the flat ('widthM', 'depthM' or 'heightM'): of the flat placed, else as given.
+  /// What is shown is what counts: the placed flat's own size once it is on the wall.
+  double? flatSize(String key) {
+    final f = flatSpot;
+    return f != null ? (f[key] as num?)?.toDouble() : flatSizesWaiting[key];
+  }
+
+  /// All three sizes are given: the flat can be placed.
+  bool get flatSizesGiven => ['widthM', 'depthM', 'heightM'].every((k) => flatSize(k) != null);
+
+  /// Taken off the wall (tapped again, or "Remove"): its sizes wait for the next tap.
+  void takeFlatAway() {
+    final f = flatSpot;
+    if (f != null) {
+      for (final k in ['widthM', 'depthM', 'heightM']) {
+        if (f[k] is num) flatSizesWaiting[k] = (f[k] as num).toDouble();
+      }
+    }
+    flatSpot = null;
+    balconies = [];
+    flatKeeps = {};
+    _syncFlatZones();
+  }
+
+  void _setFlatSize(String key, double? m, double lo, double hi) {
+    if (key != 'heightM') flatSmallOk = false;
+    // Kept for the next placing too, so a flat moved or put back keeps every size given.
+    if (m == null) {
+      flatSizesWaiting.remove(key);
+    } else {
+      flatSizesWaiting[key] = m.clamp(lo, hi);
+    }
+    final f = flatSpot;
+    if (f == null) return;
+    if (m == null) {
+      f.remove(key);
+    } else {
+      f[key] = m.clamp(lo, hi);
+    }
+    if (key != 'heightM') _followFlat();
+  }
+
+  /// How tall one level of the block is, m: its height over its floors (null: not known).
+  double? get blockLevelM {
+    final h = (mainBuilding?['heightM'] as num?)?.toDouble();
+    final n = blockFloors;
+    return h == null || n == null || n <= 0 ? null : h / n;
+  }
+
+  /// The flat's rooms are given taller than one level of the block (Gál Timea, 2026-12-05).
+  bool get flatTooTall {
+    final level = blockLevelM, h = flatSize('heightM');
+    return level != null && h != null && h > level + 0.01;
   }
 
   /// The least length and width of a flat, m (Gál Timea, 2026-11-30): less is not taken.
@@ -633,16 +873,7 @@ class HomeAnswers extends ChangeNotifier {
 
   /// How long their flat is along that side, and how deep into the building, m (null: not
   /// given yet).
-  void setFlatWidth(double? m) {
-    final f = flatSpot;
-    if (f == null) return;
-    if (m == null) {
-      f.remove('widthM');
-    } else {
-      f['widthM'] = m.clamp(0.1, 100.0);
-    }
-    _followFlat();
-  }
+  void setFlatWidth(double? m) => _setFlatSize('widthM', m, 0.1, 100.0);
 
   /// In a block: their flat has a balcony; it goes on their flat's side and floor by itself,
   /// as long as the flat (shorter when they say so).
@@ -734,6 +965,7 @@ class HomeAnswers extends ChangeNotifier {
         // Where the flat is and its sizes: the flat goes, and with it what hangs on it (its
         // windows and balconies).
         flatSpot = null;
+        flatSizesWaiting = {};
         balconies = [];
       case 2:
         if (f != null) f['windows'] = <Map<String, double>>[];
@@ -785,30 +1017,13 @@ class HomeAnswers extends ChangeNotifier {
   }
 
   /// The height of their flat's rooms, m (null: not given yet).
-  void setFlatHeight(double? m) {
-    final f = flatSpot;
-    if (f == null) return;
-    if (m == null) {
-      f.remove('heightM');
-    } else {
-      f['heightM'] = m.clamp(1.5, 10.0);
-    }
-  }
+  void setFlatHeight(double? m) => _setFlatSize('heightM', m, 1.5, 10.0);
 
   /// Which part of the flat questions shows (a block of flats: the building, where the flat
   /// is, its windows, its yard, all of it to check). Not saved.
   int homePage = 0;
 
-  void setFlatDepth(double? m) {
-    final f = flatSpot;
-    if (f == null) return;
-    if (m == null) {
-      f.remove('depthM');
-    } else {
-      f['depthM'] = m.clamp(0.1, 60.0);
-    }
-    _followFlat();
-  }
+  void setFlatDepth(double? m) => _setFlatSize('depthM', m, 0.1, 60.0);
 
   /// The size of the next window they put on their flat, m (null: not given yet). Not saved.
   double? nextWindowW;
@@ -968,6 +1183,9 @@ class HomeAnswers extends ChangeNotifier {
   /// balcony (Gál Timea, 2026-11-29).
   bool get inBlock => noPlot;
 
+  /// A flat, drawn in its block or said on the building step: its block's roof is not theirs.
+  bool get isFlat => noPlot || type == BuildingType.flat;
+
   /// How many of [kind] are on the roof.
   int roofThingCount(String kind) => roofThingsShown.where((t) => t['kind'] == kind).length;
 
@@ -1048,6 +1266,9 @@ class HomeAnswers extends ChangeNotifier {
 
   void removeBalcony(int i) {
     if (i >= 0 && i < balconies.length) balconies.removeAt(i);
+    // What was kept free on the balconies goes with them (their numbers change).
+    flatKeeps.removeWhere((k, _) => k.startsWith('balcony:'));
+    _syncFlatZones();
   }
 
   void setBalconyWidth(int i, double m) {
@@ -1849,6 +2070,27 @@ class HomeAnswers extends ChangeNotifier {
 
   /// Raised by "Try again": the map reads the surroundings again (Gál Timea, 2026-12-04). Not saved.
   int aroundReload = 0;
+
+  /// The building whose height is being typed: a red post shows its whole height on the map
+  /// (Gál Timea, 2026-12-05). Not saved.
+  String? heightGuideFor;
+
+  /// Where the post stands (the building's southernmost corner, the side the map looks at) and
+  /// how tall it is: (lat, lon, m); null when no height is being typed.
+  (double, double, double)? get heightGuide {
+    final id = heightGuideFor;
+    if (id == null) return null;
+    final b = around.where((x) => x['id'] == id).firstOrNull;
+    // Their own building: to the top of its walls, as the field asks (Gál Timea, 2026-12-05).
+    final h = b?['main'] == true ? HomeModel.of(this)?.heightM : (b?['heightM'] as num?)?.toDouble();
+    final ring = _lonLat(b?['outline']);
+    if (b == null || h == null || ring.isEmpty) return null;
+    var low = ring.first;
+    for (final p in ring) {
+      if (p[1] < low[1]) low = p;
+    }
+    return (low[1], low[0], h);
+  }
   bool _buildingsIn = true, _treesIn = true;
   Timer? _aroundTimer;
   static const aroundWaitLimit = Duration(seconds: 20);
@@ -1950,6 +2192,47 @@ class HomeAnswers extends ChangeNotifier {
   /// Why each part kept free is kept free, and what is there.
   Map<Zone, ZoneKeep> keeps = {};
   ZoneKeep keepOf(Zone z) => keeps.putIfAbsent(z, ZoneKeep.new);
+
+  /// A side of the roof: what is on it. Something marked puts the side among the parts kept
+  /// (wholly or in part); nothing marked leaves it free to use (Gál Timea, 2026-12-05).
+  void setRoofSide(Zone z, void Function(ZoneKeep k) f) => update((a) {
+        final k = a.keepOf(z);
+        f(k);
+        if (k.whys.isEmpty) {
+          a.zones.remove(z);
+          a.keeps.remove(z);
+        } else {
+          a.zones.add(z);
+        }
+      });
+
+  /// A flat's walls and balconies kept free, by `wall`, `side` or `balcony:<i>`.
+  Map<String, FlatKeep> flatKeeps = {};
+
+  /// Changes one of them; with nothing kept it goes. The zones the backend reads follow: the
+  /// flat's walls, its balcony, each with the reasons given on any of them.
+  void setFlatKeep(String key, void Function(FlatKeep k) f) => update((a) {
+        final k = a.flatKeeps.putIfAbsent(key, FlatKeep.new);
+        f(k);
+        if (k.extent == null) a.flatKeeps.remove(key);
+        a._syncFlatZones();
+      });
+
+  void _syncFlatZones() {
+    for (final (zone, balcony) in [(Zone.flatWall, false), (Zone.flatBalcony, true)]) {
+      final kept = [
+        for (final e in flatKeeps.entries)
+          if (e.key.startsWith('balcony:') == balcony && e.value.extent != null) e.value,
+      ];
+      if (kept.isEmpty) {
+        zones.remove(zone);
+        keeps.remove(zone);
+      } else {
+        zones.add(zone);
+        keepOf(zone).whys = {for (final k in kept) ...k.whys};
+      }
+    }
+  }
 
   SpaceSize sizeOf(Space s) => sizes.putIfAbsent(s, SpaceSize.new);
 
@@ -2793,6 +3076,31 @@ class HomeAnswers extends ChangeNotifier {
     _scheduleSave();
   }
 
+  // ------------------------------------------------------------- the uses ticked as new
+
+  /// Ticked to power with green energy and not powered by anything today.
+  bool isNewUse(Use u) => uses.contains(u) && (powers[u]?.isEmpty ?? true);
+
+  /// The new uses that have questions of their own (heating and hot water come from the building
+  /// and the people), in the order of their cards.
+  List<Use> get newUseCards => [Use.car, Use.cooling, Use.pool, Use.pumping, Use.cooking].where(isNewUse).toList();
+
+  bool get asksNewUses => newUseCards.isNotEmpty;
+
+  /// The card of [u] is answered.
+  bool newUseDone(Use u) => switch (u) {
+        // Only planned: "coming soon", and no going on with it, as with a planned house (Gál Timea,
+        // 2026-12-05): it is taken out on the step before.
+        Use.car => carHave == true && carKmYear != null && carCharge != null,
+        Use.cooling => coolWhat == CoolWhat.whole || (coolWhat == CoolWhat.some && coolRooms != null),
+        Use.pool => poolM2 != null && poolCover != null && poolMonths != null && poolTempC != null,
+        Use.pumping => pumpSource != null &&
+            pumpDepthM != null &&
+            (pumpByPower ? pumpWatts != null && pumpHours != null : pumpLitresDay != null),
+        Use.cooking => cookOften != null,
+        _ => true,
+      };
+
   // ------------------------------------------------------------- the building, from the survey
 
   /// The attic, of the footprint, while the person does not give it (Gál Timea, 2026-12-04).
@@ -2837,28 +3145,193 @@ class HomeAnswers extends ChangeNotifier {
   /// floors and area in step with the survey.
   @override
   void notifyListeners() {
+    _syncSpaces();
     _syncSurvey();
     super.notifyListeners();
   }
 
+  /// "Where do you have free room?" is no longer asked (Gál Timea, 2026-12-05): the last step marks
+  /// where nothing should go. The places follow the drawing: a house its roof and, with its plot,
+  /// the garden; a flat its own yard (never the block's roof); a balcony when one is drawn. Not
+  /// drawn: the roof and the land around are looked at ("not sure") and their sizes asked.
+  void _syncSpaces() {
+    final next = <Space>{
+      if (fromSurvey && !isFlat) Space.roof,
+      if (fromSurvey && !isFlat && gardenFromPlot) Space.garden,
+      if (fromSurvey && isFlat && (yardAreaM2 ?? 0) > 0) Space.garden,
+      if (!fromSurvey) Space.notSure,
+      if (balconyDrawn) Space.balcony,
+    };
+    spaces = next.isEmpty ? {Space.nowhere} : next;
+  }
+
   /// The type, floors and heated area follow the survey.
   void _syncSurvey() {
-    if (!fromSurvey) return;
-    final t = noPlot ? BuildingType.flat : BuildingType.house;
-    if (type != t) {
-      if (type != null) spaces = {};
-      type = t;
+    // A flat: the block's roof is not counted, nor asked (Gál Timea, 2026-12-05).
+    if (isFlat) {
+      spaces.remove(Space.roof);
+      zones.removeWhere((z) => !flatZones.contains(z));
+    } else {
+      zones.removeWhere(flatZones.contains);
     }
+    if (!fromSurvey) return;
+    _surveySizes();
+    final t = noPlot ? BuildingType.flat : BuildingType.house;
+    if (type != t) type = t;
     if (!noPlot) floors = surveyFloors!.clamp(1, 3);
     area = heatedNowM2.round().clamp(10, 2000);
     areaSet = true;
   }
 
+  /// Drawn on the map: the sizes step is not asked (Gál Timea, 2026-12-05). A house's garden is
+  /// its plot less the house, all of it free unless the last step keeps some free; a flat's is
+  /// its own yard as drawn, or none.
+  void _surveySizes() {
+    if (!spaces.contains(Space.garden) && !spaces.contains(Space.notSure)) return;
+    if (noPlot) {
+      final y = yardAreaM2;
+      final size = sizeOf(Space.garden);
+      if (y != null && y > 0) {
+        size
+          ..size = null
+          ..exactM2 = y.roundToDouble();
+      } else {
+        size
+          ..size = AreaSize.none
+          ..exactM2 = null;
+      }
+    } else if (gardenFromPlot) {
+      gardenFree ??= GardenFree.all;
+      _gardenToSize();
+    }
+  }
+
   /// There is a basement or not; and how it, or the attic, is heated.
-  void setCellar(bool v) => update((a) => a.cellar = v);
+  void setCellar(bool v) => update((a) {
+        a.cellar = v;
+        // No basement: nothing to say about its insulation (Gál Timea, 2026-12-05).
+        if (!v) a.floorInsulation = null;
+      });
   void setCellarHeat(ExtraHeat v) => update((a) => a.cellarHeat = v);
   void setAtticHeat(ExtraHeat v) => update((a) => a.atticHeat = v);
   void setAtticM2(double? v) => update((a) => a.atticM2 = v?.clamp(1.0, a.houseFootprintM2));
+
+  // ------------------------------------------------------------- insulation
+
+  /// The roof's area as shown: typed, else from the drawing, m².
+  double get roofAreaShownM2 => roofM2 ?? roofAreaM2.roundToDouble();
+  void setRoofM2(double? v) => update((a) => a.roofM2 = v?.clamp(1.0, 99999.0));
+
+  /// The R-values on US packs: walls take R-13 or R-19, attics R-30 or R-38 (Knauf, Johns Manville
+  /// product sheets).
+  static const rWall = [13.0, 19.0];
+  static const rRoof = [13.0, 19.0, 30.0, 38.0];
+
+  /// 1 R (US, ft²·°F·h/BTU) is 0.1761 m²·K/W (ASHRAE Handbook – Fundamentals, unit conversions).
+  static const rSiPerUs = 0.1761;
+
+  /// The level an R-value matches, until the engineer's figures (open in docs/REPORT-PROGRESS.md):
+  /// mineral wool (λ ≈ 0.04 W/m·K, EN ISO 10456) of 50 mm is about R 1.25 m²·K/W and of 100 mm about 2.5.
+  static InsulationLevel levelForR(double rUs) {
+    final si = rUs * rSiPerUs;
+    return si <= 1.25 ? InsulationLevel.thin : (si <= 2.5 ? InsulationLevel.medium : InsulationLevel.thick);
+  }
+
+  /// Whether the thickness is given by R-value: as chosen here, else by the units ([us]).
+  bool insByR(bool roof, bool us) => (roof ? roofByR : wallByR) ?? us;
+
+  void _ins(bool roof, {InsulationLevel? level, bool keepLevel = false}) {
+    if (!keepLevel) {
+      if (roof) {
+        roofInsulation = level;
+      } else {
+        wallInsulation = level;
+      }
+    }
+    if (roof) {
+      roofMaterial = null;
+      roofR = null;
+      roofROther = false;
+    } else {
+      wallMaterial = null;
+      wallR = null;
+      wallROther = false;
+    }
+  }
+
+  static bool _settled(InsulationPlace? p) => p == InsulationPlace.none || p == InsulationPlace.unknown;
+
+  /// Where it is. None or not known settles it; a place asks how thick next.
+  void setInsPlace(bool roof, InsulationPlace v) => update((a) {
+        final was = roof ? a.roofPlace : a.wallPlace;
+        if (roof) {
+          a.roofPlace = v;
+        } else {
+          a.wallPlace = v;
+        }
+        if (_settled(v)) {
+          a._ins(roof, level: v == InsulationPlace.none ? InsulationLevel.none : InsulationLevel.unknown);
+        } else if (was == null || _settled(was)) {
+          a._ins(roof);
+        }
+      });
+
+  /// mm or R-value: the thickness is asked again.
+  void setInsByR(bool roof, bool v) => update((a) {
+        if (roof) {
+          a.roofByR = v;
+        } else {
+          a.wallByR = v;
+        }
+        final place = roof ? a.roofPlace : a.wallPlace;
+        if (!_settled(place)) a._ins(roof);
+      });
+
+  /// A thickness level (in mm), or none / not known.
+  void setInsLevel(bool roof, InsulationLevel v) => update((a) {
+        final keepMaterial = v != InsulationLevel.none && v != InsulationLevel.unknown;
+        final m = roof ? a.roofMaterial : a.wallMaterial;
+        a._ins(roof, level: v);
+        if (keepMaterial) {
+          if (roof) {
+            a.roofMaterial = m;
+          } else {
+            a.wallMaterial = m;
+          }
+        }
+      });
+
+  void setInsMaterial(bool roof, InsulationMaterial v) => update((a) {
+        if (roof) {
+          a.roofMaterial = v;
+        } else {
+          a.wallMaterial = v;
+        }
+      });
+
+  /// An R-value picked from the pack's list, or typed after "another number".
+  void setInsR(bool roof, double? r, {bool other = false}) => update((a) {
+        a._ins(roof, level: r == null ? null : levelForR(r));
+        final v = r?.clamp(1.0, 99.0);
+        if (roof) {
+          a.roofR = v;
+          a.roofROther = other;
+        } else {
+          a.wallR = v;
+          a.wallROther = other;
+        }
+      });
+
+  /// Wall or roof answered: where (when asked), then how thick, then (in mm) what of.
+  bool insDone(bool roof, {required bool askPlace, required bool us}) {
+    final place = roof ? roofPlace : wallPlace;
+    final level = roof ? roofInsulation : wallInsulation;
+    if (askPlace && place == null) return false;
+    if (level == null) return false;
+    if (level == InsulationLevel.none || level == InsulationLevel.unknown) return true;
+    if (insByR(roof, us)) return true;
+    return (roof ? roofMaterial : wallMaterial) != null;
+  }
 
   // ------------------------------------------------------------- rules
 
@@ -2901,7 +3374,7 @@ class HomeAnswers extends ChangeNotifier {
   /// Panels may go on the roof: the roof is picked as a free space, or the person is not sure.
   /// Then the building's type, age, material and renovation are asked even without heating, for
   /// the roof's load (decided with Gál Timea, 2026-11-21).
-  bool get roofInPlay => spaces.contains(Space.roof) || spaces.contains(Space.notSure);
+  bool get roofInPlay => !isFlat && (spaces.contains(Space.roof) || spaces.contains(Space.notSure));
 
   bool get oldBuilding => era == BuildEra.before1960 || era == BuildEra.from1960 || era == BuildEra.unknown;
   bool get hasFuels =>
@@ -2983,6 +3456,8 @@ class HomeAnswers extends ChangeNotifier {
             // A renovated wall or roof is insulated: an earlier "not insulated" is asked again.
             if (r == Renovation.walls && a.wallInsulation == InsulationLevel.none) a.wallInsulation = null;
             if (r == Renovation.roof && a.roofInsulation == InsulationLevel.none) a.roofInsulation = null;
+            if (r == Renovation.walls && a.wallPlace == InsulationPlace.none) a.wallPlace = null;
+            if (r == Renovation.roof && a.roofPlace == InsulationPlace.none) a.roofPlace = null;
           }
         }
       });
@@ -3063,8 +3538,25 @@ class HomeAnswers extends ChangeNotifier {
         'floors': floors,
         'people': people,
         'area': area,
-        'areaWanted': fromSurvey ? heatedWantM2.round() : null,
+        // Within what the backend takes, like the area: a very small flat still counts as 10 m².
+        'areaWanted': fromSurvey ? heatedWantM2.round().clamp(10, 4000) : null,
         'cellar': cellar,
+        'carHave': carHave,
+        'carKmYear': carKmYear,
+        'carCharge': carCharge?.name,
+        'coolWhat': coolWhat?.name,
+        'coolRooms': coolRooms,
+        'poolM2': poolM2,
+        'poolCover': poolCover?.name,
+        'poolMonths': poolMonths,
+        'poolTempC': poolTempC,
+        'pumpSource': pumpSource?.name,
+        'pumpDepthM': pumpDepthM,
+        'pumpLitresDay': pumpLitresDay,
+        'pumpByPower': pumpByPower,
+        'pumpWatts': pumpWatts,
+        'pumpHours': pumpHours,
+        'cookOften': cookOften?.name,
         'cellarHeat': cellarHeat?.name,
         'atticHeat': atticHeat?.name,
         'atticM2': atticM2,
@@ -3076,7 +3568,23 @@ class HomeAnswers extends ChangeNotifier {
         'wallInsulation': wallInsulation?.name,
         'roofInsulation': roofInsulation?.name,
         'floorInsulation': floorInsulation?.name,
+        'flatSmallOk': flatSmallOk,
+        'wallPlace': wallPlace?.name,
+        'roofPlace': roofPlace?.name,
+        'wallMaterial': wallMaterial?.name,
+        'roofMaterial': roofMaterial?.name,
+        'wallByR': wallByR,
+        'roofByR': roofByR,
+        'wallR': wallR,
+        'roofR': roofR,
+        'wallROther': wallROther,
+        'roofROther': roofROther,
+        'roofM2': roofM2,
         'windows': windows?.name,
+        'outerDoors': outerDoors,
+        'doorKind': doorKind?.name,
+        'porch': porch,
+        'innerDoors': innerDoors?.name,
         'sources': [for (final s in sources) s.name],
         'powers': {for (final e in powers.entries) e.key.name: [for (final p in e.value) p.name]},
         'usesChosen': usesChosen,
@@ -3161,6 +3669,7 @@ class HomeAnswers extends ChangeNotifier {
         'gardenParts': gardenParts,
         'editing': editing,
         'keeps': {for (final e in keeps.entries) e.key.name: e.value.toJson()},
+        'flatKeeps': {for (final e in flatKeeps.entries) e.key: e.value.toJson()},
       };
 
   void _fromJson(Map<String, dynamic> j) {
@@ -3175,12 +3684,30 @@ class HomeAnswers extends ChangeNotifier {
     people = j['people'] as int?;
     area = j['area'] as int?;
     cellar = j['cellar'] as bool?;
+    T? named<T extends Enum>(List<T> values, Object? v) => values.where((e) => e.name == v).firstOrNull;
+    double? number(String k) => (j[k] as num?)?.toDouble();
+    carHave = j['carHave'] as bool?;
+    carKmYear = number('carKmYear');
+    carCharge = named(CarCharge.values, j['carCharge']);
+    coolWhat = named(CoolWhat.values, j['coolWhat']);
+    coolRooms = (j['coolRooms'] as num?)?.toInt();
+    poolM2 = number('poolM2');
+    poolCover = named(PoolCover.values, j['poolCover']);
+    poolMonths = (j['poolMonths'] as num?)?.toInt();
+    poolTempC = number('poolTempC');
+    pumpSource = named(PumpSource.values, j['pumpSource']);
+    pumpDepthM = number('pumpDepthM');
+    pumpLitresDay = number('pumpLitresDay');
+    pumpByPower = j['pumpByPower'] == true;
+    pumpWatts = number('pumpWatts');
+    pumpHours = number('pumpHours');
+    cookOften = named(CookOften.values, j['cookOften']);
     cellarHeat = ExtraHeat.values.where((e) => e.name == j['cellarHeat']).firstOrNull;
     atticHeat = ExtraHeat.values.where((e) => e.name == j['atticHeat']).firstOrNull;
     atticM2 = (j['atticM2'] as num?)?.toDouble();
     areaSet = j['areaSet'] as bool? ?? areaSet;
     era = _enum(BuildEra.values, j['era']);
-    material = _enum(BuildMaterial.values, j['material']);
+    material = j['material'] == 'stoneAdobe' ? BuildMaterial.stone : _enum(BuildMaterial.values, j['material']);
     renovations = _enumSet(Renovation.values, j['renovations']);
     renovationAge = {
       if (j['renovationAge'] is Map)
@@ -3190,7 +3717,23 @@ class HomeAnswers extends ChangeNotifier {
     wallInsulation = _enum(InsulationLevel.values, j['wallInsulation']);
     roofInsulation = _enum(InsulationLevel.values, j['roofInsulation']);
     floorInsulation = _enum(FloorInsulation.values, j['floorInsulation']);
+    flatSmallOk = j['flatSmallOk'] == true;
+    wallPlace = _enum(InsulationPlace.values, j['wallPlace']);
+    roofPlace = _enum(InsulationPlace.values, j['roofPlace']);
+    wallMaterial = _enum(InsulationMaterial.values, j['wallMaterial']);
+    roofMaterial = _enum(InsulationMaterial.values, j['roofMaterial']);
+    wallByR = j['wallByR'] as bool?;
+    roofByR = j['roofByR'] as bool?;
+    wallR = (j['wallR'] as num?)?.toDouble();
+    roofR = (j['roofR'] as num?)?.toDouble();
+    wallROther = j['wallROther'] == true;
+    roofROther = j['roofROther'] == true;
+    roofM2 = (j['roofM2'] as num?)?.toDouble();
     windows = _enum(WindowKind.values, j['windows']);
+    outerDoors = (j['outerDoors'] as num?)?.toInt();
+    doorKind = _enum(DoorKind.values, j['doorKind']);
+    porch = j['porch'] as bool?;
+    innerDoors = _enum(InnerDoors.values, j['innerDoors']);
     sources = _enumSet(Source.values, j['sources']);
     powers = {
       for (final e in ((j['powers'] as Map?) ?? const {}).entries)
@@ -3344,6 +3887,11 @@ class HomeAnswers extends ChangeNotifier {
       if (j['keeps'] is Map)
         for (final e in (j['keeps'] as Map).entries)
           if (_enum(Zone.values, e.key) case final Zone z) z: ZoneKeep.fromJson(e.value),
+    };
+    flatKeeps = {
+      if (j['flatKeeps'] is Map)
+        for (final e in (j['flatKeeps'] as Map).entries)
+          if (e.key is String) e.key as String: FlatKeep.fromJson(e.value),
     };
   }
 }

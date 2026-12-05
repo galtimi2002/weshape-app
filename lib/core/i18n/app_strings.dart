@@ -29,6 +29,49 @@ class AppStrings {
     required this.searchCountry,
     required this.searchLanguage,
     required this.noResults,
+    required this.searchHint,
+    required this.bmBrick,
+    required this.bmBrickDesc,
+    required this.bmAerated,
+    required this.bmAeratedDesc,
+    required this.bmBlock,
+    required this.bmBlockDesc,
+    required this.bmConcrete,
+    required this.bmConcreteDesc,
+    required this.bmStone,
+    required this.bmStoneDesc,
+    required this.bmEarth,
+    required this.bmEarthDesc,
+    required this.bmWood,
+    required this.bmWoodDesc,
+    required this.bmMetal,
+    required this.bmMetalDesc,
+    required this.bmPlant,
+    required this.bmMixed,
+    required this.noteMaterialSoon,
+    required this.wallHeightLabel,
+    required this.wallHeightHint,
+    required this.wallHeightMapNote,
+    required this.floorsUnderRoofHint,
+    required this.wallHeightLegend,
+    required this.doorsTitle,
+    required this.doorsOuter,
+    required this.doorsOuterNote,
+    required this.doorsThree,
+    required this.doorsOuterKindQ,
+    required this.doorOldWood,
+    required this.doorInsulated,
+    required this.doorMetal,
+    required this.doorGlass,
+    required this.doorsPorchQ,
+    required this.doorsInner,
+    required this.doorsInnerQ,
+    required this.doorsInnerNote,
+    required this.innerInsulated,
+    required this.innerPlain,
+    required this.innerOpen,
+    required this.innerNone,
+    required this.doorsSoon,
     required this.languageHint,
     required this.confirmPassword,
     required this.pwRuleLength,
@@ -60,6 +103,7 @@ class AppStrings {
     required this.errorTooManyRequests,
     required this.errorNetwork,
     required this.errorGeneric,
+    required this.errorKept,
     required this.errorSessionExpired,
     required this.retry,
     required this.serverWakingUp,
@@ -289,6 +333,41 @@ class AppStrings {
     required this.powersHint,
     required this.wantsTitle,
     required this.wantsHint,
+    required this.newUsesTitle,
+    required this.newUsesHint,
+    required this.carHaveQ,
+    required this.carHavePlan,
+    required this.carPlanSoon,
+    required this.carKmQ,
+    required this.carChargeQ,
+    required this.carChargeHome,
+    required this.carChargeMixed,
+    required this.carChargeElsewhere,
+    required this.carElsewhereNote,
+    required this.coolWhatQ,
+    required this.coolWhole,
+    required this.coolSome,
+    required this.coolRoomsQ,
+    required this.poolSizeQ,
+    required this.poolCoverQ,
+    required this.poolCovered,
+    required this.poolOpen,
+    required this.poolIndoor,
+    required this.poolMonthsQ,
+    required this.poolTempQ,
+    required this.pumpSourceQ,
+    required this.pumpWell,
+    required this.pumpSurface,
+    required this.pumpTank,
+    required this.pumpDepthQ,
+    required this.pumpLitresQ,
+    required this.pumpByPower,
+    required this.pumpWattsQ,
+    required this.pumpHoursQ,
+    required this.cookOftenQ,
+    required this.cookRarely,
+    required this.cookOnce,
+    required this.cookMore,
     required this.wantsNow,
     required this.wantsNew,
     required this.useCooling,
@@ -332,6 +411,62 @@ class AppStrings {
     required this.takePhoto,
     required this.insHelpWalls,
     required this.insHelpRoof,
+    required this.roofSize,
+    required this.noteRoofSize,
+    required this.insWhere,
+    required this.insRoofSlope,
+    required this.insRoofAtticFloor,
+    required this.insBoth,
+    required this.noteRoofHeated,
+    required this.insWallOutside,
+    required this.insWallInside,
+    required this.insWallCavity,
+    required this.insThickness,
+    required this.insRValue,
+    required this.insROther,
+    required this.noteInsR,
+    required this.insMaterial,
+    required this.noteInsMaterial,
+    required this.fillRock,
+    required this.fillRockDesc,
+    required this.fillGlass,
+    required this.fillGlassDesc,
+    required this.fillEps,
+    required this.fillEpsDesc,
+    required this.fillGraphite,
+    required this.fillGraphiteDesc,
+    required this.fillPur,
+    required this.fillPurDesc,
+    required this.fillCellulose,
+    required this.fillCelluloseDesc,
+    required this.fillWood,
+    required this.fillWoodDesc,
+    required this.fillTraditional,
+    required this.fillTraditionalDesc,
+    required this.fillUnknownDesc,
+    required this.noteRoofSoon,
+    required this.flatSmallAsk,
+    required this.flatSmallYes,
+    required this.zoneFlatWall,
+    required this.zoneFlatBalcony,
+    required this.exclTapHintFlat,
+    required this.keepPanels,
+    required this.roofSideQ,
+    required this.roofKeepInfo,
+    required this.flatKeepInfo,
+    required this.keepNothingNote,
+    required this.keepWholeWall,
+    required this.keepWholeBalcony,
+    required this.keepPart,
+    required this.keepPartWallHint,
+    required this.keepRailingQ,
+    required this.railFront,
+    required this.railLeft,
+    required this.railRight,
+    required this.flatWallMain,
+    required this.flatWallSide,
+    required this.flatBalconyN,
+    required this.keepYardTitle,
     required this.insHelpFloor,
     required this.winTitle,
     required this.winDoubleOld,
@@ -447,6 +582,8 @@ class AppStrings {
     required this.unitsLabel,
     required this.unitsMetric,
     required this.unitsUs,
+    required this.unitsMetricFeet,
+    required this.plotSoon,
     required this.unitsChangeTitle,
     required this.unitsChangeBody,
     required this.unitsChangeConfirm,
@@ -599,6 +736,9 @@ class AppStrings {
     required this.floorRuleCount,
     required this.flatFloorTooHigh,
     required this.flatWhereLabel,
+    required this.flatTurnNote,
+    required this.flatSizesFirst,
+    required this.flatTooTall,
     required this.flatApproxNote,
     required this.flatShapesSoon,
     required this.flatTool,
@@ -810,6 +950,53 @@ class AppStrings {
   final String searchCountry;
   final String searchLanguage;
   final String noResults;
+  final String searchHint;
+
+  // What a house is built of, in the words people use there (Gál Timea, 2026-12-05).
+  final String bmBrick;
+  final String bmBrickDesc;
+  final String bmAerated;
+  final String bmAeratedDesc;
+  final String bmBlock;
+  final String bmBlockDesc;
+  final String bmConcrete;
+  final String bmConcreteDesc;
+  final String bmStone;
+  final String bmStoneDesc;
+  final String bmEarth;
+  final String bmEarthDesc;
+  final String bmWood;
+  final String bmWoodDesc;
+  final String bmMetal;
+  final String bmMetalDesc;
+  final String bmPlant;
+  final String bmMixed;
+  final String noteMaterialSoon;
+  final String wallHeightLabel;
+  final String wallHeightHint;
+  final String wallHeightMapNote;
+  final String floorsUnderRoofHint;
+  final String wallHeightLegend;
+
+  // The doors (Gál Timea, 2026-12-05).
+  final String doorsTitle;
+  final String doorsOuter;
+  final String doorsOuterNote;
+  final String doorsThree;
+  final String doorsOuterKindQ;
+  final String doorOldWood;
+  final String doorInsulated;
+  final String doorMetal;
+  final String doorGlass;
+  final String doorsPorchQ;
+  final String doorsInner;
+  final String doorsInnerQ;
+  final String doorsInnerNote;
+  final String innerInsulated;
+  final String innerPlain;
+  final String innerOpen;
+  final String innerNone;
+  final String doorsSoon;
   final String languageHint;
   final String confirmPassword;
   final String pwRuleLength;
@@ -842,6 +1029,9 @@ class AppStrings {
   final String errorTooManyRequests;
   final String errorNetwork;
   final String errorGeneric;
+
+  /// Something went wrong with an assessment: sorry, the answers are kept, try again later (Gál Timea, 2026-12-05).
+  final String errorKept;
   final String errorSessionExpired;
   final String retry;
   final String serverWakingUp;
@@ -1040,6 +1230,7 @@ class AppStrings {
   final String aroundBuilding;
   String aroundBuildingFor(int n) => aroundBuilding.replaceAll('{n}', '$n');
   String homeCoversFor(int n) => homeCover.replaceAll('{n}', '$n');
+  String flatTooTallFor(String h) => flatTooTall.replaceAll('{h}', h);
   String heightTooLowFor(int n, String min) => heightTooLow.replaceAll('{n}', '$n').replaceAll('{min}', min);
   String homeCoversTreeFor(int n) => homeCoverTree.replaceAll('{n}', '$n');
 
@@ -1156,6 +1347,43 @@ class AppStrings {
   final String powersHint;
   final String wantsTitle;
   final String wantsHint;
+
+  /// The questions about the uses ticked as new (Gál Timea, 2026-12-05).
+  final String newUsesTitle;
+  final String newUsesHint;
+  final String carHaveQ;
+  final String carHavePlan;
+  final String carPlanSoon;
+  final String carKmQ;
+  final String carChargeQ;
+  final String carChargeHome;
+  final String carChargeMixed;
+  final String carChargeElsewhere;
+  final String carElsewhereNote;
+  final String coolWhatQ;
+  final String coolWhole;
+  final String coolSome;
+  final String coolRoomsQ;
+  final String poolSizeQ;
+  final String poolCoverQ;
+  final String poolCovered;
+  final String poolOpen;
+  final String poolIndoor;
+  final String poolMonthsQ;
+  final String poolTempQ;
+  final String pumpSourceQ;
+  final String pumpWell;
+  final String pumpSurface;
+  final String pumpTank;
+  final String pumpDepthQ;
+  final String pumpLitresQ;
+  final String pumpByPower;
+  final String pumpWattsQ;
+  final String pumpHoursQ;
+  final String cookOftenQ;
+  final String cookRarely;
+  final String cookOnce;
+  final String cookMore;
   final String wantsNow;
   final String wantsNew;
   final String useCooling;
@@ -1201,6 +1429,64 @@ class AppStrings {
   final String takePhoto;
   final String insHelpWalls;
   final String insHelpRoof;
+
+  // The roof's size and where, how thick and of what the wall and roof insulation is (Gál Timea, 2026-12-05).
+  final String roofSize;
+  final String noteRoofSize;
+  final String insWhere;
+  final String insRoofSlope;
+  final String insRoofAtticFloor;
+  final String insBoth;
+  final String noteRoofHeated;
+  final String insWallOutside;
+  final String insWallInside;
+  final String insWallCavity;
+  final String insThickness;
+  final String insRValue;
+  final String insROther;
+  final String noteInsR;
+  final String insMaterial;
+  final String noteInsMaterial;
+  final String fillRock;
+  final String fillRockDesc;
+  final String fillGlass;
+  final String fillGlassDesc;
+  final String fillEps;
+  final String fillEpsDesc;
+  final String fillGraphite;
+  final String fillGraphiteDesc;
+  final String fillPur;
+  final String fillPurDesc;
+  final String fillCellulose;
+  final String fillCelluloseDesc;
+  final String fillWood;
+  final String fillWoodDesc;
+  final String fillTraditional;
+  final String fillTraditionalDesc;
+  final String fillUnknownDesc;
+  final String noteRoofSoon;
+  final String flatSmallAsk;
+  final String flatSmallYes;
+  final String zoneFlatWall;
+  final String zoneFlatBalcony;
+  final String exclTapHintFlat;
+  final String keepPanels;
+  final String roofSideQ;
+  final String roofKeepInfo;
+  final String flatKeepInfo;
+  final String keepNothingNote;
+  final String keepWholeWall;
+  final String keepWholeBalcony;
+  final String keepPart;
+  final String keepPartWallHint;
+  final String keepRailingQ;
+  final String railFront;
+  final String railLeft;
+  final String railRight;
+  final String flatWallMain;
+  final String flatWallSide;
+  final String flatBalconyN;
+  final String keepYardTitle;
   final String insHelpFloor;
   final String winTitle;
   final String winDoubleOld;
@@ -1334,6 +1620,10 @@ class AppStrings {
   final String unitsLabel;
   final String unitsMetric;
   final String unitsUs;
+
+  /// Coming soon (Gál Timea, 2026-12-05): lengths in feet with the rest metric, and land in plots.
+  final String unitsMetricFeet;
+  final String plotSoon;
 
   /// Switching units with an assessment under way: it must start again.
   final String unitsChangeTitle;
@@ -1521,6 +1811,10 @@ class AppStrings {
   final String flatWhereLabel;
 
   /// Before the flat is marked: a rough rectangle is enough (round blocks, odd shapes).
+  /// Turning the picture to reach a flat on another side of the block (Gál Timea, 2026-12-05).
+  final String flatTurnNote;
+  final String flatSizesFirst;
+  final String flatTooTall;
   final String flatApproxNote;
 
   /// Coming later: flats of other shapes (round, half-round …), beside [comingSoon].
@@ -1570,6 +1864,9 @@ class AppStrings {
   String summaryBlockFor(String n) => summaryBlock.replaceAll('{n}', n);
   final String flatArea;
   String flatAreaFor(String area) => flatArea.replaceAll('{area}', area);
+  String flatSmallAskFor(String area) => flatSmallAsk.replaceAll('{area}', area);
+  String wallHeightMapNoteFor(String h) => wallHeightMapNote.replaceAll('{h}', h);
+  String flatBalconyNFor(int n) => flatBalconyN.replaceAll('{n}', '$n');
   final String flatWindowsTool;
   final String flatWindowsHint;
   final String flatWindowsHintTouch;

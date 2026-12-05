@@ -7,6 +7,7 @@ import '../../core/api/submitted_assessment.dart';
 import '../../core/i18n/app_localizations.dart';
 import '../../core/report/report_file.dart';
 import '../../core/theme/weshape_palette.dart';
+import '../../core/widgets/error_line.dart';
 import 'page_frame.dart';
 
 /// Saved assessments: every kept assessment with its report number, place and dates, and its report as a
@@ -150,7 +151,7 @@ class _ReportRowState extends State<_ReportRow> {
     } catch (e) {
       if (!mounted) return;
       final error = e is ApiException ? e : const ApiException(statusCode: 500);
-      ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(error.message(t))));
+      ErrorLine.show(error.assessmentMessage(t));
     } finally {
       if (mounted) setState(() => _busy = false);
     }

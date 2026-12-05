@@ -77,6 +77,10 @@ abstract class MapBridge {
   void jumpTo(double lat, double lon, {double zoom = 11, Offset offset = Offset.zero});
 
   void setMarker(double lat, double lon, Color color);
+
+  /// A thin red post at [lat], [lon] from the ground up to [heightM] (0: none), while a building's
+  /// height is typed (Gál Timea, 2026-12-05).
+  void setHeightGuide(double lat, double lon, double heightM);
   void clearMarker();
 
   /// Building outlines on top of the map: [geoJson] is a FeatureCollection whose picked

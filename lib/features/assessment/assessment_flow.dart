@@ -17,7 +17,10 @@ import '../../core/settings/settings_controller.dart';
 import '../../core/theme/weshape_palette.dart';
 import '../../core/theme/weshape_theme.dart';
 import '../../core/units/units.dart';
+import '../../core/widgets/beckon.dart';
+import '../../core/widgets/error_line.dart';
 import '../../core/widgets/primary_button.dart';
+import '../../core/widgets/search_select.dart';
 import '../../core/widgets/stage_background.dart';
 import '../home/map/geocoder.dart';
 import '../home/map/map_peek.dart';
@@ -182,7 +185,7 @@ class _AssessmentFlowState extends State<AssessmentFlow> {
       navigator.pop();
       if (!mounted) return;
       final error = e is ApiException ? e : const ApiException(statusCode: 500);
-      ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(error.message(t))));
+      ErrorLine.show(error.assessmentMessage(t));
     }
   }
 
@@ -216,7 +219,7 @@ class _AssessmentFlowState extends State<AssessmentFlow> {
       navigator.pop();
       if (!mounted) return;
       final error = e is ApiException ? e : const ApiException(statusCode: 500);
-      ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(error.message(t))));
+      ErrorLine.show(error.assessmentMessage(t));
     }
   }
 
@@ -279,12 +282,16 @@ class _AssessmentFlowState extends State<AssessmentFlow> {
       // with the engineer); the old "Where does the energy come from?" follows from the first.
       'powers',
       'uses',
+      // A few questions on each use ticked as new (Gál Timea, 2026-12-05).
+      if (a.asksNewUses) 'newUses',
       if (a.uses.contains(Use.heating)) ...[
         'building',
         'era',
         if (a.oldBuilding) 'renovation',
         'insulation',
         'windows',
+        // The doors, after the windows (Gál Timea, 2026-12-05).
+        'doors',
       ],
       // Hot water without heating: the building questions are not asked, but the number of people
       // is what hot water is worked out from.
@@ -292,10 +299,13 @@ class _AssessmentFlowState extends State<AssessmentFlow> {
       if (mains) ...['cuts', 'electricity', 'paid'],
       if (a.sources.contains(Source.pipedGas)) 'gas',
       if (a.hasFuels) 'fuels',
-      'spaces',
-      if (a.hasPlaces) 'sizes',
+      // "Where do you have free room?" is not asked: the places follow the drawing, and the
+      // last step marks where nothing should go (Gál Timea, 2026-12-05).
+      // Drawn on the map (plot or flat): the sizes come from the drawing, not asked (Gál Timea,
+      // 2026-12-05): the roof as drawn, the garden the plot less the house, a flat's yard as drawn.
+      if (a.hasPlaces && !a.fromSurvey) 'sizes',
       // The free part of the garden, drawn on the plot.
-      if (a.hasPlaces && a.gardenFromPlot && a.gardenFree == GardenFree.part) 'gardenFree',
+      if (a.hasPlaces && !a.fromSurvey && a.gardenFromPlot && a.gardenFree == GardenFree.part) 'gardenFree',
       // Without heating the building questions were not asked; for panels on the roof they are, as
       // its age and material tell how much load it takes. Insulation and windows stay with heating.
       if (!a.uses.contains(Use.heating) && a.roofInPlay) ...[
@@ -339,12 +349,14 @@ class _AssessmentFlowState extends State<AssessmentFlow> {
           'place' => _PlaceStep(answers: a, nav: nav, countryCode: widget.countryCode, onPickOnMap: widget.onPickOnMap),
           'powers' => _PowersStep(answers: a, nav: nav),
           'uses' => _UsesStep(answers: a, nav: nav),
+          'newUses' => _NewUsesStep(answers: a, nav: nav),
           'building' => _BuildingStep(answers: a, nav: nav, forRoof: !a.uses.contains(Use.heating)),
           'people' => _PeopleStep(answers: a, nav: nav),
           'era' => _EraStep(answers: a, nav: nav, forRoof: !a.uses.contains(Use.heating)),
           'renovation' => _RenovationStep(answers: a, nav: nav, forRoof: !a.uses.contains(Use.heating)),
           'insulation' => _InsulationStep(answers: a, nav: nav),
           'windows' => _WindowsStep(answers: a, nav: nav),
+          'doors' => _DoorsStep(answers: a, nav: nav),
           'cuts' => _CutsStep(answers: a, nav: nav),
           'electricity' => _ElectricityStep(answers: a, nav: nav),
           'paid' => _PaidStep(answers: a, nav: nav, countryCode: widget.countryCode),
@@ -605,19 +617,7 @@ class _StepButtons extends StatelessWidget {
             ),
           ),
         ),
-        if (nav.last) ...[
-          const SizedBox(height: 10),
-          Center(
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                SoonBadge(t.comingSoon),
-                const SizedBox(width: 8),
-                Flexible(child: Text(t.resultSoon, style: TextStyle(fontSize: 12.5, color: p.muted))),
-              ],
-            ),
-          ),
-        ],
+        // The result is worked out now: no "coming soon" under the last button (Gál Timea, 2026-12-05).
         if (nav.onBack != null) ...[
           const SizedBox(height: 14),
           Wrap(
@@ -660,12 +660,24 @@ Future<bool> _confirmResult(BuildContext context) async {
   final t = context.t;
   final ok = await showDialog<bool>(
     context: context,
+    // Not stretched across the screen; the two answers in the middle (Gál Timea, 2026-12-05).
     builder: (context) => AlertDialog(
       title: Text(t.confirmTitle),
-      content: Text(t.confirmBody),
+      content: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 440), child: Text(t.confirmBody)),
+      actionsAlignment: MainAxisAlignment.center,
       actions: [
         TextButton(onPressed: () => Navigator.pop(context, false), child: Text(t.confirmCheck)),
-        TextButton(onPressed: () => Navigator.pop(context, true), child: Text(t.confirmGo)),
+        // Beckoning, like "Assess this place" on the map card (Gál Timea, 2026-12-05).
+        Beckon(
+          colors: Theme.of(context).brightness == Brightness.dark
+              ? const [Color(0xFF9DB8E6), Color(0xFF5F86C9), Color(0xFF4A5568)]
+              : const [Color(0xFF1E3A6E), Color(0xFF6F9BE0), Color(0xFFC9D1DE)],
+          child: TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: TextButton.styleFrom(shape: const StadiumBorder(), padding: const EdgeInsets.symmetric(horizontal: 16)),
+            child: Text(t.confirmGo),
+          ),
+        ),
       ],
     ),
   );
@@ -1654,6 +1666,164 @@ extension on _BuildingStep {
   }
 }
 
+/// The uses ticked as new: one card each, with a few questions for their kWh; the numbers that turn
+/// them into kWh come from the engineer (Gál Timea, 2026-12-05).
+class _NewUsesStep extends StatefulWidget {
+  const _NewUsesStep({required this.answers, required this.nav});
+
+  final HomeAnswers answers;
+  final _Nav nav;
+
+  @override
+  State<_NewUsesStep> createState() => _NewUsesStepState();
+}
+
+class _NewUsesStepState extends State<_NewUsesStep> {
+  int _card = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.t;
+    final u = context.units;
+    final a = widget.answers;
+    final nav = widget.nav;
+    final p = context.palette;
+    final uses = a.newUseCards;
+    final at = uses.isEmpty ? 0 : _card.clamp(0, uses.length - 1);
+    Widget q(String text) => Padding(padding: const EdgeInsets.only(top: 14), child: SubQuestion(text));
+    Widget note(String text) =>
+        Padding(padding: const EdgeInsets.only(top: 6), child: Text(text, style: TextStyle(fontSize: 13, color: p.muted)));
+    Widget number(double? value, String? suffix, ValueChanged<double?> set) =>
+        NumberField(value: value, suffix: suffix, width: 140, onChanged: (v) => a.update((_) => set(v)));
+    Widget measure(double? value, Measure m, ValueChanged<double?> set) =>
+        MeasureField(value: value, measure: m, width: 140, onChanged: (v) => a.update((_) => set(v)));
+    Widget chips<T>(List<T> values, String Function(T) label, T? selected, ValueChanged<T> set) =>
+        ChoiceChips<T>(values: values, label: label, selected: selected, onSelect: (v) => a.update((_) => set(v)));
+    double? shownLitres(double? l) => l == null ? null : (u.isUs ? ((l / litresPerGallon) * 10).round() / 10 : l);
+
+    List<Widget> questions(Use use) => switch (use) {
+          Use.car => [
+              q(t.carHaveQ),
+              chips<bool>(const [true, false], (v) => v ? t.yes : t.carHavePlan, a.carHave, (v) => a.carHave = v),
+              if (a.carHave == false) _Unsure('${t.comingSoon}: ${t.carPlanSoon}'),
+              if (a.carHave == true) ...[
+                q(t.carKmQ),
+                measure(a.carKmYear, Measure.distance, (v) => a.carKmYear = v),
+                q(t.carChargeQ),
+                chips<CarCharge>(
+                  CarCharge.values,
+                  (v) => switch (v) {
+                    CarCharge.home => t.carChargeHome,
+                    CarCharge.mixed => t.carChargeMixed,
+                    CarCharge.elsewhere => t.carChargeElsewhere,
+                  },
+                  a.carCharge,
+                  (v) => a.carCharge = v,
+                ),
+                if (a.carCharge == CarCharge.elsewhere) note(t.carElsewhereNote),
+              ],
+            ],
+          Use.cooling => [
+              q(t.coolWhatQ),
+              chips<CoolWhat>(CoolWhat.values, (v) => v == CoolWhat.whole ? t.coolWhole : t.coolSome, a.coolWhat,
+                  (v) => a.coolWhat = v),
+              if (a.coolWhat == CoolWhat.some) ...[
+                q(t.coolRoomsQ),
+                number(a.coolRooms?.toDouble(), null, (v) => a.coolRooms = v == null || v < 1 ? null : v.round().clamp(1, 99)),
+              ],
+            ],
+          Use.pool => [
+              q(t.poolSizeQ),
+              measure(a.poolM2, Measure.area, (v) => a.poolM2 = v),
+              q(t.poolCoverQ),
+              chips<PoolCover>(
+                PoolCover.values,
+                (v) => switch (v) {
+                  PoolCover.covered => t.poolCovered,
+                  PoolCover.open => t.poolOpen,
+                  PoolCover.indoor => t.poolIndoor,
+                },
+                a.poolCover,
+                (v) => a.poolCover = v,
+              ),
+              q(t.poolMonthsQ),
+              number(a.poolMonths?.toDouble(), null, (v) => a.poolMonths = v == null || v < 1 ? null : v.round().clamp(1, 12)),
+              q(t.poolTempQ),
+              measure(a.poolTempC, Measure.temperature, (v) => a.poolTempC = v),
+            ],
+          Use.pumping => [
+              q(t.pumpSourceQ),
+              chips<PumpSource>(
+                PumpSource.values,
+                (v) => switch (v) {
+                  PumpSource.well => t.pumpWell,
+                  PumpSource.surface => t.pumpSurface,
+                  PumpSource.tank => t.pumpTank,
+                },
+                a.pumpSource,
+                (v) => a.pumpSource = v,
+              ),
+              q(t.pumpDepthQ),
+              measure(a.pumpDepthM, Measure.length, (v) => a.pumpDepthM = v),
+              if (!a.pumpByPower) ...[
+                q(t.pumpLitresQ),
+                number(shownLitres(a.pumpLitresDay), u.isUs ? 'gal' : 'l',
+                    (v) => a.pumpLitresDay = v == null ? null : (u.isUs ? v * litresPerGallon : v)),
+              ] else ...[
+                q(t.pumpWattsQ),
+                number(a.pumpWatts, 'W', (v) => a.pumpWatts = v),
+                q(t.pumpHoursQ),
+                number(a.pumpHours, 'h', (v) => a.pumpHours = v?.clamp(0.0, 24.0)),
+              ],
+              const SizedBox(height: 8),
+              CheckRow(
+                title: t.pumpByPower,
+                checked: a.pumpByPower,
+                onTap: () => a.update((x) => x.pumpByPower = !x.pumpByPower),
+              ),
+            ],
+          Use.cooking => [
+              q(t.cookOftenQ),
+              chips<CookOften>(
+                CookOften.values,
+                (v) => switch (v) {
+                  CookOften.rarely => t.cookRarely,
+                  CookOften.once => t.cookOnce,
+                  CookOften.more => t.cookMore,
+                },
+                a.cookOften,
+                (v) => a.cookOften = v,
+              ),
+            ],
+          _ => const <Widget>[],
+        };
+
+    final cards = [
+      for (final use in uses)
+        _FuelCard(null, _useLabel(t, use), a.newUseDone(use),
+            Column(crossAxisAlignment: CrossAxisAlignment.start, children: [...questions(use), const SizedBox(height: 14)])),
+    ];
+    // Back and Continue move between the cards first, then between the steps.
+    final pageNav = _Nav(
+      index: nav.index,
+      total: nav.total,
+      onBack: at > 0 ? () => setState(() => _card = at - 1) : nav.onBack,
+      onNext: at < cards.length - 1 ? () => setState(() => _card = at + 1) : nav.onNext,
+      onFirst: nav.onFirst,
+      onReset: nav.onReset,
+      onToMap: nav.onToMap,
+      onFinish: nav.onFinish,
+    );
+    return _StepPage(
+      nav: pageNav,
+      title: t.newUsesTitle,
+      hint: t.newUsesHint,
+      canContinue: cards.isEmpty || cards[at].done,
+      children: [if (cards.isNotEmpty) _FuelCardView(card: cards[at], index: at, count: cards.length)],
+    );
+  }
+}
+
 class _PeopleChips extends StatelessWidget {
   const _PeopleChips({required this.answers});
 
@@ -1724,28 +1894,22 @@ class _EraStep extends StatelessWidget {
         // With the age and a renovated roof it says whether the roof can carry panels (backend
         // RoofSafety, docs/decisions/2026-11-19-question-changes.md).
         FieldLabel(t.matLabel),
-        DropdownMenu<BuildMaterial>(
-          key: ValueKey(a.material),
-          initialSelection: a.material,
-          hintText: t.matHint,
-          width: 260,
-          dropdownMenuEntries: [
-            for (final m in BuildMaterial.values)
-              DropdownMenuEntry(
-                value: m,
-                label: switch (m) {
-                  BuildMaterial.brick => t.matBrick,
-                  BuildMaterial.concrete => t.matConcrete,
-                  BuildMaterial.wood => t.matWood,
-                  BuildMaterial.stoneAdobe => t.matStone,
-                  BuildMaterial.unknown => t.dontKnow,
-                },
-              ),
-          ],
-          onSelected: (m) {
-            if (m != null) a.update((x) => x.material = m);
-          },
+        // Opens under the field, with a search (Gál Timea, 2026-12-05).
+        SearchSelect<BuildMaterial>(
+          values: BuildMaterial.values,
+          selected: a.material,
+          hint: t.matHint,
+          width: 320,
+          listHeight: 380,
+          label: (m) => _materialLabel(t, m).$1,
+          detail: (m) => _materialLabel(t, m).$2,
+          // Found by the names in every language of the app, and by brand names and everyday words
+          // ("cellet" finds aerated concrete) (Gál Timea, 2026-12-05).
+          keywords: _materialKeywords,
+          onSelected: (m) => a.update((x) => x.material = m),
         ),
+        // Not yet in the assessment: under the list, in the yellow note (Gál Timea, 2026-12-05).
+        _Unsure('${t.comingSoon}: ${t.noteMaterialSoon}'),
       ],
     );
   }
@@ -1817,58 +1981,337 @@ class _InsulationStep extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.t;
     final u = context.units;
+    final p = context.palette;
     final a = answers;
+    final us = u.isUs;
+    final sub = TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: p.text);
+    Widget note(String s) => Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Text(s, style: TextStyle(fontSize: 12, color: p.muted)),
+        );
+    // Thickness in mm (Gál Timea, 2026-12-05): what the packs say in metric countries.
     String level(InsulationLevel v) => switch (v) {
           InsulationLevel.none => t.insNone,
-          InsulationLevel.thin => t.insThinFor(u.round(5, Measure.smallLength)),
-          InsulationLevel.medium => t.insMediumFor(u.range(5, 10, Measure.smallLength)),
-          InsulationLevel.thick => t.insThickFor(u.round(10, Measure.smallLength)),
+          InsulationLevel.thin => t.insThinFor('50 mm'),
+          InsulationLevel.medium => t.insMediumFor('50–100 mm'),
+          InsulationLevel.thick => t.insThickFor('100 mm'),
           InsulationLevel.unknown => t.dontKnow,
         };
-    // A renovated wall or roof is insulated: only how thick is left to choose.
-    List<InsulationLevel> levels(Renovation part) => [
-          for (final v in InsulationLevel.values)
-            if (v != InsulationLevel.none || !a.renovations.contains(part)) v,
-        ];
+    String place(InsulationPlace v) => switch (v) {
+          InsulationPlace.slope => t.insRoofSlope,
+          InsulationPlace.atticFloor => t.insRoofAtticFloor,
+          InsulationPlace.both => t.insBoth,
+          InsulationPlace.outside => t.insWallOutside,
+          InsulationPlace.inside => t.insWallInside,
+          InsulationPlace.cavity => t.insWallCavity,
+          InsulationPlace.none => t.insNone,
+          InsulationPlace.unknown => t.dontKnow,
+        };
+    (String, String) material(InsulationMaterial v) => switch (v) {
+          InsulationMaterial.rockWool => (t.fillRock, t.fillRockDesc),
+          InsulationMaterial.glassWool => (t.fillGlass, t.fillGlassDesc),
+          InsulationMaterial.eps => (t.fillEps, t.fillEpsDesc),
+          InsulationMaterial.graphiteEps => (t.fillGraphite, t.fillGraphiteDesc),
+          InsulationMaterial.pur => (t.fillPur, t.fillPurDesc),
+          InsulationMaterial.cellulose => (t.fillCellulose, t.fillCelluloseDesc),
+          InsulationMaterial.woodFibre => (t.fillWood, t.fillWoodDesc),
+          InsulationMaterial.traditional => (t.fillTraditional, t.fillTraditionalDesc),
+          InsulationMaterial.unknown => (t.dontKnow, t.fillUnknownDesc),
+        };
+    // The R-value chips: the pack's numbers, then another number (-1), not known (0) and, where
+    // nothing asked where it is, none (-2).
+    String rLabel(double v) => switch (v) {
+          -2.0 => t.insNone,
+          -1.0 => t.insROther,
+          0.0 => t.dontKnow,
+          13.0 => 'R-13 (3½")',
+          19.0 => 'R-19 (6¼")',
+          30.0 => 'R-30 (10")',
+          _ => 'R-${v.round()} (12")',
+        };
+
+    // Where, how thick (mm, or the R-value on a US pack: a switch, as packs come from abroad
+    // too) and of what (Gál Timea, 2026-12-05).
+    List<Widget> part(bool roof) {
+      final where = roof ? a.roofPlace : a.wallPlace;
+      final lvl = roof ? a.roofInsulation : a.wallInsulation;
+      final askPlace = !roof || a.hasAttic;
+      final renovated = a.renovations.contains(roof ? Renovation.roof : Renovation.walls);
+      final byR = a.insByR(roof, us);
+      final placed = !askPlace || (where != null && where != InsulationPlace.none && where != InsulationPlace.unknown);
+      final r = roof ? a.roofR : a.wallR;
+      final other = roof ? a.roofROther : a.wallROther;
+      final rSel = other
+          ? -1.0
+          : r ?? switch (lvl) { InsulationLevel.unknown => 0.0, InsulationLevel.none => -2.0, _ => null };
+      final insulated = lvl == InsulationLevel.thin || lvl == InsulationLevel.medium || lvl == InsulationLevel.thick;
+      return [
+        if (askPlace) ...[
+          Text(t.insWhere, style: sub),
+          const SizedBox(height: 8),
+          ChoiceChips<InsulationPlace>(
+            values: [
+              if (roof) ...[InsulationPlace.slope, InsulationPlace.atticFloor, InsulationPlace.both]
+              else ...[InsulationPlace.outside, InsulationPlace.inside, InsulationPlace.cavity],
+              if (!renovated) InsulationPlace.none,
+              InsulationPlace.unknown,
+            ],
+            label: place,
+            selected: where,
+            onSelect: (v) => a.setInsPlace(roof, v),
+          ),
+          // A heated attic needs it in the slope.
+          if (roof && (a.atticHeat == ExtraHeat.now || a.atticHeat == ExtraHeat.want)) note(t.noteRoofHeated),
+        ],
+        if (placed) ...[
+          const SizedBox(height: 14),
+          Wrap(
+            spacing: 12,
+            runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(t.insThickness, style: sub),
+              _InsUnitSwitch(byR: byR, rLabel: t.insRValue, onChanged: (v) => a.setInsByR(roof, v)),
+            ],
+          ),
+          const SizedBox(height: 8),
+          if (!byR)
+            ChoiceChips<InsulationLevel>(
+              values: [
+                if (!askPlace && !renovated) InsulationLevel.none,
+                InsulationLevel.thin,
+                InsulationLevel.medium,
+                InsulationLevel.thick,
+                InsulationLevel.unknown,
+              ],
+              label: level,
+              selected: lvl,
+              onSelect: (v) => a.setInsLevel(roof, v),
+            )
+          else ...[
+            ChoiceChips<double>(
+              values: [
+                ...(roof ? HomeAnswers.rRoof : HomeAnswers.rWall),
+                -1,
+                0,
+                if (!askPlace && !renovated) -2,
+              ],
+              label: rLabel,
+              selected: rSel,
+              onSelect: (v) {
+                if (v == -2) {
+                  a.setInsLevel(roof, InsulationLevel.none);
+                } else if (v == -1) {
+                  a.setInsR(roof, null, other: true);
+                } else if (v == 0) {
+                  a.setInsLevel(roof, InsulationLevel.unknown);
+                } else {
+                  a.setInsR(roof, v);
+                }
+              },
+            ),
+            if (other) ...[
+              const SizedBox(height: 8),
+              NumberField(value: r, width: 110, hint: 'R', onChanged: (v) => a.setInsR(roof, v, other: true)),
+            ],
+            note(t.noteInsR),
+          ],
+          if (!byR && insulated) ...[
+            const SizedBox(height: 14),
+            Text(t.insMaterial, style: sub),
+            const SizedBox(height: 8),
+            ChoiceChips<InsulationMaterial>(
+              values: InsulationMaterial.values,
+              label: (v) => material(v).$1,
+              sublabel: (v) => material(v).$2,
+              selected: roof ? a.roofMaterial : a.wallMaterial,
+              onSelect: (v) => a.setInsMaterial(roof, v),
+            ),
+            note(t.noteInsMaterial),
+          ],
+        ],
+      ];
+    }
+
+    final roofAsk = a.hasAttic;
     return _StepPage(
       nav: nav,
       title: t.insTitle,
       note: t.noteIns,
-      canContinue: a.wallInsulation != null && a.roofInsulation != null && a.floorInsulation != null,
+      // No basement (said on the building step): its insulation is not asked (Gál Timea, 2026-12-05).
+      canContinue: a.insDone(false, askPlace: true, us: us) &&
+          a.insDone(true, askPlace: roofAsk, us: us) &&
+          (a.cellar == false || a.floorInsulation != null),
       children: [
         FieldLabel(t.insWalls),
-        ChoiceChips<InsulationLevel>(
-          values: levels(Renovation.walls),
-          label: level,
-          selected: a.wallInsulation,
-          onSelect: (v) => a.update((x) => x.wallInsulation = v),
-        ),
+        ...part(false),
         _gap,
         FieldLabel(t.insRoof),
-        ChoiceChips<InsulationLevel>(
-          values: levels(Renovation.roof),
-          label: level,
-          selected: a.roofInsulation,
-          onSelect: (v) => a.update((x) => x.roofInsulation = v),
+        // Not yet in the assessment, nor will it be on Tuesday: coming soon (Gál Timea, 2026-12-05).
+        Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+              decoration: BoxDecoration(color: p.primary.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(6)),
+              child: Text(t.comingSoon, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: p.primary)),
+            ),
+            const SizedBox(width: 8),
+            Expanded(child: Text(t.noteRoofSoon, style: TextStyle(fontSize: 13, color: p.muted))),
+          ]),
         ),
-        _gap,
-        FieldLabel(t.insFloor),
-        ChoiceChips<FloorInsulation>(
-          values: FloorInsulation.values,
-          label: (v) => switch (v) {
-            FloorInsulation.none => t.insNone,
-            FloorInsulation.insulated => t.insInsulated,
-            FloorInsulation.unknown => t.dontKnow,
-          },
-          selected: a.floorInsulation,
-          onSelect: (v) => a.update((x) => x.floorInsulation = v),
-        ),
+        // A house's roof: its size from the drawing, to change if known (Gál Timea, 2026-12-05).
+        if (!a.inBlock && a.roofAreaM2 > 0) ...[
+          Wrap(
+            spacing: 10,
+            runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(t.roofSize, style: sub),
+              MeasureField(value: a.roofAreaShownM2, measure: Measure.area, width: 110, onChanged: a.setRoofM2),
+            ],
+          ),
+          note(t.noteRoofSize),
+          const SizedBox(height: 14),
+        ],
+        ...part(true),
+        if (a.cellar != false) ...[
+          _gap,
+          FieldLabel(t.insFloor),
+          ChoiceChips<FloorInsulation>(
+            values: FloorInsulation.values,
+            label: (v) => switch (v) {
+              FloorInsulation.none => t.insNone,
+              FloorInsulation.insulated => t.insInsulated,
+              FloorInsulation.unknown => t.dontKnow,
+            },
+            selected: a.floorInsulation,
+            onSelect: (v) => a.update((x) => x.floorInsulation = v),
+          ),
+        ],
         if (a.wallInsulation == InsulationLevel.unknown ||
             a.roofInsulation == InsulationLevel.unknown ||
-            a.floorInsulation == FloorInsulation.unknown)
+            (a.cellar != false && a.floorInsulation == FloorInsulation.unknown))
           _Unsure('${t.unsureLead} ${t.tipIns}'),
         const SizedBox(height: 16),
-        _HelpCheck(tips: [t.insHelpWalls, t.insHelpRoof, t.insHelpFloor]),
+        _HelpCheck(tips: [t.insHelpWalls, t.insHelpRoof, if (a.cellar != false) t.insHelpFloor]),
+      ],
+    );
+  }
+}
+
+/// mm or the R-value printed on a US pack (Gál Timea, 2026-12-05): the units chosen pick one,
+/// and a pack bought abroad can be read the other way.
+class _InsUnitSwitch extends StatelessWidget {
+  const _InsUnitSwitch({required this.byR, required this.rLabel, required this.onChanged});
+
+  final bool byR;
+  final String rLabel;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    Widget seg(String s, bool value) {
+      final on = byR == value;
+      return Semantics(
+        button: true,
+        selected: on,
+        child: InkWell(
+          onTap: () => onChanged(value),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 160),
+            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
+            color: on ? p.selected : Colors.transparent,
+            child: Text(s,
+                style: TextStyle(fontSize: 12.5, fontWeight: on ? FontWeight.w600 : FontWeight.w400, color: on ? p.primary : p.muted)),
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(borderRadius: BorderRadius.circular(8), border: Border.all(color: p.border)),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [seg('mm', false), seg(rLabel, true)]),
+    );
+  }
+}
+
+/// The doors (Gál Timea, 2026-12-05): the outer ones (how many, what they are like, a porch) and
+/// those to the unheated parts; doors between rooms do not count. Not yet in the assessment.
+class _DoorsStep extends StatelessWidget {
+  const _DoorsStep({required this.answers, required this.nav});
+
+  final HomeAnswers answers;
+  final _Nav nav;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.t;
+    final p = context.palette;
+    final a = answers;
+    final section = TextStyle(fontSize: 13, fontWeight: FontWeight.w700, letterSpacing: 0.4, color: p.muted);
+    Widget note(String s) => Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Text(s, style: TextStyle(fontSize: 12.5, color: p.muted)),
+        );
+    return _StepPage(
+      nav: nav,
+      title: t.doorsTitle,
+      canContinue: a.outerDoors != null && a.doorKind != null && a.porch != null && a.innerDoors != null,
+      children: [
+        Text(t.doorsOuter.toUpperCase(), style: section),
+        const SizedBox(height: 8),
+        ChoiceChips<int>(
+          values: const [1, 2, 3],
+          label: (v) => v == 3 ? t.doorsThree : '$v',
+          selected: a.outerDoors,
+          onSelect: (v) => a.update((x) => x.outerDoors = v),
+        ),
+        note(t.doorsOuterNote),
+        _gap,
+        FieldLabel(t.doorsOuterKindQ),
+        ChoiceChips<DoorKind>(
+          values: DoorKind.values,
+          label: (v) => switch (v) {
+            DoorKind.oldWood => t.doorOldWood,
+            DoorKind.insulated => t.doorInsulated,
+            DoorKind.metal => t.doorMetal,
+            DoorKind.glass => t.doorGlass,
+            DoorKind.unknown => t.dontKnow,
+          },
+          selected: a.doorKind,
+          onSelect: (v) => a.update((x) => x.doorKind = v),
+        ),
+        _gap,
+        FieldLabel(t.doorsPorchQ),
+        ChoiceChips<bool>(
+          values: const [true, false],
+          label: (v) => v ? t.yes : t.no,
+          selected: a.porch,
+          onSelect: (v) => a.update((x) => x.porch = v),
+        ),
+        const SizedBox(height: 22),
+        Text(t.doorsInner.toUpperCase(), style: section),
+        const SizedBox(height: 8),
+        FieldLabel(t.doorsInnerQ),
+        note(t.doorsInnerNote),
+        const SizedBox(height: 8),
+        ChoiceChips<InnerDoors>(
+          values: InnerDoors.values,
+          label: (v) => switch (v) {
+            InnerDoors.insulated => t.innerInsulated,
+            InnerDoors.plain => t.innerPlain,
+            InnerDoors.open => t.innerOpen,
+            InnerDoors.none => t.innerNone,
+            InnerDoors.unknown => t.dontKnow,
+          },
+          selected: a.innerDoors,
+          onSelect: (v) => a.update((x) => x.innerDoors = v),
+        ),
+        // Not yet in the assessment (Gál Timea, 2026-12-05).
+        _Unsure(t.doorsSoon),
       ],
     );
   }
@@ -2166,6 +2609,34 @@ class _ElectricityStep extends StatelessWidget {
 }
 
 /// The currency of all the amounts: the country's by default, any other searchable.
+(String, String?) _materialLabel(AppStrings t, BuildMaterial m) => switch (m) {
+      BuildMaterial.brick => (t.bmBrick, t.bmBrickDesc),
+      BuildMaterial.aerated => (t.bmAerated, t.bmAeratedDesc),
+      BuildMaterial.concreteBlock => (t.bmBlock, t.bmBlockDesc),
+      BuildMaterial.concrete => (t.bmConcrete, t.bmConcreteDesc),
+      BuildMaterial.stone => (t.bmStone, t.bmStoneDesc),
+      BuildMaterial.earth => (t.bmEarth, t.bmEarthDesc),
+      BuildMaterial.wood => (t.bmWood, t.bmWoodDesc),
+      BuildMaterial.metal => (t.bmMetal, t.bmMetalDesc),
+      BuildMaterial.plant => (t.bmPlant, null),
+      BuildMaterial.mixed => (t.bmMixed, null),
+      BuildMaterial.unknown => (t.dontKnow, null),
+    };
+
+/// Every name a material has in the app's languages, with the brand names and everyday words.
+String _materialKeywords(BuildMaterial m) {
+  final words = StringBuffer(buildMaterialKeywords[m] ?? '');
+  for (final s in AppLocalizations.byLanguageCode.values) {
+    final (name, detail) = _materialLabel(s, m);
+    words
+      ..write(' ')
+      ..write(name)
+      ..write(' ')
+      ..write(detail ?? '');
+  }
+  return words.toString();
+}
+
 class _CurrencyPicker extends StatelessWidget {
   const _CurrencyPicker({required this.answers, required this.countryCode});
 
@@ -2178,16 +2649,13 @@ class _CurrencyPicker extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         FieldLabel(context.t.currencyLabel),
-        DropdownMenu<String>(
-          initialSelection: answers.currency ?? currencyOf(countryCode),
-          width: 190,
-          enableFilter: true,
-          requestFocusOnTap: true,
-          menuHeight: 320,
-          dropdownMenuEntries: [for (final c in allCurrencies) DropdownMenuEntry(value: c, label: currencyLabel(c))],
-          onSelected: (c) {
-            if (c != null) answers.update((a) => a.currency = c);
-          },
+        // Opens under the field, with a search, like the languages (Gál Timea, 2026-12-05).
+        SearchSelect<String>(
+          values: allCurrencies,
+          selected: answers.currency ?? currencyOf(countryCode),
+          width: 220,
+          label: currencyLabel,
+          onSelected: (c) => answers.update((a) => a.currency = c),
         ),
       ],
     );
@@ -2368,6 +2836,9 @@ class _GasStepState extends State<_GasStep> {
 }
 
 /// The units the person chose decide, not the country (decided with Gál Timea): kg, or lb in US units.
+/// Where land is sold in plots measured in feet (50 × 100 ft): plots are coming there.
+const _plotCountries = {'NG', 'KE'};
+
 BottleUnit _defaultBottleUnit(UnitSystem system) => system == UnitSystem.us ? BottleUnit.lb : BottleUnit.kg;
 
 String _woodUnitLabel(AppStrings t, WoodUnit v) => switch (v) {
@@ -2769,7 +3240,8 @@ class _FuelCardView extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Container(
-                height: 140,
+                // Without a picture (the new uses' cards) only as tall as its title needs.
+                height: picture == null ? null : 140,
                 width: double.infinity,
                 color: p.selected,
                 padding: const EdgeInsets.fromLTRB(20, 14, 20, 14),
@@ -2875,7 +3347,11 @@ class _SpacesStep extends StatelessWidget {
         MultiChips<Space>(
           // Open land is no longer offered: land of their own elsewhere is to be marked on the map,
           // coming soon (Gál Timea, 2026-12-03). A garden that is part of the plot stays.
-          values: [for (final s in Space.values) if (s != Space.land || a.spaces.contains(Space.land)) s],
+          // A flat: nothing goes on the block's roof, so it is not offered (Gál Timea, 2026-12-05).
+          values: [
+            for (final s in Space.values)
+              if ((s != Space.land || a.spaces.contains(Space.land)) && !(s == Space.roof && a.isFlat)) s,
+          ],
           selected: a.spaces,
           label: (v) => switch (v) {
             Space.roof => t.spRoof,
@@ -2927,6 +3403,8 @@ class _SizesStep extends StatelessWidget {
     final p = context.palette;
     final a = answers;
     final notSure = a.spaces.contains(Space.notSure);
+    // A flat: its block's roof is neither counted nor asked (Gál Timea, 2026-12-05).
+    final roofAsked = !a.isFlat && (a.spaces.contains(Space.roof) || notSure);
 
     // Picking a size clears the exact area, and typing an area clears the size.
     Widget exact(Space s) => Padding(
@@ -2950,6 +3428,18 @@ class _SizesStep extends StatelessWidget {
                   if (v != null) size.size = null;
                 }),
               ),
+              // Plots as land is sold where feet are used (Nigeria, Kenya): coming soon (Gál Timea,
+              // 2026-12-05), shown but not to be picked yet.
+              if (s != Space.roof && s != Space.balcony && _plotCountries.contains(context.read<SettingsController>().country?.toUpperCase()))
+                Row(mainAxisSize: MainAxisSize.min, children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                    decoration: BoxDecoration(color: p.primary.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(6)),
+                    child: Text(t.comingSoon, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: p.primary)),
+                  ),
+                  const SizedBox(width: 8),
+                  Flexible(child: Text(t.plotSoon, style: TextStyle(fontSize: 13, color: p.muted))),
+                ]),
             ],
           ),
         );
@@ -2996,7 +3486,7 @@ class _SizesStep extends StatelessWidget {
     // faces come from the drawing: they are shown, not asked (Gál Timea, 2026-12-03).
     final drawn = RoofSummary.of(a);
     final roofPart = [
-      if ((a.spaces.contains(Space.roof) || notSure) && drawn != null) ...[
+      if (roofAsked && drawn != null) ...[
         RoofCard(
           answers: a,
           summary: drawn,
@@ -3011,7 +3501,7 @@ class _SizesStep extends StatelessWidget {
                   }),
         ),
         _gap,
-      ] else if (a.spaces.contains(Space.roof) || notSure) ...[
+      ] else if (roofAsked) ...[
         SubQuestion(t.sizeRoofLabel),
         sizes(
           Space.roof,
@@ -3063,7 +3553,7 @@ class _SizesStep extends StatelessWidget {
     ];
     // Every place shown needs a size: one of the choices, or the exact area.
     final shown = [
-      if (a.spaces.contains(Space.roof) || notSure) Space.roof,
+      if (roofAsked) Space.roof,
       if (a.spaces.contains(Space.garden) || notSure) Space.garden,
       if (a.spaces.contains(Space.land)) Space.land,
     ];
@@ -3518,6 +4008,286 @@ class _ExcludeStepState extends State<_ExcludeStep> {
   /// What a tap on the drawing or the list marks: a part to keep free, or one that is not there.
   bool _missingMode = false;
 
+  /// With the home drawn: the page shown, one per part (Gál Timea, 2026-12-05); and whether
+  /// its note (the "i") is open.
+  int _page = 0;
+  bool _info = false;
+
+  /// The home as drawn, one part to a page: each side of the roof, then the yard; for a flat
+  /// each of its outer walls, then each balcony. The part asked about is outlined and turned to;
+  /// what is kept free is red. Marking nothing leaves a part free to use.
+  Widget _paged(BuildContext context, HomeModel model, bool block, bool yard) {
+    final t = context.t;
+    final p = context.palette;
+    final a = widget.answers;
+    final nav = widget.nav;
+    final faceZones = block ? const <String, Zone>{} : roofFaceZones(model);
+    final end = model.flat?.end;
+    final pages = <String>[
+      if (block) ...[
+        'wall',
+        if (end != null) 'side',
+        for (var i = 0; i < model.balconies.length; i++) 'balcony:$i',
+      ] else ...[
+        for (final z in roofZones[a.roofDrawn]!) 'roof:${z.name}',
+        if (yard) 'yard',
+      ],
+    ];
+    final at = _page.clamp(0, pages.length - 1);
+    final page = pages[at];
+    Zone? roofZone(String pg) => pg.startsWith('roof:') ? Zone.values.byName(pg.substring(5)) : null;
+    bool done(String pg) {
+      final z = roofZone(pg);
+      if (z != null) return a.keeps[z]?.complete ?? true;
+      if (pg == 'yard') return [for (final g in groundZones) if (a.zones.contains(g)) g].every((g) => a.keeps[g]?.complete ?? false);
+      return a.flatKeeps[pg]?.done(pg.startsWith('balcony:')) ?? true;
+    }
+
+    // What the part of this page is on the drawing.
+    Set<String> hitsOf(String pg) {
+      final z = roofZone(pg);
+      if (z != null) return {for (final e in faceZones.entries) if (e.value == z) e.key};
+      if (pg == 'wall') return {'flat:0'};
+      if (pg == 'side') return {'flatSide:$end'};
+      if (pg.startsWith('balcony:')) return {pg};
+      return const {};
+    }
+
+    final marked = <String>{
+      for (final e in faceZones.entries)
+        if (a.zones.contains(e.value)) e.key,
+      for (final e in a.flatKeeps.entries)
+        if (e.value.extent == KeepExtent.whole)
+          ...hitsOf(e.key)
+        else if (e.value.extent == KeepExtent.part && !e.key.startsWith('balcony:') && e.value.s != null)
+          'flatKeep:${e.key}'
+        else if (e.value.extent == KeepExtent.part && e.key.startsWith('balcony:'))
+          e.key,
+    };
+    final outlined = hitsOf(page);
+
+    void go(int i) => setState(() {
+          _page = i;
+          _info = false;
+        });
+
+    void onTap(String hit, V3 at3) {
+      // A tap on another part goes to its page.
+      for (var i = 0; i < pages.length; i++) {
+        if (i != at && hitsOf(pages[i]).contains(hit)) {
+          go(i);
+          return;
+        }
+      }
+      // A part of the wall: where the tap was, kept on that side.
+      final keep = a.flatKeeps[page];
+      if (keep?.extent != KeepExtent.part || !(page == 'wall' || page == 'side')) return;
+      final onWall = page == 'wall'
+          ? hit == 'flat:0' || hit == 'flatKeep:wall' || (hit.startsWith('flatWindow:') && !_windowRound(model, hit))
+          : hit == 'flatSide:$end' || hit == 'flatKeep:side' || (hit.startsWith('flatWindow:') && _windowRound(model, hit));
+      if (!onWall) return;
+      final box = HomeScene.flatBox(model);
+      if (box == null) return;
+      final height = box.top - box.z0;
+      a.setFlatKeep(page, (k) {
+        final w = k.w, h = k.h;
+        if (page == 'wall') {
+          final lo = box.from + w / 2, hi = math.max(lo, box.to - w / 2);
+          k.s = ((at3 - box.a).dot(box.t)).clamp(lo, hi).toDouble();
+        } else {
+          final edge = box.corner == 1 ? box.p1 : box.p0;
+          final lo = w / 2, hi = math.max(lo, box.depth - w / 2);
+          k.s = ((edge - at3).dot(box.out)).clamp(lo, hi).toDouble();
+        }
+        k.z = (at3.z - box.z0).clamp(h / 2, math.max(h / 2, height - h / 2)).toDouble();
+      });
+    }
+
+    final drawing = [
+      HomeView3D(
+        model: model,
+        zoomFlatRoom: block,
+        maxHeight: (MediaQuery.sizeOf(context).height - 500).clamp(240.0, 448.0),
+        labelText: const {'A': '', 'B': '', 'C': '', 'land': ''},
+        marked: marked,
+        markColor: p.error,
+        outlined: outlined,
+        faceHit: outlined.isEmpty ? null : outlined.first,
+        onTap: onTap,
+        northLabel: t.compassShort.split(',').first.trim(),
+        turnLabel: t.homeTurn,
+      ),
+    ];
+
+    final choice = _Options<bool>(
+      values: const [false, true],
+      title: (v) => v ? t.exclYes : t.exclNo,
+      selected: a.excludeSomewhere,
+      onSelect: (v) => a.update((x) => x.excludeSomewhere = v),
+    );
+
+    String title(String pg) {
+      final z = roofZone(pg);
+      if (z != null) return _zoneLabel(t, z);
+      if (pg == 'yard') return t.keepYardTitle;
+      if (pg == 'wall') return t.flatWallMain;
+      if (pg == 'side') return t.flatWallSide;
+      final n = model.balconies.length;
+      return n > 1 ? t.flatBalconyNFor(int.parse(pg.substring(8)) + 1) : t.zoneFlatBalcony;
+    }
+
+    final info = roofZone(page) != null ? t.roofKeepInfo : (page == 'yard' ? null : t.flatKeepInfo);
+    final header = Row(
+      children: [
+        Expanded(
+          child: Text('${at + 1} / ${pages.length} · ${title(page)}',
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: p.text)),
+        ),
+        if (info != null)
+          IconButton(
+            tooltip: info,
+            onPressed: () => setState(() => _info = !_info),
+            icon: Icon(_info ? Icons.info_rounded : Icons.info_outline_rounded, size: 20, color: p.primary),
+          ),
+      ],
+    );
+
+    final List<Widget> body;
+    final z = roofZone(page);
+    if (z != null) {
+      body = [
+        Text(t.roofSideQ, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: p.text)),
+        const SizedBox(height: 8),
+        _KeepWhy(answers: a, zone: z, roofSide: true),
+      ];
+    } else if (page == 'yard') {
+      final missingMode = _missingMode;
+      final kept = [for (final g in groundZones) if (a.zones.contains(g)) g];
+      final gone = [for (final g in groundZones) if (a.missing.contains(g)) g];
+      body = [
+        FieldLabel(t.markModeLabel),
+        ChoiceChips<bool>(
+          values: const [false, true],
+          label: (v) => v ? t.markMissing : t.markKeepFree,
+          selected: _missingMode,
+          onSelect: (v) => setState(() => _missingMode = v),
+        ),
+        const SizedBox(height: 12),
+        MultiChips<Zone>(
+          values: groundZones,
+          selected: missingMode ? a.missing : a.zones,
+          label: (g) => _zoneLabel(t, g),
+          onToggle: (g) => a.markZone(g, isMissing: missingMode),
+        ),
+        if (gone.isNotEmpty) ...[
+          const SizedBox(height: 6),
+          Text('${t.missingList}: ${gone.map((g) => _zoneLabel(t, g)).join(', ')}', style: TextStyle(fontSize: 13, color: p.muted)),
+        ],
+        if (kept.isNotEmpty) ...[
+          _gap,
+          SubQuestion(t.whyLabel),
+          for (final g in kept) _KeepWhy(answers: a, zone: g),
+        ],
+      ];
+    } else {
+      final balcony = page.startsWith('balcony:');
+      final keep = a.flatKeeps[page] ?? FlatKeep();
+      final extent = keep.extent;
+      body = [
+        Text(t.keepNothingNote, style: TextStyle(fontSize: 13.5, color: p.muted)),
+        const SizedBox(height: 10),
+        ChoiceChips<KeepExtent>(
+          values: KeepExtent.values,
+          label: (v) => v == KeepExtent.whole ? (balcony ? t.keepWholeBalcony : t.keepWholeWall) : t.keepPart,
+          selected: extent,
+          // The same again: nothing kept here.
+          onSelect: (v) => a.setFlatKeep(page, (k) => k.extent = k.extent == v ? null : v),
+        ),
+        if (extent == KeepExtent.part && !balcony) ...[
+          const SizedBox(height: 10),
+          Text(t.keepPartWallHint, style: TextStyle(fontSize: 13.5, color: keep.s == null ? p.error : p.muted)),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 10,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              MeasureField(value: keep.w, measure: Measure.length, width: 110, hint: t.widthLabel,
+                  onChanged: (v) => a.setFlatKeep(page, (k) => k.w = (v ?? 1.5).clamp(0.3, 30.0))),
+              Text('×', style: TextStyle(fontSize: 15, color: p.muted)),
+              MeasureField(value: keep.h, measure: Measure.length, width: 110, hint: t.heightLabel,
+                  onChanged: (v) => a.setFlatKeep(page, (k) => k.h = (v ?? 1.2).clamp(0.3, 10.0))),
+            ],
+          ),
+        ],
+        if (extent == KeepExtent.part && balcony) ...[
+          const SizedBox(height: 10),
+          Text(t.keepRailingQ, style: TextStyle(fontSize: 13.5, color: keep.railing == null ? p.error : p.muted)),
+          const SizedBox(height: 8),
+          ChoiceChips<String>(
+            values: const ['front', 'left', 'right'],
+            label: (v) => switch (v) { 'left' => t.railLeft, 'right' => t.railRight, _ => t.railFront },
+            selected: keep.railing,
+            onSelect: (v) => a.setFlatKeep(page, (k) => k.railing = v),
+          ),
+        ],
+        if (extent != null) ...[
+          _gap,
+          SubQuestion(t.whyLabel),
+          MultiChips<KeepWhy>(
+            values: flatKeepWhys,
+            selected: keep.whys,
+            label: (w) => switch (w) {
+              KeepWhy.hardToReach => t.whyReach,
+              KeepWhy.rules => t.whyRules,
+              _ => t.keepNotWanted,
+            },
+            onToggle: (w) => a.setFlatKeep(page, (k) => k.whys.contains(w) ? k.whys.remove(w) : k.whys.add(w)),
+          ),
+        ],
+      ];
+    }
+
+    final last = at == pages.length - 1;
+    final pageNav = _Nav(
+      index: nav.index,
+      total: nav.total,
+      onBack: at > 0 ? () => go(at - 1) : nav.onBack,
+      onNext: last ? nav.onNext : () => go(at + 1),
+      onFirst: nav.onFirst,
+      onReset: nav.onReset,
+      onToMap: nav.onToMap,
+      onFinish: nav.onFinish,
+    );
+    final side = [
+      choice,
+      _gap,
+      header,
+      if (_info && info != null)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: Text(info, style: TextStyle(fontSize: 13, color: p.muted)),
+        ),
+      const SizedBox(height: 6),
+      ...body,
+    ];
+    return _StepPage(
+      nav: pageNav,
+      title: t.exclTitle,
+      // Each part answered before the next; at the end, all of them.
+      canContinue: last ? pages.every(done) : done(page),
+      wide: (drawing, side),
+      children: [...side.take(2), ...drawing, const SizedBox(height: 12), ...side.skip(2)],
+    );
+  }
+
+  /// Whether a flat window (by its tap id) is on the side round the corner.
+  static bool _windowRound(HomeModel model, String hit) {
+    final i = int.tryParse(hit.substring(11));
+    final w = model.flat?.windows;
+    return i != null && w != null && i < w.length && w[i].$5;
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = context.t;
@@ -3525,7 +4295,25 @@ class _ExcludeStepState extends State<_ExcludeStep> {
     final a = widget.answers;
     // With the free part of the garden drawn (or "all", "none"), its parts are not asked again
     // here (Gál Timea, 2026-12-03); the roof's still are.
-    final yard = a.hasYard && !(a.gardenFromPlot && a.gardenFree != null);
+    // From the drawing (Gál Timea, 2026-12-05): their own building with its roof as drawn, and
+    // what is around it. In a block only the flat's walls and balcony can be marked: the block's
+    // roof and the rest are shown, not theirs to mark.
+    final block = a.isFlat;
+    final model = a.fromSurvey ? HomeModel.of(a) : null;
+    final faceZones = model == null
+        ? const <String, Zone>{}
+        : block
+            ? <String, Zone>{
+                'flat:0': Zone.flatWall,
+                'flatSide:0': Zone.flatWall,
+                'flatSide:1': Zone.flatWall,
+                for (var i = 0; i < model.balconies.length; i++) 'balcony:$i': Zone.flatBalcony,
+              }
+            : roofFaceZones(model);
+    // Drawn: the yard is asked here, the sizes step being left out (Gál Timea, 2026-12-05).
+    final yard = !block && a.hasYard && (a.fromSurvey || !(a.gardenFromPlot && a.gardenFree != null));
+    // Drawn: one page per part (Gál Timea, 2026-12-05).
+    if (model != null && (a.excludeSomewhere ?? false)) return _paged(context, model, block, yard);
     final missingMode = _missingMode && yard;
     void tap(Zone z) {
       if (yard || !groundZones.contains(z)) a.markZone(z, isMissing: missingMode);
@@ -3533,7 +4321,9 @@ class _ExcludeStepState extends State<_ExcludeStep> {
 
     final marking = a.excludeSomewhere ?? false;
     // Without a yard only the roof can be marked, and nothing can be "not there".
-    final available = [...roofZones[a.roofDrawn]!, if (yard) ...groundZones];
+    final available = block
+        ? [Zone.flatWall, if (model == null || model.balconies.isNotEmpty) Zone.flatBalcony]
+        : [...roofZones[a.roofDrawn]!, if (yard) ...groundZones];
     final kept = [for (final z in available) if (a.zones.contains(z)) z];
     final gone = [if (yard) for (final z in groundZones) if (a.missing.contains(z)) z];
 
@@ -3543,7 +4333,8 @@ class _ExcludeStepState extends State<_ExcludeStep> {
       selected: a.excludeSomewhere,
       onSelect: (v) => a.update((x) => x.excludeSomewhere = v),
     );
-    final roof = [
+    // The roof's shape is known from the drawing; a flat has none to ask.
+    final roof = model != null || block ? const <Widget>[] : [
       FieldLabel(t.roofShapeLabel),
       ChoiceChips<RoofShape>(
         values: RoofShape.values,
@@ -3570,7 +4361,32 @@ class _ExcludeStepState extends State<_ExcludeStep> {
       const SizedBox(height: 14),
       ],
     ];
-    final drawing = [
+    final drawing = model != null
+        ? [
+            Text(block ? t.exclTapHintFlat : t.exclTapHint, style: TextStyle(fontSize: 13.5, color: p.muted)),
+            const SizedBox(height: 8),
+            HomeView3D(
+              model: model,
+              // A house: all of its plot and a little round it. A flat: close on it, with its own
+              // yard if it has one, and the neighbourhood (Gál Timea, 2026-12-05).
+              zoomFlatRoom: block,
+              // A laptop: the whole drawing in view without scrolling (Gál Timea, 2026-12-05).
+              maxHeight: (MediaQuery.sizeOf(context).height - 500).clamp(240.0, 448.0),
+              // No letters A, B, C on the flat here, nor the land's size (Gál Timea, 2026-12-05).
+              labelText: const {'A': '', 'B': '', 'C': '', 'land': ''},
+              marked: {for (final e in faceZones.entries) if (a.zones.contains(e.value)) e.key},
+              markColor: p.error,
+              onTap: (hit, _) {
+                final z = faceZones[hit] ?? (block && hit.startsWith('flatWindow') ? Zone.flatWall : null);
+                if (z != null) tap(z);
+              },
+              northLabel: t.compassShort.split(',').first.trim(),
+              turnLabel: t.homeTurn,
+            ),
+          ]
+        : block
+            ? const <Widget>[]
+            : [
       Text(t.exclTapHint, style: TextStyle(fontSize: 13.5, color: p.muted)),
       const SizedBox(height: 8),
       _House3D(shape: a.roofDrawn, selected: a.zones, missing: a.missing, onToggle: tap, yard: yard),
@@ -3603,8 +4419,7 @@ class _ExcludeStepState extends State<_ExcludeStep> {
       ),
       if (kept.isNotEmpty) summary(t.keepFreeList, kept, p.error),
       if (gone.isNotEmpty) summary(t.missingList, gone, p.muted),
-      const SizedBox(height: 10),
-      _SoonAction(icon: Icons.edit_location_alt_outlined, label: t.markOnMap),
+      // "Mark it on the map (coming soon)" is no longer shown here (Gál Timea, 2026-12-05).
       // "Why?" for each part kept free; a part that is not there needs no reason.
       if (kept.isNotEmpty) ...[
         _gap,
@@ -3617,12 +4432,11 @@ class _ExcludeStepState extends State<_ExcludeStep> {
       title: t.exclTitle,
       canContinue: a.excludeSomewhere != null && (!marking || kept.every((z) => a.keeps[z]?.complete ?? false)),
       // Large screens: the house on the left, the choices on the right.
-      wide: marking ? ([...mode, ...drawing], [choice, _gap, ...roof, _gap, ...parts]) : null,
+      wide: marking && drawing.isNotEmpty ? ([...mode, ...drawing], [choice, if (roof.isNotEmpty) ...[_gap, ...roof], _gap, ...parts]) : null,
       children: [
         choice,
         if (marking) ...[
-          _gap,
-          ...roof,
+          if (roof.isNotEmpty) ...[_gap, ...roof],
           const SizedBox(height: 18),
           ...mode,
           ...drawing,
@@ -3661,10 +4475,14 @@ class _KeepMissing extends StatelessWidget {
 }
 
 class _KeepWhy extends StatelessWidget {
-  const _KeepWhy({required this.answers, required this.zone});
+  const _KeepWhy({required this.answers, required this.zone, this.roofSide = false});
 
   final HomeAnswers answers;
   final Zone zone;
+
+  /// One side of the roof on its own page (Gál Timea, 2026-12-05): no title, what is on it
+  /// (panels already there among them), and marking nothing leaves it free.
+  final bool roofSide;
 
   @override
   Widget build(BuildContext context) {
@@ -3672,19 +4490,32 @@ class _KeepWhy extends StatelessWidget {
     final p = context.palette;
     final a = answers;
     final keep = a.keeps[zone] ?? ZoneKeep();
-    void change(void Function(ZoneKeep k) f) => a.update((x) => f(x.keepOf(zone)));
+    void change(void Function(ZoneKeep k) f) =>
+        roofSide ? a.setRoofSide(zone, f) : a.update((x) => f(x.keepOf(zone)));
     final window = keep.whys.contains(KeepWhy.window);
-    // Only the chimney or the window is left out; the rest of the part can still be used.
-    final partly = (window || keep.whys.contains(KeepWhy.chimney)) &&
+    final panels = keep.whys.contains(KeepWhy.panels);
+    Widget size(double? w, double? h, void Function(ZoneKeep k, double? v) setW, void Function(ZoneKeep k, double? v) setH) =>
+        Wrap(
+          spacing: 10,
+          runSpacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            MeasureField(value: w, measure: Measure.length, width: 110, hint: t.widthLabel, onChanged: (v) => change((k) => setW(k, v))),
+            Text('×', style: TextStyle(fontSize: 15, color: p.muted)),
+            MeasureField(value: h, measure: Measure.length, width: 110, hint: t.heightLabel, onChanged: (v) => change((k) => setH(k, v))),
+          ],
+        );
+    // Only the chimney, the window or the panels are left out; the rest of the part can still be used.
+    final partly = (window || panels || keep.whys.contains(KeepWhy.chimney)) &&
         !keep.whys.any((w) => w == KeepWhy.notWanted || w == KeepWhy.hardToReach || w == KeepWhy.rules);
     return Padding(
       padding: const EdgeInsets.only(bottom: 18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          FieldLabel(_zoneLabel(t, zone)),
+          if (!roofSide) FieldLabel(_zoneLabel(t, zone)),
           MultiChips<KeepWhy>(
-            values: KeepWhy.values,
+            values: roofSide ? roofSideWhys : [for (final w in KeepWhy.values) if (w != KeepWhy.panels) w],
             selected: keep.whys,
             label: (w) => switch (w) {
               KeepWhy.chimney => t.thingChimney,
@@ -3692,6 +4523,7 @@ class _KeepWhy extends StatelessWidget {
               KeepWhy.notWanted => t.keepNotWanted,
               KeepWhy.hardToReach => t.whyReach,
               KeepWhy.rules => t.whyRules,
+              KeepWhy.panels => t.keepPanels,
             },
             onToggle: (w) => change((k) => k.whys.contains(w) ? k.whys.remove(w) : k.whys.add(w)),
           ),
@@ -3722,6 +4554,14 @@ class _KeepWhy extends StatelessWidget {
               ],
             ),
             if (keep.windowW == null || keep.windowH == null) _KeepMissing(t.keepGiveSize),
+          ],
+          // Solar panels already there: how much of the side they take (Gál Timea, 2026-12-05).
+          if (panels) ...[
+            const SizedBox(height: 12),
+            Text('${t.keepPanels} · ${t.keepSizeQ}', style: TextStyle(fontSize: 13.5, color: p.muted)),
+            const SizedBox(height: 8),
+            size(keep.panelsW, keep.panelsH, (k, v) => k.panelsW = v, (k, v) => k.panelsH = v),
+            if (keep.panelsW == null || keep.panelsH == null) _KeepMissing(t.keepGiveSize),
           ],
           if (partly) ...[
             const SizedBox(height: 10),
@@ -3970,6 +4810,25 @@ class _HomeStep extends StatelessWidget {
     final a = answers;
     final tool = a.homeTool;
     if (tool == null) return;
+    // Tapping again on something put on the picture takes that one away, only what the part
+    // being done puts there (Gál Timea, 2026-12-05): a roof thing while roof things are put on,
+    // a balcony while balconies are, the flat while it is placed (its windows already did).
+    if (hit.startsWith('roofThing:') && roofThingKinds.contains(tool)) {
+      final i = int.tryParse(hit.substring(10));
+      if (i != null) a.update((x) => x.removeRoofThing(i));
+      return;
+    }
+    if (hit.startsWith('balcony:') && tool == 'balcony') {
+      final i = int.tryParse(hit.substring(8));
+      if (i != null) a.update((x) => x.removeBalcony(i));
+      return;
+    }
+    if (tool == 'flat' && (hit == 'flat:0' || hit.startsWith('flatSide:'))) {
+      a.update((x) => x.takeFlatAway());
+      return;
+    }
+    // The sizes come first, then the tap places the flat at its size (Gál Timea, 2026-12-05).
+    if (tool == 'flat' && (!a.flatSizesGiven || a.flatTooTall)) return;
     if (tool == 'flatBalconySide') {
       // One balcony on a corner flat: on the side tapped.
       final c = _cornerOf(m, a.flatSpotShown);
@@ -4023,11 +4882,20 @@ class _HomeStep extends StatelessWidget {
       final len2 = d.dot(d);
       if (len2 < 1e-6) return;
       final along = (at - pa).dot(d) / len2;
-      final level = (at.z / HomeAnswers.levelM).floor() + 1;
+      // The level by the building's own levels (a tall level counts once) (Gál Timea, 2026-12-05).
+      final level = ((at.z / (m.heightM / m.levels)).floor() + 1).clamp(1, m.levels);
       // Put near an end of the wall (within 1.5 m): kept in that corner (Gál Timea, 2026-11-30).
       final len = math.sqrt(len2);
       final end = along * len < 1.5 ? 0 : (1 - along) * len < 1.5 ? 1 : null;
-      a.update((x) => tool == 'flat' ? x.setFlatSpot(i, along, level, end: end) : x.addBalcony(i, along, level));
+      a.update((x) {
+        if (tool == 'flat') {
+          // The floors of the block were given on the map step: the floor is where they tap.
+          if (x.blockFloors != null) x.flatFloor = null;
+          x.setFlatSpot(i, along, level, end: end);
+        } else {
+          x.addBalcony(i, along, level);
+        }
+      });
     } else if (hit.startsWith('roof:') && !a.inBlock) {
       a.update((x) => x.addRoofThing(tool, at.x, at.y));
     }
@@ -4135,7 +5003,13 @@ class _HomeStep extends StatelessWidget {
       // A flat in a block: one part after the other (Gál Timea, 2026-11-30): the building, where
       // the flat is and how big, its windows and balconies close up, its yard, then all of it
       // to check.
-      final page = a.homePage.clamp(0, 4);
+      // The block's floors were given on the map step, and the flat's floor is where they tap on
+      // its wall: the first part (both typed) is not asked then (Gál Timea, 2026-12-05).
+      final first = a.blockFloors != null ? 1 : 0;
+      // A laptop (wide but not tall): the picture on the left, the questions on the right.
+      final screen = MediaQuery.sizeOf(context);
+      final shortWide = screen.width >= 1000 && screen.height < 1000;
+      final page = a.homePage.clamp(first, 4);
       final f = a.flatSpotShown;
       // How floors are numbered where the building is: its country, looked up once if the
       // place came without one.
@@ -4166,6 +5040,12 @@ class _HomeStep extends StatelessWidget {
               _ => null,
             };
           });
+      // Straight to placing the flat when the first part is not asked (its tool on, too).
+      if (a.homePage < first) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (a.homePage < first) go(first);
+        });
+      }
       Widget sizeField(String label, double? value, void Function(double?) set) => Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
@@ -4179,7 +5059,7 @@ class _HomeStep extends StatelessWidget {
       final dots = Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          for (var i = 0; i < 5; i++)
+          for (var i = first; i < 5; i++)
             AnimatedContainer(
               duration: const Duration(milliseconds: 200),
               margin: const EdgeInsets.symmetric(horizontal: 3),
@@ -4192,6 +5072,28 @@ class _HomeStep extends StatelessWidget {
             ),
         ],
       );
+      final flatNotes = <Widget>[
+            // A flat on another side: the picture is turned first (Gál Timea, 2026-12-05).
+            _NoteLine(t.flatTurnNote),
+            const SizedBox(height: 6),
+            // Round blocks and odd-shaped flats: a rough rectangle is enough (Gál Timea, 2026-11-30).
+            _NoteLine(t.flatApproxNote),
+            const SizedBox(height: 8),
+            // Coming later (Gál Timea, 2026-11-30): drawing flats that are not rectangles.
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  decoration: BoxDecoration(color: p.primary.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(6)),
+                  child: Text(t.comingSoon, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: p.primary)),
+                ),
+                Text(t.flatShapesSoon, style: TextStyle(fontSize: 13, color: p.muted)),
+              ],
+            ),
+      ];
       final body = switch (page) {
         0 => <Widget>[
             // Always the real levels (ground floor 0). Where floors are numbered otherwise, a
@@ -4238,49 +5140,51 @@ class _HomeStep extends StatelessWidget {
               }(),
           ],
         1 => <Widget>[
-            // Round blocks and odd-shaped flats: a rough rectangle is enough (Gál Timea, 2026-11-30).
-            _NoteLine(t.flatApproxNote),
-            const SizedBox(height: 8),
-            // Coming later (Gál Timea, 2026-11-30): drawing flats that are not rectangles.
+            // On a laptop the notes go under the picture, so all fits on one screen.
+            if (!shortWide) ...flatNotes,
+            const SizedBox(height: 12),
+            // First its sizes, then where it is: the tap places it at its real size (Gál Timea,
+            // 2026-12-05: placed first, the box grew oddly when the sizes came).
             Wrap(
-              spacing: 8,
-              runSpacing: 4,
-              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 16,
+              runSpacing: 10,
               children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                  decoration: BoxDecoration(color: p.primary.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(6)),
-                  child: Text(t.comingSoon, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: p.primary)),
-                ),
-                Text(t.flatShapesSoon, style: TextStyle(fontSize: 13, color: p.muted)),
+                sizeField(t.flatLengthA, a.flatSize('widthM'), a.setFlatWidth),
+                sizeField(t.flatWidthB, a.flatSize('depthM'), a.setFlatDepth),
+                sizeField(t.flatHeightC, a.flatSize('heightM'), a.setFlatHeight),
               ],
             ),
-            const SizedBox(height: 12),
-            FieldLabel(t.flatWhereLabel),
-            hint(phone ? t.flatHintTouch : t.flatHint),
-            if (f != null) ...[
-              row('${t.flatTool}${sideOf((f['wall'] as num).toInt())} · ${floorName((f['level'] as num).toInt())}',
-                  () => a.update((z) {
-                        z.flatSpot = null;
-                        z.balconies = [];
-                      })),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 16,
-                runSpacing: 10,
-                children: [
-                  sizeField(t.flatLengthA, (f['widthM'] as num?)?.toDouble(), a.setFlatWidth),
-                  sizeField(t.flatWidthB, (f['depthM'] as num?)?.toDouble(), a.setFlatDepth),
-                  sizeField(t.flatHeightC, (f['heightM'] as num?)?.toDouble(), a.setFlatHeight),
-                ],
-              ),
-              if (a.flatAreaM2 case final area?)
+            if (a.flatSize('widthM') case final w?)
+              if (a.flatSize('depthM') case final d?)
                 Padding(
                   padding: const EdgeInsets.only(top: 8),
-                  child: Text(t.flatAreaFor(context.units.round(area, Measure.area)),
+                  child: Text(t.flatAreaFor(context.units.round(w * d, Measure.area)),
                       style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: p.text)),
                 ),
+            // A very small flat is not refused, only asked about (Gál Timea, 2026-12-05).
+            if (a.flatSmall) ...[
+              const SizedBox(height: 8),
+              Text(t.flatSmallAskFor(context.units.round(a.flatSizeM2!, Measure.area)),
+                  style: TextStyle(fontSize: 13.5, color: a.flatSmallOk ? p.muted : p.error)),
+              const SizedBox(height: 6),
+              ChoiceChips<bool>(
+                values: const [true],
+                label: (_) => t.flatSmallYes,
+                selected: a.flatSmallOk ? true : null,
+                onSelect: (_) => a.update((x) => x.flatSmallOk = !x.flatSmallOk),
+              ),
             ],
+            const SizedBox(height: 16),
+            FieldLabel(t.flatWhereLabel),
+            if (!a.flatSizesGiven)
+              notice(t.flatSizesFirst)
+            else if (a.flatTooTall)
+              notice(t.flatTooTallFor(context.units.round(a.blockLevelM!, Measure.length)))
+            else
+              hint(phone ? t.flatHintTouch : t.flatHint),
+            if (f != null)
+              row('${t.flatTool}${sideOf((f['wall'] as num).toInt())} · ${floorName((f['level'] as num).toInt())}',
+                  () => a.update((z) => z.takeFlatAway())),
           ],
         2 => <Widget>[
             FieldLabel(t.windowSizeLabel),
@@ -4429,24 +5333,45 @@ class _HomeStep extends StatelessWidget {
       final String? missing = switch (page) {
         0 when a.blockFloors == null || a.flatFloor == null => t.needFloors,
         0 when a.flatFloor! >= a.blockFloors! => t.flatFloorTooHigh,
+        // Too tall first: it is said even before the flat is on the wall (Gál Timea, 2026-12-05).
+        1 when a.flatTooTall => t.flatTooTallFor(context.units.round(a.blockLevelM!, Measure.length)),
         1 when f == null || f['widthM'] == null || f['depthM'] == null || f['heightM'] == null => t.needFlat,
         1 when a.flatTooSmall => t.flatTooSmall,
+        1 when a.flatSmallAsked => t.flatSmallAskFor(context.units.round(a.flatSizeM2!, Measure.area)),
         2 when HomeAnswers.flatWindowsOf(f).isEmpty => t.needWindow,
         2 when tool == 'flatBalconySide' && a.flatBalconyCount == 0 => t.balconySideHint,
         3 when a.yardShare == null => t.needYardAnswer,
         3 when a.yardShare == YardShare.own && (ownYard == null || ownYard['widthM'] == null || ownYard['lengthM'] == null) => t.needYard,
         _ => null,
       };
-      return _StepPage(
-        nav: nav,
-        title: t.blockTitle,
-        note: t.blockNote,
-        // The step goes on once all of it was checked.
-        canContinue: page == 4,
-        children: [
+      // Starting this part again: only what was given in it goes; or all of it, back to the first part.
+      final clearRow = Wrap(
+            alignment: WrapAlignment.end,
+            spacing: 4,
+            children: [
+              if (page < 4)
+                TextButton.icon(
+                  onPressed: () => a.update((x) => x.resetFlatPage(page)),
+                  icon: const Icon(Icons.restart_alt_rounded, size: 18),
+                  label: Text(t.resetStep),
+                ),
+              TextButton.icon(
+                style: TextButton.styleFrom(foregroundColor: p.error),
+                onPressed: () => a.update((x) {
+                  x.resetHome();
+                  x.homePage = 0;
+                }),
+                icon: const Icon(Icons.delete_sweep_outlined, size: 18),
+                label: Text(t.resetStepAll),
+              ),
+            ],
+          );
+      final picture = <Widget>[
           if (model != null)
             HomeView3D(
               model: model,
+              // On a laptop it fits the screen's height with the questions beside it.
+              maxHeight: shortWide ? (screen.height - 500).clamp(240.0, 448.0) : null,
               // Close up on the flat once it is placed, so its sizes are easy to tell apart.
               zoomFlat: page == 2 || (page == 1 && f != null),
               highlight: page == 1 || tool == 'flatBalconySide' ? 'wall' : null,
@@ -4468,29 +5393,12 @@ class _HomeStep extends StatelessWidget {
             ),
           const SizedBox(height: 12),
           dots,
-          // Starting this part again: only what was given in it goes.
-          // Or all of it, back to the first part.
-          Wrap(
-            alignment: WrapAlignment.end,
-            spacing: 4,
-            children: [
-              if (page < 4)
-                TextButton.icon(
-                  onPressed: () => a.update((x) => x.resetFlatPage(page)),
-                  icon: const Icon(Icons.restart_alt_rounded, size: 18),
-                  label: Text(t.resetStep),
-                ),
-              TextButton.icon(
-                style: TextButton.styleFrom(foregroundColor: p.error),
-                onPressed: () => a.update((x) {
-                  x.resetHome();
-                  x.homePage = 0;
-                }),
-                icon: const Icon(Icons.delete_sweep_outlined, size: 18),
-                label: Text(t.resetStepAll),
-              ),
-            ],
-          ),
+          if (!shortWide) clearRow,
+          if (shortWide && page == 1) ...[const SizedBox(height: 16), ...flatNotes],
+      ];
+      final rest = <Widget>[
+          // On a laptop the clearing buttons head the questions, so all fits on one screen.
+          if (shortWide) clearRow,
           ...body,
           if (page < 4) ...[
             const SizedBox(height: 20),
@@ -4502,7 +5410,7 @@ class _HomeStep extends StatelessWidget {
               ),
             Row(
               children: [
-                if (page > 0)
+                if (page > first)
                   TextButton.icon(
                     onPressed: () => go(page - 1),
                     icon: const Icon(Icons.arrow_back_rounded, size: 18),
@@ -4517,7 +5425,28 @@ class _HomeStep extends StatelessWidget {
               ],
             ),
           ],
-        ],
+      ];
+      return _StepPage(
+        nav: nav,
+        title: t.blockTitle,
+        note: t.blockNote,
+        // The step goes on once all of it was checked, and only with what a flat must have: where
+        // it is, its sizes and at least one window (a balcony is not needed). Taking the flat or
+        // a window away on an earlier part stops it again (Gál Timea, 2026-12-05).
+        canContinue: page == 4 &&
+            f != null &&
+            f['widthM'] != null &&
+            f['depthM'] != null &&
+            f['heightM'] != null &&
+            !a.flatTooSmall &&
+            !a.flatSmallAsked &&
+            !a.flatTooTall &&
+            HomeAnswers.flatWindowsOf(f).isNotEmpty,
+        // A laptop (wide but not tall): the picture on the left, the questions on the right, so
+        // both fit without scrolling; a large screen keeps them one under the other (Gál Timea,
+        // 2026-12-05).
+        wide: shortWide ? (picture, rest) : null,
+        children: [...picture, ...rest],
       );
     }
     return _StepPage(
@@ -4613,6 +5542,19 @@ class _HomeStep extends StatelessWidget {
           () {
             final b = balconies[i];
             final width = (b['widthM'] as num).toDouble();
+            // A house's balcony may run the whole wall it is on (Gál Timea, 2026-12-05): every
+            // whole metre up to that wall's length, and the full length. A flat's stays short.
+            final outline = scene?.model.outline;
+            final wall = (b['wall'] as num).toInt();
+            final wallLen = block || outline == null || outline.length < 2
+                ? null
+                : (outline[(wall + 1) % outline.length] - outline[wall % outline.length]).length;
+            final lengths = wallLen == null || wallLen < 1
+                ? const [2.0, 3.0, 4.0, 6.0]
+                : [
+                    for (var m = 1; m <= wallLen.floor() && m <= 60; m++) m.toDouble(),
+                    if (wallLen - wallLen.floor() > 0.05) (wallLen * 10).round() / 10,
+                  ];
             return row(
               '${t.wallBalcony}${sideOf((b['wall'] as num).toInt())} · ${t.levelFor('${(b['level'] as num).toInt()}')}',
               () => a.update((z) => z.removeBalcony(i)),
@@ -4622,11 +5564,12 @@ class _HomeStep extends StatelessWidget {
                 value: width,
                 radius: 8,
                 child: DropdownButton<double>(
-                value: const [2.0, 3.0, 4.0, 6.0].contains(width) ? width : null,
+                value: lengths.contains(width) ? width : null,
                 hint: Text(context.units.round(width, Measure.length)),
                 underline: const SizedBox.shrink(),
+                menuMaxHeight: 320,
                 items: [
-                  for (final w in const [2.0, 3.0, 4.0, 6.0])
+                  for (final w in lengths)
                     DropdownMenuItem(value: w, child: Text(context.units.round(w, Measure.length))),
                 ],
                 onChanged: (w) {
@@ -5135,9 +6078,14 @@ class _NewThingStepState extends State<_NewThingStep> {
             Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(t.heightLabel, style: TextStyle(fontSize: 13.5, color: p.text)),
+                Text(t.wallHeightLabel, style: TextStyle(fontSize: 13.5, color: p.text)),
                 const SizedBox(width: 6),
-                NumberField(
+                // The red post on the map while typing: the whole height (Gál Timea, 2026-12-05).
+                Focus(
+                  canRequestFocus: false,
+                  skipTraversal: true,
+                  onFocusChange: (on) => a.update((x) => x.heightGuideFor = on ? HomeAnswers.drawnHomeId : null),
+                  child: NumberField(
                   key: const ValueKey('home-height'),
                   missing: a.mainNeedsHeight || HomeAnswers.heightTooLow(drawn),
                   // Empty until given (floors or a height typed): the 3 m drawn meanwhile is no answer.
@@ -5151,6 +6099,7 @@ class _NewThingStepState extends State<_NewThingStep> {
                     a.update((x) => x.setDrawnHomeHeight(v == null || v <= 0 ? null : units.fromDisplay(v, Measure.length)));
                   },
                 ),
+                ),
               ],
             ),
           ],
@@ -5158,6 +6107,14 @@ class _NewThingStepState extends State<_NewThingStep> {
         if (HomeAnswers.heightTooLow(drawn))
           FieldWarning(t.heightTooLowFor((drawn['floors'] as num).toInt(),
               units.round(HomeAnswers.minHeightFor(drawn)!, Measure.length))),
+        // What the height is, with a picture (Gál Timea, 2026-12-05).
+        _WallHeightNote(
+          wallM: a.mainNeedsHeight ? null : (drawn['heightM'] as num?)?.toDouble(),
+          riseM: () {
+            final m = HomeModel.of(a);
+            return m == null ? 0.0 : HomeScene.roofRiseM(m.outline, m.roof, m.pitchDeg);
+          }(),
+        ),
         const SizedBox(height: 10),
         Row(
           children: [
@@ -5514,10 +6471,26 @@ class _NewThingStepState extends State<_NewThingStep> {
                   ),
                   const SizedBox(width: 12),
                   ],
-                  Text(t.heightLabel, style: TextStyle(fontSize: 12, color: p.muted)),
+                  // Their own building: the walls' height, the roof apart (Gál Timea, 2026-12-05).
+                  Text(b['main'] == true && !tree ? t.wallHeightLabel : t.heightLabel, style: TextStyle(fontSize: 12, color: p.muted)),
                   const SizedBox(width: 8),
-                  MeasureField(
-                    value: b['heightEmpty'] == true ? null : (b['heightM'] as num?)?.toDouble(),
+                  Focus(
+                    canRequestFocus: false,
+                    skipTraversal: true,
+                    onFocusChange: (on) => a.update((x) {
+                      if (on) {
+                        x.heightGuideFor = id;
+                      } else if (x.heightGuideFor == id) {
+                        x.heightGuideFor = null;
+                      }
+                    }),
+                    child: MeasureField(
+                    // Their own building from the map: the walls, the map's height less the roof.
+                    value: b['heightEmpty'] == true
+                        ? null
+                        : b['main'] == true && (from == 'map' || from == 'satellite')
+                            ? HomeModel.of(a)?.heightM
+                            : (b['heightM'] as num?)?.toDouble(),
                     measure: Measure.length,
                     width: 110,
                     // A height is needed for each one around too (shade): emptied, it is outlined in red.
@@ -5534,8 +6507,22 @@ class _NewThingStepState extends State<_NewThingStep> {
                       });
                     },
                   ),
+                  ),
                     ],
                   ),
+                  // Their own building: what the height is, with a picture (Gál Timea, 2026-12-05).
+                  if (b['main'] == true && !tree && !gone)
+                    SizedBox(
+                      width: double.infinity,
+                      child: _WallHeightNote(
+                        wallM: HomeModel.of(a)?.heightM,
+                        mapM: from == 'map' || from == 'satellite' ? (b['heightM'] as num?)?.toDouble() : null,
+                        riseM: () {
+                          final m = HomeModel.of(a);
+                          return m == null ? 0.0 : HomeScene.roofRiseM(m.outline, m.roof, m.pitchDeg);
+                        }(),
+                      ),
+                    ),
                   // More floors than its height holds: says the least height.
                   if (!tree && !gone && HomeAnswers.heightTooLow(b))
                     SizedBox(
@@ -5748,6 +6735,135 @@ class _NewThingStepState extends State<_NewThingStep> {
   }
 }
 
+/// The height asked for one's own building: to where the roof starts, the roof apart; a small
+/// picture shows it in green and the whole height (what a map gives) in grey (Gál Timea, 2026-12-05).
+class _WallHeightNote extends StatelessWidget {
+  const _WallHeightNote({required this.wallM, required this.riseM, this.mapM});
+
+  final double? wallM;
+  final double riseM;
+
+  /// The height the map gave, when it came from there.
+  final double? mapM;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.t;
+    final p = context.palette;
+    final u = context.units;
+    final wall = wallM;
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 150,
+            height: 100,
+            child: CustomPaint(
+              painter: _WallHeightPainter(
+                wall: wall == null ? '?' : u.round(wall, Measure.length),
+                total: wall == null ? '' : u.round(mapM ?? wall + riseM, Measure.length),
+                green: p.green,
+                line: p.muted,
+                fill: p.fieldFill,
+                window: p.selected,
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(t.wallHeightHint, style: TextStyle(fontSize: 12.5, color: p.muted)),
+                const SizedBox(height: 4),
+                Text(t.floorsUnderRoofHint, style: TextStyle(fontSize: 12.5, color: p.muted)),
+                const SizedBox(height: 4),
+                Text(t.wallHeightLegend, style: TextStyle(fontSize: 11.5, color: p.muted)),
+                if (mapM case final m?) ...[
+                  const SizedBox(height: 6),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                    decoration: BoxDecoration(color: const Color(0x33F5B400), borderRadius: BorderRadius.circular(8)),
+                    child: Text(t.wallHeightMapNoteFor(u.round(m, Measure.length)), style: TextStyle(fontSize: 12.5, color: p.text)),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _WallHeightPainter extends CustomPainter {
+  _WallHeightPainter({required this.wall, required this.total, required this.green, required this.line, required this.fill, required this.window});
+
+  final String wall, total;
+  final Color green, line, fill, window;
+
+  @override
+  void paint(Canvas canvas, Size s) {
+    final stroke = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1
+      ..color = line;
+    final ground = s.height - 8;
+    final eaves = s.height * 0.45, ridge = s.height * 0.12;
+    final l = s.width * 0.38, r = s.width * 0.66;
+    // Ground, walls, roof and two rows of windows.
+    canvas.drawLine(Offset(4, ground), Offset(s.width - 4, ground), stroke);
+    final walls = Rect.fromLTRB(l, eaves, r, ground);
+    canvas.drawRect(walls, Paint()..color = fill);
+    canvas.drawRect(walls, stroke);
+    final roof = Path()
+      ..moveTo(l - 6, eaves)
+      ..lineTo((l + r) / 2, ridge)
+      ..lineTo(r + 6, eaves)
+      ..close();
+    canvas.drawPath(roof, Paint()..color = fill);
+    canvas.drawPath(roof, stroke);
+    for (final y in [eaves + 8, eaves + (ground - eaves) / 2 + 2]) {
+      for (final x in [l + 8, r - 20]) {
+        canvas.drawRect(Rect.fromLTWH(x, y, 12, 10), Paint()..color = window);
+      }
+    }
+    // Green: ground to the eaves (asked). Grey dashed: ground to the ridge (the map).
+    final g = Paint()
+      ..color = green
+      ..strokeWidth = 2.2;
+    final gx = l - 12;
+    canvas.drawLine(Offset(gx, ground), Offset(gx, eaves + 4), g);
+    canvas.drawPath(
+        Path()
+          ..moveTo(gx, eaves)
+          ..lineTo(gx - 4, eaves + 7)
+          ..lineTo(gx + 4, eaves + 7)
+          ..close(),
+        Paint()..color = green);
+    final dx = r + 12;
+    for (var y = ground; y > ridge; y -= 6) {
+      canvas.drawLine(Offset(dx, y), Offset(dx, math.max(ridge, y - 3)), stroke);
+    }
+    canvas.drawLine(Offset(dx - 4, ridge), Offset(dx + 4, ridge), stroke);
+    void label(String text, Offset at, Color c, {bool right = false}) {
+      final tp = TextPainter(
+        text: TextSpan(text: text, style: TextStyle(fontSize: 10, color: c, fontWeight: FontWeight.w600)),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      tp.paint(canvas, right ? at : at - Offset(tp.width, 0));
+    }
+
+    label(wall, Offset(gx - 3, (ground + eaves) / 2 - 6), green);
+    if (total.isNotEmpty) label(total, Offset(dx + 3, (ground + ridge) / 2 - 6), line, right: true);
+  }
+
+  @override
+  bool shouldRepaint(_WallHeightPainter old) => old.wall != wall || old.total != total || old.green != green;
+}
+
 String _zoneLabel(AppStrings t, Zone z) => switch (z) {
       Zone.roofFront => t.zoneRoofFront,
       Zone.roofBack => t.zoneRoofBack,
@@ -5758,6 +6874,8 @@ String _zoneLabel(AppStrings t, Zone z) => switch (z) {
       Zone.backYard => t.zoneBackYard,
       Zone.sideLeft => t.zoneSideLeft,
       Zone.sideRight => t.zoneSideRight,
+      Zone.flatWall => t.zoneFlatWall,
+      Zone.flatBalcony => t.zoneFlatBalcony,
     };
 
 /// A point of the 3D house: x along the street, y from the back (0) to the front (8),
