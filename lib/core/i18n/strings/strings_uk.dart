@@ -213,7 +213,7 @@ const AppStrings kStringsUk = AppStrings(
   resultSoon: 'Розрахунок результату — наступний крок. Твої відповіді збережено.',
   submitSaving: 'Зберігаємо оцінку…',
   submitDoneTitle: 'Оцінку збережено',
-  submitDoneBody: 'Номер звіту: {number}. Відповіді збережено.',
+  submitDoneBody: 'Номер звіту: {number}',
   reportOpen: 'Відкрити звіт',
   reportMaking: 'Звіт готується…',
   newTree: 'Дерево',

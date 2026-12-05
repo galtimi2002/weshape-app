@@ -213,7 +213,7 @@ const AppStrings kStringsFa = AppStrings(
   resultSoon: 'محاسبهٔ نتیجه گام بعدی است. پاسخ‌های شما نگه داشته می‌شوند.',
   submitSaving: 'در حال ذخیرهٔ ارزیابی…',
   submitDoneTitle: 'ارزیابی ذخیره شد',
-  submitDoneBody: 'شماره گزارش: {number}. پاسخ‌ها ذخیره شده‌اند.',
+  submitDoneBody: 'شماره گزارش: {number}',
   reportOpen: 'باز کردن گزارش',
   reportMaking: 'در حال آماده‌سازی گزارش…',
   newTree: 'یک درخت',

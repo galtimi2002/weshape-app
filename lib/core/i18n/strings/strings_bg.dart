@@ -213,7 +213,7 @@ const AppStrings kStringsBg = AppStrings(
   resultSoon: 'Изчисляването на резултата идва следващо. Отговорите ти се пазят.',
   submitSaving: 'Оценката се записва…',
   submitDoneTitle: 'Оценката е записана',
-  submitDoneBody: 'Номер на доклада: {number}. Отговорите са запазени.',
+  submitDoneBody: 'Номер на доклада: {number}',
   reportOpen: 'Отвори доклада',
   reportMaking: 'Докладът се изготвя…',
   newTree: 'Дърво',

@@ -213,7 +213,7 @@ const AppStrings kStringsHi = AppStrings(
   resultSoon: 'परिणाम की गणना अगला कदम है। आपके जवाब सहेजे रहेंगे।',
   submitSaving: 'आकलन सहेजा जा रहा है…',
   submitDoneTitle: 'आकलन सहेज लिया गया',
-  submitDoneBody: 'रिपोर्ट संख्या: {number}। उत्तर सहेजे गए हैं।',
+  submitDoneBody: 'रिपोर्ट संख्या: {number}',
   reportOpen: 'रिपोर्ट खोलें',
   reportMaking: 'रिपोर्ट तैयार हो रही है…',
   newTree: 'एक पेड़',

@@ -213,7 +213,7 @@ const AppStrings kStringsBe = AppStrings(
   resultSoon: 'Разлік выніку — наступны крок. Твае адказы захаваны.',
   submitSaving: 'Захоўваем ацэнку…',
   submitDoneTitle: 'Ацэнка захавана',
-  submitDoneBody: 'Нумар справаздачы: {number}. Адказы захаваны.',
+  submitDoneBody: 'Нумар справаздачы: {number}',
   reportOpen: 'Адкрыць справаздачу',
   reportMaking: 'Справаздача рыхтуецца…',
   newTree: 'Дрэва',

@@ -213,7 +213,7 @@ const AppStrings kStringsSw = AppStrings(
   resultSoon: 'Kukokotoa matokeo ndiyo hatua inayofuata. Majibu yako yamehifadhiwa.',
   submitSaving: 'Inahifadhi tathmini…',
   submitDoneTitle: 'Tathmini imehifadhiwa',
-  submitDoneBody: 'Nambari ya ripoti: {number}. Majibu yamehifadhiwa.',
+  submitDoneBody: 'Nambari ya ripoti: {number}',
   reportOpen: 'Fungua ripoti',
   reportMaking: 'Ripoti inaandaliwa…',
   newTree: 'Mti',

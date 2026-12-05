@@ -213,7 +213,7 @@ const AppStrings kStringsEu = AppStrings(
   resultSoon: 'Emaitzaren kalkulua da hurrengo urratsa. Zure erantzunak gordeta daude.',
   submitSaving: 'Ebaluazioa gordetzen…',
   submitDoneTitle: 'Ebaluazioa gordeta',
-  submitDoneBody: 'Txostenaren zenbakia: {number}. Erantzunak gordeta daude.',
+  submitDoneBody: 'Txostenaren zenbakia: {number}',
   reportOpen: 'Ireki txostena',
   reportMaking: 'Txostena prestatzen…',
   newTree: 'Zuhaitz bat',

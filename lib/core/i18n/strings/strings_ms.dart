@@ -213,7 +213,7 @@ const AppStrings kStringsMs = AppStrings(
   resultSoon: 'Pengiraan hasil ialah langkah seterusnya. Jawapan anda disimpan.',
   submitSaving: 'Menyimpan penilaian…',
   submitDoneTitle: 'Penilaian disimpan',
-  submitDoneBody: 'Nombor laporan: {number}. Jawapan disimpan.',
+  submitDoneBody: 'Nombor laporan: {number}',
   reportOpen: 'Buka laporan',
   reportMaking: 'Menyediakan laporan…',
   newTree: 'Sebatang pokok',

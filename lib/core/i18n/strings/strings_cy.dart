@@ -213,7 +213,7 @@ const AppStrings kStringsCy = AppStrings(
   resultSoon: 'Cyfrifo\'r canlyniad yw\'r cam nesaf. Mae dy atebion yn cael eu cadw.',
   submitSaving: 'Wrthi’n cadw’r asesiad…',
   submitDoneTitle: 'Asesiad wedi’i gadw',
-  submitDoneBody: 'Rhif yr adroddiad: {number}. Mae’r atebion wedi’u cadw.',
+  submitDoneBody: 'Rhif yr adroddiad: {number}',
   reportOpen: 'Agor yr adroddiad',
   reportMaking: 'Wrthi’n paratoi’r adroddiad…',
   newTree: 'Coeden',

@@ -213,7 +213,7 @@ const AppStrings kStringsCa = AppStrings(
   resultSoon: 'El càlcul del resultat és el pas següent. Les teves respostes es conserven.',
   submitSaving: 'Desant l’avaluació…',
   submitDoneTitle: 'Avaluació desada',
-  submitDoneBody: 'Número d’informe: {number}. Les respostes es conserven.',
+  submitDoneBody: 'Número d’informe: {number}',
   reportOpen: 'Obre l’informe',
   reportMaking: 'S’està preparant l’informe…',
   newTree: 'Un arbre',

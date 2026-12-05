@@ -213,7 +213,7 @@ const AppStrings kStringsTl = AppStrings(
   resultSoon: 'Ang pagkalkula ng resulta ang susunod na hakbang. Naka-save ang iyong mga sagot.',
   submitSaving: 'Sine-save ang pagtatasa…',
   submitDoneTitle: 'Na-save ang pagtatasa',
-  submitDoneBody: 'Numero ng ulat: {number}. Nakatago ang mga sagot.',
+  submitDoneBody: 'Numero ng ulat: {number}',
   reportOpen: 'Buksan ang ulat',
   reportMaking: 'Inihahanda ang ulat…',
   newTree: 'Isang puno',

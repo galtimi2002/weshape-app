@@ -213,7 +213,7 @@ const AppStrings kStringsZh = AppStrings(
   resultSoon: '下一步是计算结果。您的回答会被保留。',
   submitSaving: '正在保存评估…',
   submitDoneTitle: '评估已保存',
-  submitDoneBody: '报告编号：{number}。答案已保存。',
+  submitDoneBody: '报告编号：{number}',
   reportOpen: '打开报告',
   reportMaking: '正在生成报告…',
   newTree: '一棵树',

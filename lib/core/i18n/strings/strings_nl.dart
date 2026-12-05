@@ -213,7 +213,7 @@ const AppStrings kStringsNl = AppStrings(
   resultSoon: 'Het resultaat berekenen komt hierna. Je antwoorden blijven bewaard.',
   submitSaving: 'Beoordeling opslaan…',
   submitDoneTitle: 'Beoordeling opgeslagen',
-  submitDoneBody: 'Rapportnummer: {number}. De antwoorden blijven bewaard.',
+  submitDoneBody: 'Rapportnummer: {number}',
   reportOpen: 'Rapport openen',
   reportMaking: 'Rapport wordt gemaakt…',
   newTree: 'Een boom',

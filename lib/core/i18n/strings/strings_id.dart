@@ -213,7 +213,7 @@ const AppStrings kStringsId = AppStrings(
   resultSoon: 'Menghitung hasil adalah langkah berikutnya. Jawaban Anda tetap tersimpan.',
   submitSaving: 'Menyimpan penilaian…',
   submitDoneTitle: 'Penilaian tersimpan',
-  submitDoneBody: 'Nomor laporan: {number}. Jawaban tetap tersimpan.',
+  submitDoneBody: 'Nomor laporan: {number}',
   reportOpen: 'Buka laporan',
   reportMaking: 'Menyiapkan laporan…',
   newTree: 'Sebuah pohon',

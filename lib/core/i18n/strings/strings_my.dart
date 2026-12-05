@@ -213,7 +213,7 @@ const AppStrings kStringsMy = AppStrings(
   resultSoon: 'ရလဒ် တွက်ချက်ခြင်းသည် နောက်တစ်ဆင့် ဖြစ်သည်။ သင့်အဖြေများကို သိမ်းထားသည်။',
   submitSaving: 'အကဲဖြတ်ချက်ကို သိမ်းနေသည်…',
   submitDoneTitle: 'အကဲဖြတ်ချက် သိမ်းပြီးပါပြီ',
-  submitDoneBody: 'အစီရင်ခံစာ နံပါတ်- {number}။ အဖြေများကို သိမ်းထားပါသည်။',
+  submitDoneBody: 'အစီရင်ခံစာ နံပါတ်- {number}',
   reportOpen: 'အစီရင်ခံစာကို ဖွင့်ရန်',
   reportMaking: 'အစီရင်ခံစာ ပြင်ဆင်နေသည်…',
   newTree: 'သစ်ပင်တစ်ပင်',

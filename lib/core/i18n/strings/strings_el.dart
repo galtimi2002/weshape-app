@@ -213,7 +213,7 @@ const AppStrings kStringsEl = AppStrings(
   resultSoon: 'Ο υπολογισμός του αποτελέσματος είναι το επόμενο βήμα. Οι απαντήσεις σου διατηρούνται.',
   submitSaving: 'Αποθήκευση της αξιολόγησης…',
   submitDoneTitle: 'Η αξιολόγηση αποθηκεύτηκε',
-  submitDoneBody: 'Αριθμός αναφοράς: {number}. Οι απαντήσεις διατηρούνται.',
+  submitDoneBody: 'Αριθμός αναφοράς: {number}',
   reportOpen: 'Άνοιγμα αναφοράς',
   reportMaking: 'Η αναφορά ετοιμάζεται…',
   newTree: 'Ένα δέντρο',

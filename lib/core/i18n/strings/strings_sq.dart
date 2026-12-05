@@ -213,7 +213,7 @@ const AppStrings kStringsSq = AppStrings(
   resultSoon: 'Llogaritja e rezultatit është hapi tjetër. Përgjigjet e tua ruhen.',
   submitSaving: 'Po ruhet vlerësimi…',
   submitDoneTitle: 'Vlerësimi u ruajt',
-  submitDoneBody: 'Numri i raportit: {number}. Përgjigjet ruhen.',
+  submitDoneBody: 'Numri i raportit: {number}',
   reportOpen: 'Hap raportin',
   reportMaking: 'Raporti po përgatitet…',
   newTree: 'Një pemë',

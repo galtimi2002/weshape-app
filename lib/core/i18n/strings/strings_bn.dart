@@ -213,7 +213,7 @@ const AppStrings kStringsBn = AppStrings(
   resultSoon: 'ফল হিসাব করা পরের ধাপ। আপনার উত্তরগুলো থেকে যাবে।',
   submitSaving: 'মূল্যায়ন সংরক্ষণ করা হচ্ছে…',
   submitDoneTitle: 'মূল্যায়ন সংরক্ষিত হয়েছে',
-  submitDoneBody: 'রিপোর্ট নম্বর: {number}। উত্তরগুলি সংরক্ষিত আছে।',
+  submitDoneBody: 'রিপোর্ট নম্বর: {number}',
   reportOpen: 'রিপোর্ট খুলুন',
   reportMaking: 'রিপোর্ট তৈরি হচ্ছে…',
   newTree: 'একটি গাছ',

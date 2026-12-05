@@ -213,7 +213,7 @@ const AppStrings kStringsEt = AppStrings(
   resultSoon: 'Tulemuse arvutamine tuleb järgmisena. Sinu vastused on alles.',
   submitSaving: 'Hindamist salvestatakse…',
   submitDoneTitle: 'Hindamine salvestatud',
-  submitDoneBody: 'Aruande number: {number}. Vastused on salvestatud.',
+  submitDoneBody: 'Aruande number: {number}',
   reportOpen: 'Ava aruanne',
   reportMaking: 'Aruannet koostatakse…',
   newTree: 'Puu',

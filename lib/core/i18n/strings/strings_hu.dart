@@ -213,7 +213,7 @@ const AppStrings kStringsHu = AppStrings(
   resultSoon: 'Az eredmény kiszámítása a következő lépés. A válaszaid megmaradnak.',
   submitSaving: 'A felmérés mentése…',
   submitDoneTitle: 'A felmérés elmentve',
-  submitDoneBody: 'Riportszám: {number}. A válaszok megmaradnak.',
+  submitDoneBody: 'Riportszám: {number}',
   reportOpen: 'A riport megnyitása',
   reportMaking: 'A riport készül…',
   newTree: 'Egy fa',

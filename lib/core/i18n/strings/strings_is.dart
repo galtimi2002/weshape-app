@@ -213,7 +213,7 @@ const AppStrings kStringsIs = AppStrings(
   resultSoon: 'Útreikningur niðurstöðunnar er næsta skref. Svörin þín eru geymd.',
   submitSaving: 'Vistar matið…',
   submitDoneTitle: 'Matið er vistað',
-  submitDoneBody: 'Númer skýrslu: {number}. Svörin eru vistuð.',
+  submitDoneBody: 'Númer skýrslu: {number}',
   reportOpen: 'Opna skýrsluna',
   reportMaking: 'Verið er að útbúa skýrsluna…',
   newTree: 'Tré',

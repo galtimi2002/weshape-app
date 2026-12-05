@@ -213,7 +213,7 @@ const AppStrings kStringsVi = AppStrings(
   resultSoon: 'Tính toán kết quả là bước tiếp theo. Câu trả lời của bạn được giữ lại.',
   submitSaving: 'Đang lưu bản đánh giá…',
   submitDoneTitle: 'Đã lưu bản đánh giá',
-  submitDoneBody: 'Số báo cáo: {number}. Câu trả lời được lưu lại.',
+  submitDoneBody: 'Số báo cáo: {number}',
   reportOpen: 'Mở báo cáo',
   reportMaking: 'Đang chuẩn bị báo cáo…',
   newTree: 'Một cái cây',

@@ -213,7 +213,7 @@ const AppStrings kStringsHr = AppStrings(
   resultSoon: 'Izračun rezultata slijedi sljedeći. Vaši odgovori ostaju spremljeni.',
   submitSaving: 'Spremanje procjene…',
   submitDoneTitle: 'Procjena je spremljena',
-  submitDoneBody: 'Broj izvješća: {number}. Odgovori su spremljeni.',
+  submitDoneBody: 'Broj izvješća: {number}',
   reportOpen: 'Otvori izvješće',
   reportMaking: 'Izvješće se priprema…',
   newTree: 'Stablo',

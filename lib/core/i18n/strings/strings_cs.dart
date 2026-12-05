@@ -213,7 +213,7 @@ const AppStrings kStringsCs = AppStrings(
   resultSoon: 'Výpočet výsledku přijde na řadu příště. Tvoje odpovědi zůstanou uložené.',
   submitSaving: 'Ukládání hodnocení…',
   submitDoneTitle: 'Hodnocení uloženo',
-  submitDoneBody: 'Číslo zprávy: {number}. Odpovědi zůstávají uložené.',
+  submitDoneBody: 'Číslo zprávy: {number}',
   reportOpen: 'Otevřít zprávu',
   reportMaking: 'Zpráva se připravuje…',
   newTree: 'Strom',

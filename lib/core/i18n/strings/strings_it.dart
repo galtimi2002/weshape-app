@@ -213,7 +213,7 @@ const AppStrings kStringsIt = AppStrings(
   resultSoon: 'Il calcolo del risultato arriva subito dopo. Le tue risposte restano salvate.',
   submitSaving: 'Salvataggio della valutazione…',
   submitDoneTitle: 'Valutazione salvata',
-  submitDoneBody: 'Numero del rapporto: {number}. Le risposte restano salvate.',
+  submitDoneBody: 'Numero del rapporto: {number}',
   reportOpen: 'Apri il rapporto',
   reportMaking: 'Preparazione del rapporto…',
   newTree: 'Un albero',

@@ -213,7 +213,7 @@ const AppStrings kStringsEn = AppStrings(
   resultSoon: 'Working out the result comes next. Your answers are kept.',
   submitSaving: 'Saving the assessment…',
   submitDoneTitle: 'Assessment saved',
-  submitDoneBody: 'Report number: {number}. Your answers are kept.',
+  submitDoneBody: 'Report number: {number}',
   reportOpen: 'Open the report',
   reportMaking: 'Making the report…',
   newTree: 'A tree',

@@ -213,7 +213,7 @@ const AppStrings kStringsTh = AppStrings(
   resultSoon: 'การคำนวณผลลัพธ์คือขั้นตอนถัดไป คำตอบของคุณถูกเก็บไว้แล้ว',
   submitSaving: 'กำลังบันทึกการประเมิน…',
   submitDoneTitle: 'บันทึกการประเมินแล้ว',
-  submitDoneBody: 'หมายเลขรายงาน: {number} คำตอบถูกบันทึกไว้แล้ว',
+  submitDoneBody: 'หมายเลขรายงาน: {number}',
   reportOpen: 'เปิดรายงาน',
   reportMaking: 'กำลังจัดทำรายงาน…',
   newTree: 'ต้นไม้หนึ่งต้น',

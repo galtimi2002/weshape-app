@@ -213,7 +213,7 @@ const AppStrings kStringsGa = AppStrings(
   resultSoon: 'Is é ríomh an toraidh an chéad rud eile. Coinnítear do fhreagraí.',
   submitSaving: 'Ag sábháil an mheasúnaithe…',
   submitDoneTitle: 'Measúnú sábháilte',
-  submitDoneBody: 'Uimhir na tuarascála: {number}. Coinnítear na freagraí.',
+  submitDoneBody: 'Uimhir na tuarascála: {number}',
   reportOpen: 'Oscail an tuarascáil',
   reportMaking: 'An tuarascáil á hullmhú…',
   newTree: 'Crann',

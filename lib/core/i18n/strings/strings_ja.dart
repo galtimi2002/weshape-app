@@ -213,7 +213,7 @@ const AppStrings kStringsJa = AppStrings(
   resultSoon: '結果の計算は次の段階です。回答は保存されます。',
   submitSaving: '評価を保存しています…',
   submitDoneTitle: '評価を保存しました',
-  submitDoneBody: 'レポート番号：{number}。回答は保存されています。',
+  submitDoneBody: 'レポート番号：{number}',
   reportOpen: 'レポートを開く',
   reportMaking: 'レポートを作成しています…',
   newTree: '木',

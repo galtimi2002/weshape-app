@@ -213,7 +213,7 @@ const AppStrings kStringsSv = AppStrings(
   resultSoon: 'Att räkna fram resultatet kommer härnäst. Dina svar sparas.',
   submitSaving: 'Sparar bedömningen…',
   submitDoneTitle: 'Bedömningen är sparad',
-  submitDoneBody: 'Rapportnummer: {number}. Svaren sparas.',
+  submitDoneBody: 'Rapportnummer: {number}',
   reportOpen: 'Öppna rapporten',
   reportMaking: 'Rapporten tas fram…',
   newTree: 'Ett träd',

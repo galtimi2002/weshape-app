@@ -213,7 +213,7 @@ const AppStrings kStringsLv = AppStrings(
   resultSoon: 'Rezultāta aprēķins būs nākamais. Tavas atbildes ir saglabātas.',
   submitSaving: 'Novērtējums tiek saglabāts…',
   submitDoneTitle: 'Novērtējums saglabāts',
-  submitDoneBody: 'Pārskata numurs: {number}. Atbildes ir saglabātas.',
+  submitDoneBody: 'Pārskata numurs: {number}',
   reportOpen: 'Atvērt pārskatu',
   reportMaking: 'Pārskats tiek sagatavots…',
   newTree: 'Koks',

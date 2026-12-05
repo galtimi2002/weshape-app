@@ -213,7 +213,7 @@ const AppStrings kStringsNb = AppStrings(
   resultSoon: 'Beregningen av resultatet er neste steg. Svarene dine er tatt vare på.',
   submitSaving: 'Lagrer vurderingen…',
   submitDoneTitle: 'Vurderingen er lagret',
-  submitDoneBody: 'Rapportnummer: {number}. Svarene er lagret.',
+  submitDoneBody: 'Rapportnummer: {number}',
   reportOpen: 'Åpne rapporten',
   reportMaking: 'Rapporten lages…',
   newTree: 'Et tre',

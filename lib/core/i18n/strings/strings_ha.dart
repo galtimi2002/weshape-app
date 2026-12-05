@@ -213,7 +213,7 @@ const AppStrings kStringsHa = AppStrings(
   resultSoon: 'Lissafin sakamakon shi ne mataki na gaba. An ajiye amsoshinka.',
   submitSaving: 'Ana adana kimantawa…',
   submitDoneTitle: 'An adana kimantawa',
-  submitDoneBody: 'Lambar rahoto: {number}. An adana amsoshin.',
+  submitDoneBody: 'Lambar rahoto: {number}',
   reportOpen: 'Buɗe rahoton',
   reportMaking: 'Ana shirya rahoton…',
   newTree: 'Bishiya',

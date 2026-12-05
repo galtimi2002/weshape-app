@@ -213,7 +213,7 @@ const AppStrings kStringsDa = AppStrings(
   resultSoon: 'Beregningen af resultatet kommer næste gang. Dine svar bliver gemt.',
   submitSaving: 'Gemmer vurderingen…',
   submitDoneTitle: 'Vurderingen er gemt',
-  submitDoneBody: 'Rapportnummer: {number}. Svarene er gemt.',
+  submitDoneBody: 'Rapportnummer: {number}',
   reportOpen: 'Åbn rapporten',
   reportMaking: 'Rapporten laves…',
   newTree: 'Et træ',

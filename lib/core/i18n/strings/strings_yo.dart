@@ -213,7 +213,7 @@ const AppStrings kStringsYo = AppStrings(
   resultSoon: 'Ìṣirò èsì ni ìgbésẹ̀ tó kàn. A ti fi àwọn ìdáhùn rẹ pamọ́.',
   submitSaving: 'Ń fi àyẹ̀wò pamọ́…',
   submitDoneTitle: 'A ti fi àyẹ̀wò pamọ́',
-  submitDoneBody: 'Nọ́mbà ìròyìn: {number}. A ti fi àwọn ìdáhùn pamọ́.',
+  submitDoneBody: 'Nọ́mbà ìròyìn: {number}',
   reportOpen: 'Ṣí ìròyìn náà',
   reportMaking: 'A ń pèsè ìròyìn náà…',
   newTree: 'Igi kan',

@@ -213,7 +213,7 @@ const AppStrings kStringsRo = AppStrings(
   resultSoon: 'Calculul rezultatului urmează. Răspunsurile tale rămân salvate.',
   submitSaving: 'Se salvează evaluarea…',
   submitDoneTitle: 'Evaluarea a fost salvată',
-  submitDoneBody: 'Numărul raportului: {number}. Răspunsurile rămân salvate.',
+  submitDoneBody: 'Numărul raportului: {number}',
   reportOpen: 'Deschide raportul',
   reportMaking: 'Se pregătește raportul…',
   newTree: 'Un copac',

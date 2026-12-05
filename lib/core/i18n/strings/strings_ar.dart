@@ -213,7 +213,7 @@ const AppStrings kStringsAr = AppStrings(
   resultSoon: 'حساب النتيجة هو الخطوة التالية. ستبقى إجاباتك محفوظة.',
   submitSaving: 'جارٍ حفظ التقييم…',
   submitDoneTitle: 'تم حفظ التقييم',
-  submitDoneBody: 'رقم التقرير: {number}. الإجابات محفوظة.',
+  submitDoneBody: 'رقم التقرير: {number}',
   reportOpen: 'افتح التقرير',
   reportMaking: 'جارٍ إعداد التقرير…',
   newTree: 'شجرة',

@@ -213,7 +213,7 @@ const AppStrings kStringsDe = AppStrings(
   resultSoon: 'Die Berechnung des Ergebnisses folgt als Nächstes. Deine Antworten bleiben erhalten.',
   submitSaving: 'Bewertung wird gespeichert…',
   submitDoneTitle: 'Bewertung gespeichert',
-  submitDoneBody: 'Berichtsnummer: {number}. Die Antworten bleiben erhalten.',
+  submitDoneBody: 'Berichtsnummer: {number}',
   reportOpen: 'Bericht öffnen',
   reportMaking: 'Bericht wird erstellt…',
   newTree: 'Ein Baum',

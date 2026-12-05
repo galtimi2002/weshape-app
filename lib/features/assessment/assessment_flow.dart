@@ -133,7 +133,8 @@ class _AssessmentFlowState extends State<AssessmentFlow> {
 
   /// The last screen's button: after "check your answers?", the assessment is sent and kept with its
   /// report number (decided with Gál Timea, 2026-11-21: sent at the end with one button, every one kept).
-  /// The answers stay in the app either way.
+  /// Once kept, the answers are cleared for a new assessment (Gál Timea, 2026-12-05); "Open report"
+  /// shows the PDF in a new browser tab, "Close" only closes: the assessment is among the saved ones.
   Future<void> _finish() async {
     if (!await _confirmResult(context) || !mounted) return;
     final t = context.t;
@@ -167,19 +168,27 @@ class _AssessmentFlowState extends State<AssessmentFlow> {
     try {
       final saved = await api.submitAssessment(body);
       navigator.pop();
+      _a.reset();
       if (!mounted) return;
-      final open = await showDialog<bool>(
+      final tab = await showDialog<PdfTab>(
         context: context,
         builder: (context) => AlertDialog(
-          title: Text(t.submitDoneTitle),
+          title: Row(
+            children: [
+              Icon(Icons.check_circle_rounded, color: context.palette.green, size: 26),
+              const SizedBox(width: 10),
+              Flexible(child: Text(t.submitDoneTitle)),
+            ],
+          ),
           content: Text(t.submitDoneBodyFor(saved.reportNumber)),
           actions: [
             TextButton(onPressed: () => Navigator.pop(context), child: Text(t.close)),
-            FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(t.reportOpen)),
+            // The tab is opened here, in the click itself: browsers block tabs opened after waiting.
+            FilledButton(onPressed: () => Navigator.pop(context, openPdfTab(t.reportMaking)), child: Text(t.reportOpen)),
           ],
         ),
       );
-      if ((open ?? false) && mounted) await _downloadReport(saved.reportNumber);
+      if (tab != null && mounted) await _openReport(saved.reportNumber, tab);
     } catch (e) {
       // Not kept: the network, the server, or (when the check refuses it) a fault in the app.
       navigator.pop();
@@ -189,8 +198,8 @@ class _AssessmentFlowState extends State<AssessmentFlow> {
     }
   }
 
-  /// Fetches the PDF report of a kept assessment and saves it under its number (WSE-….pdf).
-  Future<void> _downloadReport(String reportNumber) async {
+  /// Fetches the PDF report of a kept assessment and shows it in [tab].
+  Future<void> _openReport(String reportNumber, PdfTab tab) async {
     final t = context.t;
     final api = context.read<ApiClient>();
     final navigator = Navigator.of(context, rootNavigator: true);
@@ -214,9 +223,10 @@ class _AssessmentFlowState extends State<AssessmentFlow> {
     try {
       final pdf = await api.reportPdf(reportNumber);
       navigator.pop();
-      savePdf(pdf, reportFileName(reportNumber));
+      tab.show(pdf, reportFileName(reportNumber));
     } catch (e) {
       navigator.pop();
+      tab.close();
       if (!mounted) return;
       final error = e is ApiException ? e : const ApiException(statusCode: 500);
       ErrorLine.show(error.assessmentMessage(t));

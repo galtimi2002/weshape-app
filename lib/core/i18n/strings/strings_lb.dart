@@ -213,7 +213,7 @@ const AppStrings kStringsLb = AppStrings(
   resultSoon: 'D\'Berechnung vum Resultat ass den nächste Schrëtt. Deng Äntwerte bleiwe gespäichert.',
   submitSaving: 'D’Evaluatioun gëtt gespäichert…',
   submitDoneTitle: 'Evaluatioun gespäichert',
-  submitDoneBody: 'Rapportnummer: {number}. D’Äntwerte bleiwe gespäichert.',
+  submitDoneBody: 'Rapportnummer: {number}',
   reportOpen: 'Rapport opmaachen',
   reportMaking: 'De Rapport gëtt erstallt…',
   newTree: 'E Bam',

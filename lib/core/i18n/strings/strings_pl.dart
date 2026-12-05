@@ -213,7 +213,7 @@ const AppStrings kStringsPl = AppStrings(
   resultSoon: 'Obliczenie wyniku to następny krok. Twoje odpowiedzi zostają zapisane.',
   submitSaving: 'Zapisywanie oceny…',
   submitDoneTitle: 'Ocena zapisana',
-  submitDoneBody: 'Numer raportu: {number}. Odpowiedzi pozostają zapisane.',
+  submitDoneBody: 'Numer raportu: {number}',
   reportOpen: 'Otwórz raport',
   reportMaking: 'Przygotowywanie raportu…',
   newTree: 'Drzewo',

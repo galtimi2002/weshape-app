@@ -213,7 +213,7 @@ const AppStrings kStringsUr = AppStrings(
   resultSoon: 'نتیجے کا حساب اگلا قدم ہے۔ آپ کے جوابات محفوظ ہیں۔',
   submitSaving: 'جائزہ محفوظ کیا جا رہا ہے…',
   submitDoneTitle: 'جائزہ محفوظ ہو گیا',
-  submitDoneBody: 'رپورٹ نمبر: {number}۔ جوابات محفوظ ہیں۔',
+  submitDoneBody: 'رپورٹ نمبر: {number}',
   reportOpen: 'رپورٹ کھولیں',
   reportMaking: 'رپورٹ تیار ہو رہی ہے…',
   newTree: 'ایک درخت',

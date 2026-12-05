@@ -213,7 +213,7 @@ const AppStrings kStringsAm = AppStrings(
   resultSoon: 'ውጤቱን ማስላት ቀጣዩ ደረጃ ነው። መልሶችዎ ተቀምጠዋል።',
   submitSaving: 'ግምገማው እየተቀመጠ ነው…',
   submitDoneTitle: 'ግምገማው ተቀምጧል',
-  submitDoneBody: 'የሪፖርት ቁጥር፦ {number}። መልሶቹ ተቀምጠዋል።',
+  submitDoneBody: 'የሪፖርት ቁጥር፦ {number}',
   reportOpen: 'ሪፖርቱን ክፈት',
   reportMaking: 'ሪፖርቱ እየተዘጋጀ ነው…',
   newTree: 'አንድ ዛፍ',

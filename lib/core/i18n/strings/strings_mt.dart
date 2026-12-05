@@ -213,7 +213,7 @@ const AppStrings kStringsMt = AppStrings(
   resultSoon: 'Il-kalkolu tar-riżultat huwa l-pass li jmiss. It-tweġibiet tiegħek jinżammu.',
   submitSaving: 'Qed tissejva l-evalwazzjoni…',
   submitDoneTitle: 'L-evalwazzjoni ġiet issejvjata',
-  submitDoneBody: 'Numru tar-rapport: {number}. It-tweġibiet jinżammu.',
+  submitDoneBody: 'Numru tar-rapport: {number}',
   reportOpen: 'Iftaħ ir-rapport',
   reportMaking: 'Ir-rapport qed jitħejja…',
   newTree: 'Siġra',

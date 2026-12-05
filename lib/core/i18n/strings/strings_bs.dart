@@ -213,7 +213,7 @@ const AppStrings kStringsBs = AppStrings(
   resultSoon: 'Izračunavanje rezultata je sljedeći korak. Vaši odgovori su sačuvani.',
   submitSaving: 'Spremanje procjene…',
   submitDoneTitle: 'Procjena je sačuvana',
-  submitDoneBody: 'Broj izvještaja: {number}. Odgovori su sačuvani.',
+  submitDoneBody: 'Broj izvještaja: {number}',
   reportOpen: 'Otvori izvještaj',
   reportMaking: 'Izvještaj se priprema…',
   newTree: 'Drvo',

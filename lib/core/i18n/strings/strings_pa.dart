@@ -213,7 +213,7 @@ const AppStrings kStringsPa = AppStrings(
   resultSoon: 'ਨਤੀਜੇ ਦੀ ਗਣਨਾ ਅਗਲਾ ਕਦਮ ਹੈ। ਤੁਹਾਡੇ ਜਵਾਬ ਸੰਭਾਲੇ ਹੋਏ ਹਨ।',
   submitSaving: 'ਮੁਲਾਂਕਣ ਸੰਭਾਲਿਆ ਜਾ ਰਿਹਾ ਹੈ…',
   submitDoneTitle: 'ਮੁਲਾਂਕਣ ਸੰਭਾਲ ਲਿਆ ਗਿਆ',
-  submitDoneBody: 'ਰਿਪੋਰਟ ਨੰਬਰ: {number}। ਜਵਾਬ ਸੰਭਾਲੇ ਗਏ ਹਨ।',
+  submitDoneBody: 'ਰਿਪੋਰਟ ਨੰਬਰ: {number}',
   reportOpen: 'ਰਿਪੋਰਟ ਖੋਲ੍ਹੋ',
   reportMaking: 'ਰਿਪੋਰਟ ਤਿਆਰ ਹੋ ਰਹੀ ਹੈ…',
   newTree: 'ਇੱਕ ਰੁੱਖ',

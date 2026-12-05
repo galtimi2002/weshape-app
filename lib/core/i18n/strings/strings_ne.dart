@@ -213,7 +213,7 @@ const AppStrings kStringsNe = AppStrings(
   resultSoon: 'नतिजाको हिसाब अर्को चरण हो। तपाईंका उत्तरहरू सुरक्षित छन्।',
   submitSaving: 'मूल्याङ्कन सुरक्षित गर्दै…',
   submitDoneTitle: 'मूल्याङ्कन सुरक्षित भयो',
-  submitDoneBody: 'रिपोर्ट नम्बर: {number}। उत्तरहरू सुरक्षित छन्।',
+  submitDoneBody: 'रिपोर्ट नम्बर: {number}',
   reportOpen: 'रिपोर्ट खोल्नुहोस्',
   reportMaking: 'रिपोर्ट तयार हुँदैछ…',
   newTree: 'एउटा रूख',

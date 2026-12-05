@@ -213,7 +213,7 @@ const AppStrings kStringsLt = AppStrings(
   resultSoon: 'Rezultato skaičiavimas bus kitas žingsnis. Tavo atsakymai išsaugoti.',
   submitSaving: 'Vertinimas išsaugomas…',
   submitDoneTitle: 'Vertinimas išsaugotas',
-  submitDoneBody: 'Ataskaitos numeris: {number}. Atsakymai išsaugoti.',
+  submitDoneBody: 'Ataskaitos numeris: {number}',
   reportOpen: 'Atidaryti ataskaitą',
   reportMaking: 'Ataskaita rengiama…',
   newTree: 'Medis',

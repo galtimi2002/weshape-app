@@ -213,7 +213,7 @@ const AppStrings kStringsTr = AppStrings(
   resultSoon: 'Sonucun hesaplanması sıradaki adım. Cevaplarınız saklanır.',
   submitSaving: 'Değerlendirme kaydediliyor…',
   submitDoneTitle: 'Değerlendirme kaydedildi',
-  submitDoneBody: 'Rapor numarası: {number}. Yanıtlar saklanıyor.',
+  submitDoneBody: 'Rapor numarası: {number}',
   reportOpen: 'Raporu açın',
   reportMaking: 'Rapor hazırlanıyor…',
   newTree: 'Bir ağaç',

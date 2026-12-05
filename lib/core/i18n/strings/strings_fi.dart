@@ -213,7 +213,7 @@ const AppStrings kStringsFi = AppStrings(
   resultSoon: 'Tuloksen laskeminen on seuraava vaihe. Vastauksesi säilyvät.',
   submitSaving: 'Arviointia tallennetaan…',
   submitDoneTitle: 'Arviointi tallennettu',
-  submitDoneBody: 'Raportin numero: {number}. Vastaukset on tallennettu.',
+  submitDoneBody: 'Raportin numero: {number}',
   reportOpen: 'Avaa raportti',
   reportMaking: 'Raporttia laaditaan…',
   newTree: 'Puu',

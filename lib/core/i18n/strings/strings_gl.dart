@@ -213,7 +213,7 @@ const AppStrings kStringsGl = AppStrings(
   resultSoon: 'O cálculo do resultado é o seguinte paso. As túas respostas consérvanse.',
   submitSaving: 'Gardando a avaliación…',
   submitDoneTitle: 'Avaliación gardada',
-  submitDoneBody: 'Número do informe: {number}. As respostas gárdanse.',
+  submitDoneBody: 'Número do informe: {number}',
   reportOpen: 'Abrir o informe',
   reportMaking: 'Preparando o informe…',
   newTree: 'Unha árbore',

@@ -213,7 +213,7 @@ const AppStrings kStringsSk = AppStrings(
   resultSoon: 'Výpočet výsledku príde na rad nabudúce. Tvoje odpovede zostanú uložené.',
   submitSaving: 'Ukladanie hodnotenia…',
   submitDoneTitle: 'Hodnotenie uložené',
-  submitDoneBody: 'Číslo správy: {number}. Odpovede zostávajú uložené.',
+  submitDoneBody: 'Číslo správy: {number}',
   reportOpen: 'Otvoriť správu',
   reportMaking: 'Správa sa pripravuje…',
   newTree: 'Strom',

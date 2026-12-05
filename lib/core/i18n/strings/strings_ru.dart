@@ -213,7 +213,7 @@ const AppStrings kStringsRu = AppStrings(
   resultSoon: 'Расчёт результата — следующий этап. Твои ответы сохранятся.',
   submitSaving: 'Сохраняем оценку…',
   submitDoneTitle: 'Оценка сохранена',
-  submitDoneBody: 'Номер отчёта: {number}. Ответы сохранены.',
+  submitDoneBody: 'Номер отчёта: {number}',
   reportOpen: 'Открыть отчёт',
   reportMaking: 'Отчёт готовится…',
   newTree: 'Дерево',
