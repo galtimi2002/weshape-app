@@ -34,6 +34,7 @@ void main() {
       expect(body['unitSystem'], 'METRIC');
       expect(body['currency'], 'RON', reason: 'no currency picked: the country\'s');
       expect(body['madeOn'], '2026-03-07', reason: 'the local calendar day, two digits for month and day');
+      expect(body['madeAt'], '2026-03-07T23:50:00', reason: 'the local wall-clock time, for the report number');
       expect(body['startedOn'], '2026-03-07', reason: 'not known: the same day');
       expect(body['address'], 'Strada X 29, Cluj-Napoca');
       expect(body['answers'], a.toJson());

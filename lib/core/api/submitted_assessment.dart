@@ -12,7 +12,7 @@ class SubmittedAssessment {
   /// The place as the app named it when it was sent ("Strada X 29, Cluj-Napoca"); may be empty.
   final String address;
 
-  /// WSE-year-month-number, e.g. WSE-2026-11-00417.
+  /// WSE-date-time-NNNNN-initials-country-tier, e.g. WSE-2026-12-06-13-10-45-00001-GT-RO-PREMIUM.
   final String reportNumber;
 
   /// The day it was made, and the last day the report is valid (the last day of the month before,
