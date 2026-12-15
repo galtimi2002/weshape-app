@@ -21,6 +21,7 @@ import '../assessment/saved_assessments_page.dart';
 import '../installers/installers_page.dart';
 import 'map/resource_map.dart';
 import 'nav_tabs.dart';
+import 'tab_memory.dart';
 
 /// The signed-in home: the header with the tabs (map, assessment, saved assessments,
 /// installers) and under it the resource map. The others are full pages that slide
@@ -33,13 +34,14 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  HomeTab _tab = HomeTab.map;
+  /// After a reload, the tab the person was on (Gál Timea, 2026-12-15); otherwise the map.
+  HomeTab _tab = HomeTab.values.where((t) => t.name == TabMemory.read()).firstOrNull ?? HomeTab.map;
 
   /// The home assessment's answers live here, so they survive switching tabs.
   final _answers = HomeAnswers();
 
-  /// The app always opens on the map. The assessment still remembers its own place: opening it
-  /// goes on at the question where the person stopped.
+  /// A new visit opens on the map; a reload of the page goes back to the tab it was on ([TabMemory]). The
+  /// assessment remembers its own place: opening it goes on at the question where the person stopped.
   static const _oldTabKey = 'home.tab';
 
   @override
@@ -78,6 +80,7 @@ class _HomeScreenState extends State<HomeScreen> {
         _picking = false;
       });
     }
+    TabMemory.write(tab.name);
   }
 
   /// "Assess this place" on the map card: the place becomes the assessment's, and the
@@ -144,9 +147,11 @@ class _HomeScreenState extends State<HomeScreen> {
           answers: _answers,
           countryCode: profile.country,
           // Picking a point on the map: the map shows, and confirming the point goes back to the assessment.
+          // A reload while picking goes back to the assessment, where the picking started.
           onPickOnMap: () => setState(() {
             _tab = HomeTab.map;
             _picking = true;
+            TabMemory.write(HomeTab.assessment.name);
           }),
           onBackToMap: () => _go(HomeTab.map),
         ),
@@ -359,7 +364,8 @@ class _Header extends StatelessWidget {
           if (phone) const WeShapeMark(size: 36) else const WeShapeLogo(height: 40, withSlogan: false),
           const Spacer(),
           if (tabs != null) ...[tabs!, const SizedBox(width: 26)],
-          LanguageMenu(style: phone ? LanguageMenuStyle.flagOnly : LanguageMenuStyle.compact),
+          // No boxes round the language and the sign-out in the header (Gál Timea, 2026-12-15).
+          LanguageMenu(style: phone ? LanguageMenuStyle.flagOnly : LanguageMenuStyle.compact, framed: false),
           const SizedBox(width: 8),
           const ThemeSwitch(),
           const SizedBox(width: 8),
@@ -370,8 +376,12 @@ class _Header extends StatelessWidget {
               icon: Icon(Icons.logout_rounded, size: 20, color: p.text),
             )
           else
-            OutlinedButton.icon(
-              style: OutlinedButton.styleFrom(minimumSize: const Size(0, 34), padding: const EdgeInsets.symmetric(horizontal: 12)),
+            TextButton.icon(
+              style: TextButton.styleFrom(
+                minimumSize: const Size(0, 34),
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                foregroundColor: p.text,
+              ),
               onPressed: () => context.read<AuthController>().signOut(),
               icon: const Icon(Icons.logout_rounded, size: 16),
               label: Text(t.signOut, style: const TextStyle(fontSize: 13)),
@@ -384,7 +394,7 @@ class _Header extends StatelessWidget {
   }
 }
 
-/// Initials with a green "online" dot; opens a card with the person's details.
+/// The initials (no "online" dot, Gál Timea 2026-12-15); opens a card with the person's details.
 class _AccountButton extends StatelessWidget {
   const _AccountButton({required this.profile, required this.answers});
 
@@ -412,19 +422,6 @@ class _AccountButton extends StatelessWidget {
                 child: Text(
                   profile.initials,
                   style: TextStyle(color: p.onPrimary, fontWeight: FontWeight.w600, fontSize: 13),
-                ),
-              ),
-              Positioned(
-                right: 0,
-                bottom: 0,
-                child: Container(
-                  width: 11,
-                  height: 11,
-                  decoration: BoxDecoration(
-                    color: p.green,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: p.surface, width: 2),
-                  ),
                 ),
               ),
             ],

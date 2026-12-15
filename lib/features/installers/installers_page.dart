@@ -9,6 +9,8 @@ import '../../core/i18n/app_localizations.dart';
 import '../../core/i18n/countries.dart';
 import '../../core/theme/weshape_palette.dart';
 import '../../core/web/open_link.dart';
+import '../../core/widgets/language_menu.dart';
+import '../../core/widgets/shine.dart';
 import '../assessment/page_frame.dart';
 
 /// The installing companies (Gál Timea, 2026-11-30): only the person's country is set at first, everything
@@ -41,7 +43,15 @@ class _InstallersPageState extends State<InstallersPage> {
   /// All of the country's regions (the backend always sends every one) and what they are called.
   List<Region> _regions = const [];
   RegionType? _regionType;
-  bool _categoriesOpen = false;
+
+  /// The search: only the company's name, any case and accents ("energie" finds Énergie; Gál Timea,
+  /// 2026-12-15). What they install is narrowed with the categories, not here.
+  String _query = '';
+
+  bool _matches(Installer c) {
+    final q = Countries.fold(_query.trim());
+    return q.isEmpty || Countries.fold(c.name).contains(q);
+  }
 
   /// The interface language: the about texts come in it, and the list is alphabetical as it sorts.
   String? _language;
@@ -88,10 +98,31 @@ class _InstallersPageState extends State<InstallersPage> {
 
     return PageFrame(
       maxWidth: 880,
+      // On a laptop everything starts on the left; on a large monitor it stays in the middle (Gál Timea, 2026-12-15).
+      startOnLaptop: true,
       children: [
         PageTitle(t.navInstallers),
         const SizedBox(height: 18),
-        if (phone) _categoryList(context) else _categoryChips(context),
+        // As on the saved assessments: no box, the page's own background, a faint line under it.
+        TextField(
+          key: const ValueKey('installers-search'),
+          onChanged: (v) => setState(() => _query = v),
+          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w300, color: p.text),
+          decoration: InputDecoration(
+            hintText: t.installersSearch,
+            hintStyle: TextStyle(color: p.text.withValues(alpha: 0.4), fontWeight: FontWeight.w300),
+            prefixIcon: Icon(Icons.search_rounded, size: 20, color: p.text.withValues(alpha: 0.55)),
+            prefixIconConstraints: const BoxConstraints(minWidth: 32, minHeight: 0),
+            isDense: true,
+            filled: false,
+            contentPadding: const EdgeInsets.symmetric(vertical: 10),
+            border: UnderlineInputBorder(borderSide: BorderSide(color: p.text.withValues(alpha: 0.22), width: 1.5)),
+            enabledBorder: UnderlineInputBorder(borderSide: BorderSide(color: p.text.withValues(alpha: 0.22), width: 1.5)),
+            focusedBorder: UnderlineInputBorder(borderSide: BorderSide(color: p.primary, width: 1.5)),
+          ),
+        ),
+        const SizedBox(height: 16),
+        _categories(context, phone: phone),
         const SizedBox(height: 12),
         Wrap(
           spacing: 8,
@@ -114,19 +145,24 @@ class _InstallersPageState extends State<InstallersPage> {
               return Text(error.message(t), style: TextStyle(fontSize: 14, color: p.muted));
             }
             final list = snap.data!;
+            final shown = list.companies.where(_matches).toList();
+            final searching = _query.trim().isNotEmpty;
             final filtered = _region != null || _systems.isNotEmpty;
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(t.installersResultsFor(list.companies.length), style: TextStyle(fontSize: 13, color: p.muted)),
+                Text(t.installersResultsFor(shown.length), style: TextStyle(fontSize: 13, color: p.muted)),
                 const SizedBox(height: 10),
-                if (list.companies.isEmpty)
+                if (shown.isEmpty)
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 18),
-                    child: Text(filtered ? t.installersNone : t.installersEmpty,
+                    child: Text(
+                        searching && list.companies.isNotEmpty
+                            ? t.savedNoMatch
+                            : (filtered ? t.installersNone : t.installersEmpty),
                         style: TextStyle(fontSize: 14, color: p.muted)),
                   ),
-                for (final c in list.companies) ...[
+                for (final c in shown) ...[
                   InstallerCard(company: c),
                   const SizedBox(height: 10),
                 ],
@@ -138,91 +174,43 @@ class _InstallersPageState extends State<InstallersPage> {
     );
   }
 
-  /// Wide screens: every category as a chip to tick.
-  Widget _categoryChips(BuildContext context) {
-    final t = context.t;
-    return Wrap(
-      spacing: 6,
-      runSpacing: 6,
-      children: [
-        for (final s in InstallerSystem.values)
-          _Chip(
-            key: ValueKey('system-${s.code}'),
-            label: s.label(t),
-            on: _systems.contains(s),
-            onTap: () => _change(() => _systems.contains(s) ? _systems.remove(s) : _systems.add(s)),
-          ),
-      ],
-    );
-  }
-
-  /// Phones: one "Category" field that opens a list of ticks.
-  Widget _categoryList(BuildContext context) {
+  /// The categories to narrow the list with (Gál Timea, 2026-12-15): no boxes, an icon and the name. On a
+  /// computer in a row with a dot between them; on a phone in two even columns. A ticked one turns blue and
+  /// bold, with a line under it, and shines as a ticked option does.
+  Widget _categories(BuildContext context, {required bool phone}) {
     final t = context.t;
     final p = context.palette;
-    final label = switch (_systems.length) {
-      0 => t.installersCategory,
-      1 => _systems.first.label(t),
-      final n => t.installersCategoryCountFor(n),
-    };
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        InkWell(
-          key: const ValueKey('categories'),
-          borderRadius: BorderRadius.circular(_radius),
-          onTap: () => setState(() => _categoriesOpen = !_categoriesOpen),
-          child: Container(
-            height: 36,
-            padding: const EdgeInsets.symmetric(horizontal: 10),
-            decoration: BoxDecoration(
-              color: p.surface,
-              border: Border.all(color: p.border),
-              borderRadius: BorderRadius.circular(_radius),
+    Widget item(InstallerSystem s) => _Category(
+          key: ValueKey('system-${s.code}'),
+          icon: systemIcon(s),
+          label: s.label(t),
+          on: _systems.contains(s),
+          onTap: () => _change(() => _systems.contains(s) ? _systems.remove(s) : _systems.add(s)),
+        );
+    // Even columns: four on a computer, two on a phone (Gál Timea, 2026-12-15). On a computer a dot between
+    // the ones of a row, none after the last of a row.
+    final columns = phone ? 2 : 4;
+    const all = InstallerSystem.values;
+    return LayoutBuilder(
+      builder: (context, box) => Wrap(
+        runSpacing: 2,
+        children: [
+          for (final (i, s) in all.indexed)
+            SizedBox(
+              width: box.maxWidth / columns,
+              child: Row(
+                children: [
+                  Expanded(child: Align(alignment: AlignmentDirectional.centerStart, child: item(s))),
+                  if (!phone && i % columns != columns - 1 && i != all.length - 1)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      child: Text('·', style: TextStyle(fontSize: 14, color: p.muted)),
+                    ),
+                ],
+              ),
             ),
-            child: Row(
-              children: [
-                Expanded(child: Text(label, style: TextStyle(fontSize: 13, color: p.text), overflow: TextOverflow.ellipsis)),
-                Icon(_categoriesOpen ? Icons.expand_less_rounded : Icons.expand_more_rounded, size: 20, color: p.muted),
-              ],
-            ),
-          ),
-        ),
-        AnimatedSize(
-          duration: const Duration(milliseconds: 200),
-          alignment: Alignment.topCenter,
-          child: !_categoriesOpen
-              ? const SizedBox(width: double.infinity)
-              : Container(
-                  margin: const EdgeInsets.only(top: 4),
-                  padding: const EdgeInsets.symmetric(vertical: 4),
-                  decoration: BoxDecoration(
-                    color: p.surface,
-                    border: Border.all(color: p.border),
-                    borderRadius: BorderRadius.circular(_radius),
-                  ),
-                  child: Column(
-                    children: [
-                      for (final s in InstallerSystem.values)
-                        InkWell(
-                          key: ValueKey('tick-${s.code}'),
-                          onTap: () => _change(() => _systems.contains(s) ? _systems.remove(s) : _systems.add(s)),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-                            child: Row(
-                              children: [
-                                _Tick(on: _systems.contains(s)),
-                                const SizedBox(width: 10),
-                                Expanded(child: Text(s.label(t), style: TextStyle(fontSize: 13, color: p.text))),
-                              ],
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
@@ -235,7 +223,8 @@ class _InstallersPageState extends State<InstallersPage> {
       key: const ValueKey('country'),
       name: 'country',
       selected: _country,
-      text: current == null ? _country : '${current.flag}  ${current.name}',
+      text: current == null ? _country : current.name,
+      leading: current?.flag,
       searchHint: t.country,
       noResults: t.noResults,
       items: [
@@ -300,10 +289,10 @@ class _Item<T> {
   final bool Function(String query) matches;
 }
 
-/// A small field (170 px, Gál Timea: the country and region fields smaller) whose list opens downward right under
-/// it, with a search box on top (Gál Timea, 2026-12-01: not a menu jumping over the field, and searchable). The
-/// search ignores case and accents: "iasi" finds Iași. [all], when given, is the first row and clears the
-/// choice (the region field's "every region").
+/// A field as wide as its longest choice, whose list opens downward right under it, as wide as the field (Gál
+/// Timea, 2026-12-01 and 2026-12-15). The field itself is the search: clicked, the list opens and what is typed
+/// narrows it. The search ignores case and accents: "iasi" finds Iași. [all], when given, is the first row and
+/// clears the choice (the region field's "every region").
 class _SearchDropdown<T> extends StatefulWidget {
   const _SearchDropdown({
     super.key,
@@ -316,7 +305,11 @@ class _SearchDropdown<T> extends StatefulWidget {
     required this.noResults,
     this.hint,
     this.all,
+    this.leading,
   });
+
+  /// The flag before the country's name in the field.
+  final String? leading;
 
   /// For the keys of the search box and the rows: "$name-search", "$name-item-$value".
   final String name;
@@ -336,36 +329,76 @@ class _SearchDropdown<T> extends StatefulWidget {
 }
 
 class _SearchDropdownState<T> extends State<_SearchDropdown<T>> {
-  static const _width = 170.0;
-  static const _menuWidth = 260.0;
   static const _menuHeight = 320.0;
+
+  /// As wide as its longest choice needs (Gál Timea, 2026-12-15): the field and its list the same width,
+  /// whatever the country's regions are called. Worked out again only when the choices change.
+  double _width = 170;
+  String? _widthFor;
+
+  double _widthNeeded(BuildContext context) {
+    final items = widget.items;
+    final key = '${items.length}|${items.firstOrNull?.label}|${items.lastOrNull?.label}|${widget.hint}|${widget.all}';
+    if (key == _widthFor) return _width;
+    final style = DefaultTextStyle.of(context).style.merge(const TextStyle(fontSize: 14));
+    final scaler = MediaQuery.textScalerOf(context);
+    var widest = 0.0;
+    final painter = TextPainter(textDirection: Directionality.of(context), textScaler: scaler, maxLines: 1);
+    for (final text in [for (final i in items) i.label, if (widget.hint != null) widget.hint!, if (widget.all != null) widget.all!]) {
+      painter
+        ..text = TextSpan(text: text, style: style)
+        ..layout();
+      if (painter.width > widest) widest = painter.width;
+    }
+    painter.dispose();
+    final flags = items.any((i) => i.leading != null) ? 30.0 : 0.0;
+    // The text, a flag, the check mark in the list, the arrow, and room either side.
+    _width = (widest + flags + 64).clamp(170.0, 380.0);
+    _widthFor = key;
+    return _width;
+  }
+
+  /// One more each time the field is clicked or a choice is made: the field shines, as a ticked option does.
+  int _shines = 0;
 
   final _portal = OverlayPortalController();
   final _link = LayerLink();
   final _search = TextEditingController();
   final _group = Object();
+  final _focus = FocusNode();
   String _query = '';
 
   @override
   void dispose() {
     _search.dispose();
+    _focus.dispose();
     super.dispose();
   }
 
+  /// A click on the field: the list opens under it and the field itself takes the typing (Gál Timea,
+  /// 2026-12-15: no separate search box).
   void _open() {
+    if (_portal.isShowing) return;
     _search.clear();
-    setState(() => _query = '');
+    setState(() {
+      _query = '';
+      _shines++;
+    });
     _portal.show();
+    _focus.requestFocus();
   }
 
   void _close() {
     if (!_portal.isShowing) return;
     _portal.hide();
-    setState(() {});
+    _search.clear();
+    _focus.unfocus();
+    setState(() => _query = '');
   }
 
   void _pick(T? value) {
     _close();
+    setState(() => _shines++);
     widget.onPicked(value);
   }
 
@@ -385,28 +418,59 @@ class _SearchDropdownState<T> extends State<_SearchDropdown<T>> {
         child: OverlayPortal(
           controller: _portal,
           overlayChildBuilder: _menu,
-          child: InkWell(
-            borderRadius: BorderRadius.circular(_radius),
-            onTap: open ? _close : _open,
+          // No box: a faint line under it, as under the search; blue while open (Gál Timea, 2026-12-15, sketch 1).
+          // The field is the search: what is chosen shows in it until a letter is typed.
+          child: Shine(
+            on: false,
+            pulse: _shines,
+            radius: _radius,
             child: Container(
-              width: _width,
-              height: 34,
-              padding: const EdgeInsets.only(left: 8, right: 4),
+              width: _widthNeeded(context),
+              height: 38,
+              padding: const EdgeInsets.only(left: 2, right: 2),
               decoration: BoxDecoration(
-                color: p.surface,
-                border: Border.all(color: open ? p.primary : p.border),
-                borderRadius: BorderRadius.circular(_radius),
+                border: Border(
+                  bottom: BorderSide(color: open ? p.primary : p.text.withValues(alpha: 0.22), width: 1.5),
+                ),
               ),
               child: Row(
                 children: [
+                  if (widget.leading != null && _query.isEmpty) ...[
+                    VividFlag(widget.leading!, size: 20),
+                    const SizedBox(width: 8),
+                  ],
                   Expanded(
-                    child: Text(
-                      widget.text ?? widget.hint ?? '',
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 13, color: hasText ? p.text : p.muted),
+                    child: TextField(
+                      key: ValueKey('${widget.name}-search'),
+                      controller: _search,
+                      focusNode: _focus,
+                      onTap: _open,
+                      onChanged: (v) {
+                        if (!_portal.isShowing) _open();
+                        setState(() => _query = v);
+                      },
+                      onSubmitted: (_) {
+                        final shown = _shown;
+                        if (shown.isNotEmpty) _pick(shown.first.value);
+                      },
+                      style: TextStyle(fontSize: 14, color: p.text),
+                      decoration: InputDecoration(
+                        isDense: true,
+                        filled: false,
+                        border: InputBorder.none,
+                        enabledBorder: InputBorder.none,
+                        focusedBorder: InputBorder.none,
+                        contentPadding: const EdgeInsets.symmetric(vertical: 9),
+                        hintText: widget.text ?? widget.hint ?? '',
+                        hintStyle: TextStyle(fontSize: 14, color: hasText && !open ? p.text : p.muted),
+                      ),
                     ),
                   ),
-                  Icon(open ? Icons.expand_less_rounded : Icons.expand_more_rounded, size: 18, color: p.muted),
+                  InkWell(
+                    borderRadius: BorderRadius.circular(_radius),
+                    onTap: open ? _close : _open,
+                    child: Icon(open ? Icons.expand_less_rounded : Icons.expand_more_rounded, size: 20, color: p.muted),
+                  ),
                 ],
               ),
             ),
@@ -439,36 +503,12 @@ class _SearchDropdownState<T> extends State<_SearchDropdown<T>> {
             ),
             clipBehavior: Clip.antiAlias,
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: _menuWidth, minWidth: _menuWidth, maxHeight: _menuHeight),
+              // The list as wide as the field above it.
+              constraints: BoxConstraints(maxWidth: _width, minWidth: _width, maxHeight: _menuHeight),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(8, 8, 8, 4),
-                    child: SizedBox(
-                      height: 34,
-                      child: TextField(
-                        key: ValueKey('${widget.name}-search'),
-                        controller: _search,
-                        autofocus: MediaQuery.sizeOf(context).width >= 600,
-                        onChanged: (v) => setState(() => _query = v),
-                        onSubmitted: (_) {
-                          if (shown.isNotEmpty) _pick(shown.first.value);
-                        },
-                        style: TextStyle(fontSize: 13, color: p.text),
-                        decoration: InputDecoration(
-                          isDense: true,
-                          hintText: widget.searchHint,
-                          hintStyle: TextStyle(fontSize: 13, color: p.muted),
-                          prefixIcon: Icon(Icons.search_rounded, size: 18, color: p.muted),
-                          prefixIconConstraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-                          contentPadding: const EdgeInsets.symmetric(vertical: 8),
-                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(_radius)),
-                        ),
-                      ),
-                    ),
-                  ),
                   Flexible(
                     child: shown.isEmpty && (searching || widget.all == null)
                         ? Padding(
@@ -477,7 +517,7 @@ class _SearchDropdownState<T> extends State<_SearchDropdown<T>> {
                           )
                         : ListView(
                             shrinkWrap: true,
-                            padding: const EdgeInsets.only(bottom: 4),
+                            padding: const EdgeInsets.symmetric(vertical: 4),
                             children: [
                               if (widget.all != null && !searching)
                                 _row(context, null, widget.all!, null, muted: true),
@@ -497,85 +537,118 @@ class _SearchDropdownState<T> extends State<_SearchDropdown<T>> {
   Widget _row(BuildContext context, T? value, String label, String? leading, {bool muted = false}) {
     final p = context.palette;
     final on = value == widget.selected;
-    return InkWell(
-      key: ValueKey('${widget.name}-item-${value ?? 'all'}'),
-      onTap: () => _pick(value),
-      child: Container(
-        color: on ? p.selected : null,
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        child: Row(
-          children: [
-            if (leading != null) ...[
-              Text(leading, style: const TextStyle(fontSize: 16)),
-              const SizedBox(width: 8),
+    // The mouse over a row shines it, as over a category (Gál Timea, 2026-12-15).
+    return _HoverShine(
+      child: InkWell(
+        key: ValueKey('${widget.name}-item-${value ?? 'all'}'),
+        onTap: () => _pick(value),
+        child: Container(
+          color: on ? p.selected : null,
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          child: Row(
+            children: [
+              if (leading != null) ...[
+                VividFlag(leading, size: 18),
+                const SizedBox(width: 8),
+              ],
+              Expanded(
+                child: Text(label,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 13.5, color: muted ? p.muted : p.text)),
+              ),
+              if (on) Icon(Icons.check_rounded, size: 16, color: p.primary),
             ],
-            Expanded(
-              child: Text(label,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 13, color: muted ? p.muted : p.text)),
-            ),
-            if (on) Icon(Icons.check_rounded, size: 16, color: p.primary),
-          ],
+          ),
         ),
       ),
     );
   }
 }
 
-class _Chip extends StatelessWidget {
-  const _Chip({super.key, required this.label, required this.on, required this.onTap});
+/// Shines its child once each time the mouse comes over it.
+class _HoverShine extends StatefulWidget {
+  const _HoverShine({required this.child});
 
+  final Widget child;
+
+  @override
+  State<_HoverShine> createState() => _HoverShineState();
+}
+
+class _HoverShineState extends State<_HoverShine> {
+  int _hovers = 0;
+
+  @override
+  Widget build(BuildContext context) => MouseRegion(
+        onEnter: (_) => setState(() => _hovers++),
+        child: Shine(on: false, pulse: _hovers, radius: 0, child: widget.child),
+      );
+}
+
+/// One category to tick: its icon and name, no box. The mouse over it shines it once, so it reads as something
+/// to click (Gál Timea, 2026-12-15); ticked: blue, bold, a line under it, and a shine.
+class _Category extends StatefulWidget {
+  const _Category({super.key, required this.icon, required this.label, required this.on, required this.onTap});
+
+  final IconData icon;
   final String label;
   final bool on;
   final VoidCallback onTap;
 
   @override
+  State<_Category> createState() => _CategoryState();
+}
+
+class _CategoryState extends State<_Category> {
+  /// Each time the mouse comes over it: one more shine.
+  int _hovers = 0;
+
+  @override
   Widget build(BuildContext context) {
     final p = context.palette;
+    final on = widget.on;
+    final color = on ? p.primary : p.muted;
     return Semantics(
       button: true,
       selected: on,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(_radius),
-        onTap: onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 150),
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-          decoration: BoxDecoration(
-            color: on ? p.selected : p.surface,
-            border: Border.all(color: on ? p.primary : p.border),
-            borderRadius: BorderRadius.circular(_radius),
+      child: Shine(
+        on: on,
+        pulse: _hovers,
+        radius: _radius,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(_radius),
+          onTap: widget.onTap,
+          onHover: (inside) {
+            if (inside) setState(() => _hovers++);
+          },
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(widget.icon, size: 16, color: on ? p.primary : p.primary.withValues(alpha: 0.75)),
+                const SizedBox(width: 5),
+                Flexible(
+                  child: Container(
+                    padding: const EdgeInsets.only(bottom: 2),
+                    decoration: BoxDecoration(
+                      border: Border(bottom: BorderSide(color: on ? p.primary : Colors.transparent, width: 1.5)),
+                    ),
+                    child: Text(
+                      widget.label,
+                      style: TextStyle(fontSize: 13, fontWeight: on ? FontWeight.w700 : FontWeight.w400, color: color),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
-          child: Text(label, style: TextStyle(fontSize: 12.5, color: on ? p.primary : p.muted)),
         ),
       ),
     );
   }
 }
 
-class _Tick extends StatelessWidget {
-  const _Tick({required this.on});
-
-  final bool on;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.palette;
-    final green = Theme.of(context).brightness == Brightness.dark ? installerFrameDark : const Color(0xFF025F42);
-    return Container(
-      width: 16,
-      height: 16,
-      decoration: BoxDecoration(
-        color: on ? green : Colors.transparent,
-        border: Border.all(color: on ? green : p.muted, width: 1.5),
-        borderRadius: BorderRadius.circular(3),
-      ),
-      child: on ? const Icon(Icons.check_rounded, size: 12, color: Colors.white) : null,
-    );
-  }
-}
-
-/// One company: logo, name, where it works, a few words, what it puts in, its website and phone.
 class InstallerCard extends StatefulWidget {
   const InstallerCard({super.key, required this.company});
 
@@ -593,6 +666,7 @@ class _InstallerCardState extends State<InstallerCard> {
   Widget build(BuildContext context) {
     final t = context.t;
     final p = context.palette;
+    final phone = MediaQuery.sizeOf(context).width < 700;
     final c = widget.company;
     final dark = Theme.of(context).brightness == Brightness.dark;
 
@@ -631,16 +705,28 @@ class _InstallerCardState extends State<InstallerCard> {
             Text(c.about!, style: TextStyle(fontSize: 13.5, height: 1.45, color: p.text)),
           ],
           const SizedBox(height: 10),
+          // What they install: an icon and its name, no box (Gál Timea, 2026-12-15, sketch 5). On a computer a dot
+          // between them; on a phone, where the lines break often, only a wider space.
           Wrap(
-            spacing: 6,
-            runSpacing: 6,
+            spacing: phone ? 14 : 0,
+            runSpacing: 4,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              for (final s in c.systems)
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                  decoration: BoxDecoration(color: p.selected, borderRadius: BorderRadius.circular(4)),
-                  child: Text(s.label(t), style: TextStyle(fontSize: 11.5, color: p.primary)),
+              for (final (i, s) in c.systems.indexed) ...[
+                if (i > 0 && !phone)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 7),
+                    child: Text('·', style: TextStyle(fontSize: 13, color: p.muted)),
+                  ),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(systemIcon(s), size: 15, color: p.primary),
+                    const SizedBox(width: 4),
+                    Text(s.label(t), style: TextStyle(fontSize: 12.5, color: p.muted)),
+                  ],
                 ),
+              ],
             ],
           ),
           const SizedBox(height: 12),
@@ -686,6 +772,21 @@ class _InstallerCardState extends State<InstallerCard> {
     return host.startsWith('www.') ? host.substring(4) : host;
   }
 }
+
+/// The icon of what a company installs.
+IconData systemIcon(InstallerSystem s) => switch (s) {
+      InstallerSystem.rooftopPv => Icons.solar_power_outlined,
+      InstallerSystem.plugInPv => Icons.balcony_outlined,
+      InstallerSystem.battery => Icons.battery_charging_full_rounded,
+      InstallerSystem.solarWaterHeater => Icons.wb_sunny_outlined,
+      InstallerSystem.airHeatPump => Icons.air_rounded,
+      InstallerSystem.groundHeatPump => Icons.thermostat_rounded,
+      InstallerSystem.smallWind => Icons.wind_power_outlined,
+      InstallerSystem.microHydro => Icons.water_drop_outlined,
+      InstallerSystem.logBoiler => Icons.local_fire_department_outlined,
+      InstallerSystem.pelletBoiler => Icons.grain_rounded,
+      InstallerSystem.biogas => Icons.recycling_rounded,
+    };
 
 class _Logo extends StatelessWidget {
   const _Logo({required this.company});

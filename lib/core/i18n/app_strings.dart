@@ -204,11 +204,21 @@ class AppStrings {
     required this.assessContinue,
     required this.savedTitle,
     required this.savedHint,
+    required this.savedValidity,
+    required this.savedAnswered,
+    required this.savedDeletion,
+    required this.savedSearch,
+    required this.savedNoMatch,
+    required this.tierFree,
+    required this.tierPremium,
+    required this.reportDownload,
+    required this.installersSearch,
+    required this.savedNameHint,
+    required this.savedNameEdit,
+    required this.savedNameSave,
     required this.savedNew,
     required this.savedEmpty,
     required this.savedEmptyHint,
-    required this.savedCompare,
-    required this.savedCompareHint,
     required this.back,
     required this.backToMap,
     required this.seeResult,
@@ -218,6 +228,10 @@ class AppStrings {
     required this.submitDoneBody,
     required this.reportOpen,
     required this.reportMaking,
+    required this.regenerate,
+    required this.regenerateTitle,
+    required this.regenerateBody,
+    required this.regenerateDownloadCurrent,
     required this.newTree,
     required this.newTreeRow,
     required this.newTreeRowHint,
@@ -1156,11 +1170,35 @@ class AppStrings {
   /// Saved assessments page.
   final String savedTitle;
   final String savedHint;
+
+  /// A saved assessment's dates: its report's validity, the day it was answered, and when it is deleted
+  /// (3 years after answering) (Gál Timea, 2026-12-15).
+  final String savedValidity;
+  final String savedAnswered;
+  final String savedDeletion;
+
+  /// Searching the saved assessments by name or report number, and the person's own name for one
+  /// (Gál Timea, 2026-12-15).
+  final String savedSearch;
+
+  /// The search found nothing among the saved assessments (Gál Timea, 2026-12-15).
+  final String savedNoMatch;
+
+  /// The report type on a saved assessment, shown in capitals (Gál Timea, 2026-12-15).
+  final String tierFree;
+  final String tierPremium;
+
+  /// Over the download icon on a saved assessment (Gál Timea, 2026-12-15).
+  final String reportDownload;
+
+  /// The search over the installing companies: by name only (Gál Timea, 2026-12-15).
+  final String installersSearch;
+  final String savedNameHint;
+  final String savedNameEdit;
+  final String savedNameSave;
   final String savedNew;
   final String savedEmpty;
   final String savedEmptyHint;
-  final String savedCompare;
-  final String savedCompareHint;
 
   /// The home assessment's six steps.
   final String back;
@@ -1181,6 +1219,12 @@ class AppStrings {
 
   /// While the report is being made on the server.
   final String reportMaking;
+
+  /// The updated report (PREMIUM2): making it again with today's data replaces the stored one (Gál Timea, 2026-12-15).
+  final String regenerate;
+  final String regenerateTitle;
+  final String regenerateBody;
+  final String regenerateDownloadCurrent;
 
   /// Things at the place the map does not show, several of them (Gál Timea, 2026-11-29).
   final String newTree;

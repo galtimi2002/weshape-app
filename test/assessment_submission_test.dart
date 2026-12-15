@@ -117,22 +117,47 @@ void main() {
         httpClient: MockClient((request) async {
           sent = request;
           return http.Response(
-            jsonEncode([
-              {'reportNumber': 'WSE-2026-11-00002', 'madeOn': '2026-11-22', 'validUntil': '2027-10-31', 'address': 'Amsterdam'},
-              {'reportNumber': 'WSE-2026-11-00001', 'madeOn': '2026-11-14', 'validUntil': '2027-10-31'},
-            ]),
+            jsonEncode({
+              'items': [
+                {'reportNumber': 'WSE-2026-11-00002', 'madeOn': '2026-11-22', 'validUntil': '2027-10-31', 'address': 'Amsterdam'},
+                {'reportNumber': 'WSE-2026-11-00001', 'madeOn': '2026-11-14', 'validUntil': '2027-10-31'},
+              ],
+              'total': 2,
+              'page': 0,
+              'pageSize': 20,
+            }),
             200,
             headers: {'content-type': 'application/json'},
           );
         }),
       );
-      final list = await api.assessments();
+      final page = await api.assessments();
+      final list = page.items;
       expect(sent.method, 'GET');
       expect(sent.url.toString(), 'http://api.test/api/v1/assessments');
+      expect(page.total, 2);
+      expect(page.pages, 1, reason: 'no pages to switch between up to 20');
       expect(list.map((a) => a.reportNumber), ['WSE-2026-11-00002', 'WSE-2026-11-00001']);
       expect(list.first.address, 'Amsterdam');
       expect(list.last.address, '');
       expect(reportFileName(list.first.reportNumber), 'WSE-2026-11-00002.pdf', reason: 'saved under its report number');
+    });
+
+    test('a later page and the search are asked of the server', () async {
+      late http.Request sent;
+      final api = ApiClient(
+        authService: DemoAuthService(),
+        baseUrl: 'http://api.test',
+        httpClient: MockClient((request) async {
+          sent = request;
+          return http.Response(jsonEncode({'items': [], 'total': 41, 'page': 2, 'pageSize': 20}), 200,
+              headers: {'content-type': 'application/json'});
+        }),
+      );
+      final page = await api.assessments(page: 2, query: ' apa farm ');
+      expect(sent.url.path, '/api/v1/assessments');
+      expect(sent.url.queryParameters, {'page': '2', 'q': 'apa farm'});
+      expect(page.pages, 3, reason: '41 assessments, 20 on a page');
     });
 
     test('someone else\'s report is not found', () async {

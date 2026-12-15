@@ -124,11 +124,16 @@ class ApiClient {
   Future<SubmittedAssessment> submitAssessment(Map<String, dynamic> body) async => SubmittedAssessment.fromJson(
       await _send('POST', '/api/v1/assessments', body: body) as Map<String, dynamic>);
 
-  /// The person's kept assessments, newest first (GET /api/v1/assessments).
-  Future<List<SubmittedAssessment>> assessments() async => [
-        for (final j in await _send('GET', '/api/v1/assessments') as List<dynamic>)
-          SubmittedAssessment.fromJson(j as Map<String, dynamic>),
-      ];
+  /// One page of the person's kept assessments, newest first, 20 at most (GET /api/v1/assessments). With [query],
+  /// only those whose report number or name holds it; the server searches all of them, not only this page.
+  Future<AssessmentPage> assessments({int page = 0, String query = ''}) async {
+    final q = query.trim();
+    final path = Uri(path: '/api/v1/assessments', queryParameters: {
+      if (page > 0) 'page': '$page',
+      if (q.isNotEmpty) 'q': q,
+    }).toString().replaceFirst(RegExp(r'\?$'), '');
+    return AssessmentPage.fromJson(await _send('GET', path) as Map<String, dynamic>);
+  }
 
   /// The installing companies in a country, narrowed by region and systems, alphabetical
   /// (GET /api/v1/installers).
@@ -175,6 +180,21 @@ class ApiClient {
   /// cold-start budget.
   Future<Uint8List> reportPdf(String reportNumber) async {
     final response = await _raw('GET', '/api/v1/assessments/${Uri.encodeComponent(reportNumber)}/report.pdf',
+        accept: 'application/pdf', timeout: AppConfig.coldStartTimeout);
+    return response.bodyBytes;
+  }
+
+  /// Gives a kept assessment the person's own name (at most 60 characters), or takes it away when blank
+  /// (PUT /api/v1/assessments/{number}/name).
+  /// Only whether it worked matters: the list is loaded again afterwards, so the answer is not read.
+  Future<void> renameAssessment(String reportNumber, String name) async {
+    await _raw('PUT', '/api/v1/assessments/${Uri.encodeComponent(reportNumber)}/name', body: <String, dynamic>{'name': name});
+  }
+
+  /// Makes the report of an updated (PREMIUM2) assessment again with today's data; the new one replaces
+  /// the stored one (POST /api/v1/assessments/{number}/report/regenerate).
+  Future<Uint8List> regenerateReport(String reportNumber) async {
+    final response = await _raw('POST', '/api/v1/assessments/${Uri.encodeComponent(reportNumber)}/report/regenerate',
         accept: 'application/pdf', timeout: AppConfig.coldStartTimeout);
     return response.bodyBytes;
   }

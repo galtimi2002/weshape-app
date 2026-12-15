@@ -87,6 +87,25 @@ class _AssessmentFlowState extends State<AssessmentFlow> {
   bool _oneMore = false;
   Timer? _oneMoreTimer;
 
+  /// The step shown last: kept when its screen drops out of the steps.
+  int _lastIndex = 0;
+
+  /// The screen on show. Right after a change the new page is still sliding in, and its buttons are
+  /// elsewhere: a second click meant for "Next" could land on "To the first question" (Gál Timea,
+  /// 2026-12-15). The buttons take no clicks until the page is in place.
+  String? _shownId;
+  bool _settling = false;
+  Timer? _settleTimer;
+  static const _slide = Duration(milliseconds: 380);
+
+  VoidCallback _settled(String what, VoidCallback action) => () {
+        if (_settling) {
+          debugPrint('Assessment: "$what" clicked while "$_shownId" was still coming in; ignored');
+          return;
+        }
+        action();
+      };
+
   HomeAnswers get _a => widget.answers;
 
   @override
@@ -100,6 +119,7 @@ class _AssessmentFlowState extends State<AssessmentFlow> {
   void dispose() {
     _a.removeListener(_checkPlace);
     _oneMoreTimer?.cancel();
+    _settleTimer?.cancel();
     super.dispose();
   }
 
@@ -137,6 +157,10 @@ class _AssessmentFlowState extends State<AssessmentFlow> {
   /// shows the PDF in a new browser tab, "Close" only closes: the assessment is among the saved ones.
   Future<void> _finish() async {
     if (!await _confirmResult(context) || !mounted) return;
+    // Until payment exists we pick the report type ourselves, for testing (Gál Timea, 2026-12-15).
+    // Shown to everyone for now; later only to three test accounts (KAN-342).
+    final tier = await showDialog<String>(context: context, builder: (context) => const _TestTierDialog());
+    if (tier == null || !mounted) return;
     final t = context.t;
     final api = context.read<ApiClient>();
     final settings = context.read<SettingsController>();
@@ -146,7 +170,7 @@ class _AssessmentFlowState extends State<AssessmentFlow> {
       country: widget.countryCode ?? settings.country ?? '',
       units: context.unitsNow.system,
       now: DateTime.now(),
-    );
+    )..['tier'] = tier;
     final navigator = Navigator.of(context, rootNavigator: true);
     unawaited(showDialog<void>(
       context: context,
@@ -340,14 +364,30 @@ class _AssessmentFlowState extends State<AssessmentFlow> {
         final steps = _steps();
         // A draft saved on the upkeep question, which is no longer asked (Gál Timea, 2026-11-22), goes on at the priority.
         var index = steps.indexOf(_a.screen == 'upkeep' ? 'priority' : _a.screen);
-        if (index < 0) index = _a.screen == 'followUps' ? steps.length - 2 : 0;
+        if (index < 0 && _a.screen == 'followUps') index = steps.length - 2;
+        if (index < 0) {
+          // The screen is no longer among the steps (an answer changed which ones are asked): stay
+          // where the person was instead of jumping back to the first question (Gál Timea, 2026-12-15).
+          debugPrint('Assessment: screen "${_a.screen}" is not among the steps $steps; staying at step $_lastIndex');
+          index = _lastIndex.clamp(0, steps.length - 1);
+        }
+        _lastIndex = index;
         final id = steps[index];
+        if (id != _shownId) {
+          // Not on the very first screen shown: nothing was clicked before it.
+          if (_shownId != null) {
+            _settling = true;
+            _settleTimer?.cancel();
+            _settleTimer = Timer(_slide, () => _settling = false);
+          }
+          _shownId = id;
+        }
         final nav = _Nav(
           index: index,
           total: steps.length,
-          onBack: index == 0 ? null : () => _a.update((a) => a.screen = steps[index - 1]),
-          onNext: index == steps.length - 1 ? null : () => _next(steps, index),
-          onFirst: index == 0 ? null : () => _a.update((a) => a.screen = steps.first),
+          onBack: index == 0 ? null : _settled('back', () => _a.update((a) => a.screen = steps[index - 1])),
+          onNext: index == steps.length - 1 ? null : _settled('next', () => _next(steps, index)),
+          onFirst: index == 0 ? null : _settled('first', () => _a.update((a) => a.screen = steps.first)),
           onReset: _confirmReset,
           // On every step (Gál Timea, 2026-11-21): the answers are kept, and coming back goes on where it stopped.
           onToMap: widget.onBackToMap,
@@ -391,7 +431,7 @@ class _AssessmentFlowState extends State<AssessmentFlow> {
           _ => _NewThingStep(answers: a, nav: nav),
         };
         return AnimatedSwitcher(
-          duration: const Duration(milliseconds: 380),
+          duration: _slide,
           switchInCurve: Curves.easeOutCubic,
           switchOutCurve: Curves.easeInCubic,
           transitionBuilder: (child, animation) => FadeTransition(
@@ -695,6 +735,49 @@ Future<bool> _confirmResult(BuildContext context) async {
 }
 
 /// "Just one more question", for a moment before the last question.
+/// For testing only, until payment exists: which report type the assessment gets (Gál Timea, 2026-12-15).
+/// Fixed English, not translated; one must be picked before going on. The unlimited plan is not offered.
+class _TestTierDialog extends StatefulWidget {
+  const _TestTierDialog();
+
+  @override
+  State<_TestTierDialog> createState() => _TestTierDialogState();
+}
+
+class _TestTierDialogState extends State<_TestTierDialog> {
+  static const _tiers = {'FREE': 'Free', 'PREMIUM1': 'Premium one-time', 'PREMIUM2': 'Premium regenerable'};
+
+  String? _tier;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.t;
+    final p = context.palette;
+    return AlertDialog(
+      title: const Text('Report type'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          DropdownButton<String>(
+            value: _tier,
+            isExpanded: true,
+            hint: const Text('Choose one'),
+            items: [for (final e in _tiers.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],
+            onChanged: (v) => setState(() => _tier = v),
+          ),
+          const SizedBox(height: 6),
+          Text('Just for testing', style: TextStyle(fontSize: 12, color: p.muted)),
+        ],
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(t.cancel)),
+        FilledButton(onPressed: _tier == null ? null : () => Navigator.pop(context, _tier), child: const Text('Continue')),
+      ],
+    );
+  }
+}
+
 class _OneMoreStep extends StatelessWidget {
   const _OneMoreStep();
 

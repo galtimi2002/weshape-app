@@ -1012,6 +1012,9 @@
       state.dark = !!opts.dark;
       state.language = opts.language || 'en';
       container = el;
+      // Told before the element existed (a reload straight onto another tab, Gál Timea 2026-12-15): a map that
+      // takes no clicks takes no mouse either, or its crosshair would show over the page above it.
+      container.style.pointerEvents = state.interactive ? 'auto' : 'none';
       log('mount', opts);
       // The map and, above it, invisible blockers where Flutter draws its
       // controls. A blocker is a sibling of the map, not inside it, so a click
@@ -1022,6 +1025,7 @@
       mapDiv.style.cssText = 'position:absolute;inset:0';
       shield = document.createElement('div');
       shield.style.cssText = 'position:absolute;inset:0;pointer-events:none;z-index:10';
+      if (!state.interactive) shield.style.display = 'none';
       el.appendChild(mapDiv);
       el.appendChild(shield);
       Promise.all([loadLibrary(), whenSized(el)]).then(function () {
@@ -1316,6 +1320,10 @@
     setInteractive: function (on) {
       state.interactive = !!on;
       if (container) container.style.pointerEvents = on ? 'auto' : 'none';
+      // Off (another tab over the map): the blockers, which take the mouse themselves, go too, and the map's
+      // crosshair is let go, so the page above shows the usual pointer (Gál Timea, 2026-12-15).
+      if (shield) shield.style.display = on ? '' : 'none';
+      if (!on && map) map.getCanvas().style.cursor = '';
     },
 
     /** Lifts the attribution line above Flutter's bottom dock when they would overlap. */

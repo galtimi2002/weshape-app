@@ -205,17 +205,21 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('region-item-RO-TM')), findsOneWidget,
           reason: 'a county with no company of its own is offered too');
-      expect(tester.getTopLeft(find.byKey(const ValueKey('region-search'))).dy,
+      expect(tester.getTopLeft(find.byKey(const ValueKey('region-item-all'))).dy,
           greaterThan(tester.getBottomLeft(find.byKey(const ValueKey('region'))).dy),
           reason: 'the list opens downward, under the field');
+      expect(tester.getSize(find.byKey(const ValueKey('region-item-all'))).width,
+          moreOrLessEquals(tester.getSize(find.byKey(const ValueKey('region'))).width, epsilon: 2),
+          reason: 'the list as wide as the field');
       await tester.tap(find.byKey(const ValueKey('region-item-RO-CJ')));
       await tester.pumpAndSettle();
       expect(asked.last.queryParameters['region'], 'RO-CJ', reason: 'asked for by its code');
-      expect(find.byKey(const ValueKey('region-search')), findsNothing, reason: 'closed after picking');
+      expect(find.byKey(const ValueKey('region-item-RO-TM')), findsNothing, reason: 'closed after picking');
       expect(find.text('Cluj'), findsOneWidget, reason: 'the field shows the county picked');
     });
 
-    testWidgets('the region list can be searched, without accents; the first row clears the choice', (tester) async {
+    testWidgets('the region field itself is the search, without accents; the first row clears the choice',
+        (tester) async {
       tester.view.physicalSize = const Size(1200, 1000);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
@@ -250,11 +254,11 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('country')));
       await tester.pumpAndSettle();
-      expect(tester.getTopLeft(find.byKey(const ValueKey('country-search'))).dy,
+      expect(tester.getTopLeft(find.byType(ListView)).dy,
           greaterThan(tester.getBottomLeft(find.byKey(const ValueKey('country'))).dy));
       await tester.tapAt(const Offset(1100, 900));
       await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('country-search')), findsNothing);
+      expect(find.byType(ListView), findsNothing, reason: 'a tap outside closes it');
       await tester.tap(find.byKey(const ValueKey('country')));
       await tester.pumpAndSettle();
       await tester.enterText(find.byKey(const ValueKey('country-search')), 'hungary');
@@ -288,22 +292,21 @@ void main() {
       expect(find.byKey(const ValueKey('region')), findsNothing);
     });
 
-    testWidgets('on a phone the categories are one list of ticks', (tester) async {
+    testWidgets('on a phone the categories stand in two columns, ticked as on a computer', (tester) async {
       tester.view.physicalSize = const Size(380, 900);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       await tester.pumpWidget(page());
       await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('system-ROOFTOP_PV')), findsNothing, reason: 'no chips on a phone');
-      expect(find.text('Category'), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('categories')));
+      final first = tester.getTopLeft(find.byKey(const ValueKey('system-ROOFTOP_PV')));
+      final second = tester.getTopLeft(find.byKey(const ValueKey('system-PLUG_IN_PV')));
+      final third = tester.getTopLeft(find.byKey(const ValueKey('system-BATTERY')));
+      expect(second.dy, first.dy, reason: 'two on a row');
+      expect(third.dx, first.dx, reason: 'the third starts the next row, under the first');
+      await tester.tap(find.byKey(const ValueKey('system-ROOFTOP_PV')));
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('tick-ROOFTOP_PV')));
+      await tester.tap(find.byKey(const ValueKey('system-BATTERY')));
       await tester.pumpAndSettle();
-      expect(find.text('Rooftop solar panels'), findsWidgets, reason: 'one ticked: its name on the field');
-      await tester.tap(find.byKey(const ValueKey('tick-BATTERY')));
-      await tester.pumpAndSettle();
-      expect(find.text('Category (2)'), findsOneWidget);
       expect(asked.last.queryParametersAll['system'], ['ROOFTOP_PV', 'BATTERY']);
     });
 

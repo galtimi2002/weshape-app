@@ -7,7 +7,20 @@ import '../../core/widgets/stage_background.dart';
 
 /// A full page inside the app: the stage gradient and a centred, scrolling column.
 class PageFrame extends StatelessWidget {
-  const PageFrame({super.key, required this.maxWidth, required this.children, this.topTaken = 0});
+  const PageFrame({
+    super.key,
+    required this.maxWidth,
+    required this.children,
+    this.topTaken = 0,
+    this.startOnLaptop = false,
+  });
+
+  /// Below [largeScreen] wide the page starts on the left instead of in the middle (Gál Timea, 2026-12-15):
+  /// a laptop shows it from the left edge, a large monitor keeps it centred.
+  final bool startOnLaptop;
+
+  /// Wider than this (logical pixels) is a large monitor, not a laptop.
+  static const double largeScreen = 1800;
 
   final double maxWidth;
   final List<Widget> children;
@@ -18,19 +31,21 @@ class PageFrame extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final phone = MediaQuery.sizeOf(context).width < 700;
+    final width = MediaQuery.sizeOf(context).width;
+    final phone = width < 700;
+    final left = startOnLaptop && width < largeScreen;
     return StageBackground(
       child: LayoutBuilder(
         builder: (context, constraints) => SingleChildScrollView(
           child: ConstrainedBox(
             constraints: BoxConstraints(minHeight: constraints.maxHeight),
             child: Align(
-              alignment: Alignment.topCenter,
+              alignment: left ? Alignment.topLeft : Alignment.topCenter,
               child: ConstrainedBox(
                 constraints: BoxConstraints(maxWidth: maxWidth),
                 child: Padding(
                   padding: EdgeInsets.fromLTRB(
-                      phone ? 18 : 28, math.max(0, (phone ? 22 : 40) - topTaken), phone ? 18 : 28, 32),
+                      phone ? 18 : (left ? 40 : 28), math.max(0, (phone ? 22 : 40) - topTaken), phone ? 18 : 28, 32),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
                 ),
               ),

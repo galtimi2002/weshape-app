@@ -14,6 +14,8 @@ class ErrorLine {
   static Timer? _timer;
 
   static void show(String message) {
+    // Where it was shown from, in the browser console: the line says nothing of the cause (Gál Timea, 2026-12-15).
+    debugPrint('ErrorLine: $message\n${StackTrace.current}');
     text.value = message;
     _timer?.cancel();
     _timer = Timer(const Duration(seconds: 10), clear);
