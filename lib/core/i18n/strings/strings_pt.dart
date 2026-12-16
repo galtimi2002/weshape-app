@@ -201,7 +201,7 @@ const AppStrings kStringsPt = AppStrings(
   navSavedShort: 'Guardadas',
   assessContinue: 'Continuar',
   savedTitle: 'Avaliações guardadas',
-  savedHint: 'As tuas avaliações são guardadas durante 3 anos a partir do dia em que respondeste às perguntas, mesmo que as regeneres entretanto. Descarrega os teus relatórios se os quiseres guardar. (Avisamos-te por e-mail antes de as apagar.)',
+  savedHint: 'As tuas avaliações são guardadas durante 3 anos a partir do dia em que respondeste às perguntas, mesmo que as regeneres entretanto.\nDescarrega os teus relatórios se os quiseres guardar. (Avisamos-te por e-mail antes de as apagar.)',
   savedValidity: 'Validade',
   savedAnswered: 'Preenchido',
   savedDeletion: 'Eliminação',

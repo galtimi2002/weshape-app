@@ -201,7 +201,7 @@ const AppStrings kStringsEt = AppStrings(
   navSavedShort: 'Salvestatud',
   assessContinue: 'Jätka',
   savedTitle: 'Salvestatud hindamised',
-  savedHint: 'Sinu hinnanguid hoitakse 3 aastat alates päevast, mil vastasid küsimustele, isegi kui lood need vahepeal uuesti. Laadi oma aruanded alla, kui soovid neid alles hoida. (Enne kustutamist teavitame sind e-postiga.)',
+  savedHint: 'Sinu hinnanguid hoitakse 3 aastat alates päevast, mil vastasid küsimustele, isegi kui lood need vahepeal uuesti.\nLaadi oma aruanded alla, kui soovid neid alles hoida. (Enne kustutamist teavitame sind e-postiga.)',
   savedValidity: 'Kehtivus',
   savedAnswered: 'Täidetud',
   savedDeletion: 'Kustutamine',

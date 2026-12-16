@@ -201,7 +201,7 @@ const AppStrings kStringsVi = AppStrings(
   navSavedShort: 'Đã lưu',
   assessContinue: 'Tiếp tục',
   savedTitle: 'Đánh giá đã lưu',
-  savedHint: 'Các đánh giá của bạn được lưu 3 năm kể từ ngày bạn trả lời câu hỏi, kể cả khi bạn tạo lại chúng trong thời gian đó. Hãy tải báo cáo xuống nếu muốn giữ lại. (Chúng tôi sẽ báo cho bạn qua email trước khi xóa.)',
+  savedHint: 'Các đánh giá của bạn được lưu 3 năm kể từ ngày bạn trả lời câu hỏi, kể cả khi bạn tạo lại chúng trong thời gian đó.\nHãy tải báo cáo xuống nếu muốn giữ lại. (Chúng tôi sẽ báo cho bạn qua email trước khi xóa.)',
   savedValidity: 'Hiệu lực',
   savedAnswered: 'Đã điền',
   savedDeletion: 'Xóa',

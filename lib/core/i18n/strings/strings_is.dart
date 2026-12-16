@@ -201,7 +201,7 @@ const AppStrings kStringsIs = AppStrings(
   navSavedShort: 'Vistað',
   assessContinue: 'Halda áfram',
   savedTitle: 'Vistuð möt',
-  savedHint: 'Mötin þín eru geymd í 3 ár frá deginum sem þú svaraðir spurningunum, jafnvel þótt þú búir þau til aftur á meðan. Sæktu skýrslurnar þínar ef þú vilt halda þeim. (Við sendum þér tölvupóst áður en þeim er eytt.)',
+  savedHint: 'Mötin þín eru geymd í 3 ár frá deginum sem þú svaraðir spurningunum, jafnvel þótt þú búir þau til aftur á meðan.\nSæktu skýrslurnar þínar ef þú vilt halda þeim. (Við sendum þér tölvupóst áður en þeim er eytt.)',
   savedValidity: 'Gildistími',
   savedAnswered: 'Útfyllt',
   savedDeletion: 'Eyðing',

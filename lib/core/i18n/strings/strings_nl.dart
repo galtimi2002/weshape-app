@@ -201,7 +201,7 @@ const AppStrings kStringsNl = AppStrings(
   navSavedShort: 'Opgeslagen',
   assessContinue: 'Verder',
   savedTitle: 'Opgeslagen beoordelingen',
-  savedHint: 'Je beoordelingen worden 3 jaar bewaard vanaf de dag waarop je de vragen hebt beantwoord, ook als je ze tussendoor opnieuw maakt. Download je rapporten als je ze wilt bewaren. (We sturen je een e-mail voordat ze worden verwijderd.)',
+  savedHint: 'Je beoordelingen worden 3 jaar bewaard vanaf de dag waarop je de vragen hebt beantwoord, ook als je ze tussendoor opnieuw maakt.\nDownload je rapporten als je ze wilt bewaren. (We sturen je een e-mail voordat ze worden verwijderd.)',
   savedValidity: 'Geldigheid',
   savedAnswered: 'Ingevuld',
   savedDeletion: 'Verwijdering',

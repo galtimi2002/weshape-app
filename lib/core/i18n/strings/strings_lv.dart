@@ -201,7 +201,7 @@ const AppStrings kStringsLv = AppStrings(
   navSavedShort: 'Saglabātie',
   assessContinue: 'Turpināt',
   savedTitle: 'Saglabātie novērtējumi',
-  savedHint: 'Tavi novērtējumi tiek glabāti 3 gadus no dienas, kad atbildēji uz jautājumiem, pat ja pa to laiku tos izveido no jauna. Lejupielādē savus pārskatus, ja vēlies tos saglabāt. (Pirms dzēšanas mēs tev paziņosim e-pastā.)',
+  savedHint: 'Tavi novērtējumi tiek glabāti 3 gadus no dienas, kad atbildēji uz jautājumiem, pat ja pa to laiku tos izveido no jauna.\nLejupielādē savus pārskatus, ja vēlies tos saglabāt. (Pirms dzēšanas mēs tev paziņosim e-pastā.)',
   savedValidity: 'Derīgums',
   savedAnswered: 'Aizpildīts',
   savedDeletion: 'Dzēšana',

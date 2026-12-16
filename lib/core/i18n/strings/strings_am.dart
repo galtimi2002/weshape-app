@@ -201,7 +201,7 @@ const AppStrings kStringsAm = AppStrings(
   navSavedShort: 'የተቀመጡ',
   assessContinue: 'ቀጥል',
   savedTitle: 'የተቀመጡ ግምገማዎች',
-  savedHint: 'ግምገማዎችዎ ጥያቄዎቹን ከመለሱበት ቀን ጀምሮ ለ3 ዓመት ይቀመጣሉ፣ በመሃል እንደገና ቢፈጥሯቸውም እንኳ። ሪፖርቶችዎን ማቆየት ከፈለጉ ያውርዷቸው። (ከመሰረዙ በፊት በኢሜይል እናሳውቅዎታለን።)',
+  savedHint: 'ግምገማዎችዎ ጥያቄዎቹን ከመለሱበት ቀን ጀምሮ ለ3 ዓመት ይቀመጣሉ፣ በመሃል እንደገና ቢፈጥሯቸውም እንኳ።\nሪፖርቶችዎን ማቆየት ከፈለጉ ያውርዷቸው። (ከመሰረዙ በፊት በኢሜይል እናሳውቅዎታለን።)',
   savedValidity: 'የሚያገለግልበት ጊዜ',
   savedAnswered: 'የተሞላበት',
   savedDeletion: 'የሚሰረዝበት',

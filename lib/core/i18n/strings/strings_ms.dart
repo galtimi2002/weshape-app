@@ -201,7 +201,7 @@ const AppStrings kStringsMs = AppStrings(
   navSavedShort: 'Disimpan',
   assessContinue: 'Teruskan',
   savedTitle: 'Penilaian disimpan',
-  savedHint: 'Penilaian anda disimpan selama 3 tahun dari hari anda menjawab soalan, walaupun anda menjananya semula dalam tempoh itu. Muat turun laporan anda jika mahu menyimpannya. (Kami akan memaklumkan anda melalui e-mel sebelum memadamnya.)',
+  savedHint: 'Penilaian anda disimpan selama 3 tahun dari hari anda menjawab soalan, walaupun anda menjananya semula dalam tempoh itu.\nMuat turun laporan anda jika mahu menyimpannya. (Kami akan memaklumkan anda melalui e-mel sebelum memadamnya.)',
   savedValidity: 'Sah',
   savedAnswered: 'Diisi',
   savedDeletion: 'Dipadam',

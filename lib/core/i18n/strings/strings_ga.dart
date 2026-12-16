@@ -201,7 +201,7 @@ const AppStrings kStringsGa = AppStrings(
   navSavedShort: 'Sábháilte',
   assessContinue: 'Lean ar aghaidh',
   savedTitle: 'Measúnuithe sábháilte',
-  savedHint: 'Coinnítear do mheasúnuithe ar feadh 3 bliana ón lá a d\'fhreagair tú na ceisteanna, fiú má athghineann tú iad idir an dá linn. Íoslódáil do thuarascálacha más mian leat iad a choinneáil. (Seolfaimid ríomhphost chugat sula scriosfar iad.)',
+  savedHint: 'Coinnítear do mheasúnuithe ar feadh 3 bliana ón lá a d\'fhreagair tú na ceisteanna, fiú má athghineann tú iad idir an dá linn.\nÍoslódáil do thuarascálacha más mian leat iad a choinneáil. (Seolfaimid ríomhphost chugat sula scriosfar iad.)',
   savedValidity: 'Bailíocht',
   savedAnswered: 'Líonta',
   savedDeletion: 'Scriosadh',

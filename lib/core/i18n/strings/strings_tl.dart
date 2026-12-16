@@ -201,7 +201,7 @@ const AppStrings kStringsTl = AppStrings(
   navSavedShort: 'Na-save',
   assessContinue: 'Magpatuloy',
   savedTitle: 'Mga na-save na pagsusuri',
-  savedHint: 'Iniingatan ang iyong mga pagtatasa nang 3 taon mula sa araw na sinagot mo ang mga tanong, kahit gawin mo ulit ang mga ito sa pagitan. I-download ang iyong mga ulat kung gusto mong itago ang mga ito. (Aabisuhan ka namin sa email bago burahin ang mga ito.)',
+  savedHint: 'Iniingatan ang iyong mga pagtatasa nang 3 taon mula sa araw na sinagot mo ang mga tanong, kahit gawin mo ulit ang mga ito sa pagitan.\nI-download ang iyong mga ulat kung gusto mong itago ang mga ito. (Aabisuhan ka namin sa email bago burahin ang mga ito.)',
   savedValidity: 'Bisa',
   savedAnswered: 'Nasagutan',
   savedDeletion: 'Pagbura',

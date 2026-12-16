@@ -201,7 +201,7 @@ const AppStrings kStringsLt = AppStrings(
   navSavedShort: 'Išsaugoti',
   assessContinue: 'Tęsti',
   savedTitle: 'Išsaugoti vertinimai',
-  savedHint: 'Tavo vertinimai saugomi 3 metus nuo dienos, kai atsakei į klausimus, net jei per tą laiką juos sukursi iš naujo. Jei nori juos išsaugoti, atsisiųsk savo ataskaitas. (Prieš ištrindami pranešime tau el. paštu.)',
+  savedHint: 'Tavo vertinimai saugomi 3 metus nuo dienos, kai atsakei į klausimus, net jei per tą laiką juos sukursi iš naujo.\nJei nori juos išsaugoti, atsisiųsk savo ataskaitas. (Prieš ištrindami pranešime tau el. paštu.)',
   savedValidity: 'Galioja',
   savedAnswered: 'Užpildyta',
   savedDeletion: 'Ištrynimas',

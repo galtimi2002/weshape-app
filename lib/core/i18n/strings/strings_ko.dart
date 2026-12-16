@@ -201,7 +201,7 @@ const AppStrings kStringsKo = AppStrings(
   navSavedShort: '저장됨',
   assessContinue: '계속',
   savedTitle: '저장된 진단',
-  savedHint: '평가는 질문에 답한 날부터 3년 동안 보관되며, 그사이 다시 만들어도 마찬가지입니다. 보관하려면 보고서를 다운로드하세요. (삭제 전에 이메일로 알려 드립니다.)',
+  savedHint: '평가는 질문에 답한 날부터 3년 동안 보관되며, 그사이 다시 만들어도 마찬가지입니다.\n보관하려면 보고서를 다운로드하세요. (삭제 전에 이메일로 알려 드립니다.)',
   savedValidity: '유효 기간',
   savedAnswered: '작성일',
   savedDeletion: '삭제일',

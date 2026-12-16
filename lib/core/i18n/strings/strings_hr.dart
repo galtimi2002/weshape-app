@@ -201,7 +201,7 @@ const AppStrings kStringsHr = AppStrings(
   navSavedShort: 'Spremljeno',
   assessContinue: 'Dalje',
   savedTitle: 'Spremljene procjene',
-  savedHint: 'Tvoje procjene čuvamo 3 godine od dana ispunjavanja upitnika, čak i ako ih u međuvremenu ponovno izradiš. Preuzmi svoja izvješća ako ih želiš zadržati. (Prije brisanja obavijestit ćemo te e-poštom.)',
+  savedHint: 'Tvoje procjene čuvamo 3 godine od dana ispunjavanja upitnika, čak i ako ih u međuvremenu ponovno izradiš.\nPreuzmi svoja izvješća ako ih želiš zadržati. (Prije brisanja obavijestit ćemo te e-poštom.)',
   savedValidity: 'Valjanost',
   savedAnswered: 'Ispunjeno',
   savedDeletion: 'Brisanje',

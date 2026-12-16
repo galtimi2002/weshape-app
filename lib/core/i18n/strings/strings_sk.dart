@@ -201,7 +201,7 @@ const AppStrings kStringsSk = AppStrings(
   navSavedShort: 'Uložené',
   assessContinue: 'Pokračovať',
   savedTitle: 'Uložené posúdenia',
-  savedHint: 'Tvoje hodnotenia uchovávame 3 roky odo dňa vyplnenia dotazníka, aj keď ich medzitým vytvoríš znova. Ak si ich chceš ponechať, stiahni si svoje správy. (Pred vymazaním ti pošleme e-mail.)',
+  savedHint: 'Tvoje hodnotenia uchovávame 3 roky odo dňa vyplnenia dotazníka, aj keď ich medzitým vytvoríš znova.\nAk si ich chceš ponechať, stiahni si svoje správy. (Pred vymazaním ti pošleme e-mail.)',
   savedValidity: 'Platnosť',
   savedAnswered: 'Vyplnené',
   savedDeletion: 'Vymazanie',

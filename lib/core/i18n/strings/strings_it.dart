@@ -201,7 +201,7 @@ const AppStrings kStringsIt = AppStrings(
   navSavedShort: 'Salvate',
   assessContinue: 'Continua',
   savedTitle: 'Valutazioni salvate',
-  savedHint: 'Le tue valutazioni vengono conservate per 3 anni dal giorno in cui hai risposto alle domande, anche se nel frattempo le rigeneri. Scarica i tuoi rapporti se vuoi conservarli. (Ti avviseremo via e-mail prima di eliminarle.)',
+  savedHint: 'Le tue valutazioni vengono conservate per 3 anni dal giorno in cui hai risposto alle domande, anche se nel frattempo le rigeneri.\nScarica i tuoi rapporti se vuoi conservarli. (Ti avviseremo via e-mail prima di eliminarle.)',
   savedValidity: 'Validità',
   savedAnswered: 'Compilato',
   savedDeletion: 'Eliminazione',

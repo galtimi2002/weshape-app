@@ -201,7 +201,7 @@ const AppStrings kStringsCy = AppStrings(
   navSavedShort: 'Wedi\'u cadw',
   assessContinue: 'Parhau',
   savedTitle: 'Asesiadau wedi\'u cadw',
-  savedHint: 'Caiff dy asesiadau eu cadw am 3 blynedd o\'r diwrnod y gwnest ti ateb y cwestiynau, hyd yn oed os wyt ti\'n eu creu eto yn y cyfamser. Lawrlwytha dy adroddiadau os wyt ti am eu cadw. (Byddwn ni\'n anfon e-bost atat ti cyn eu dileu.)',
+  savedHint: 'Caiff dy asesiadau eu cadw am 3 blynedd o\'r diwrnod y gwnest ti ateb y cwestiynau, hyd yn oed os wyt ti\'n eu creu eto yn y cyfamser.\nLawrlwytha dy adroddiadau os wyt ti am eu cadw. (Byddwn ni\'n anfon e-bost atat ti cyn eu dileu.)',
   savedValidity: 'Dilysrwydd',
   savedAnswered: 'Wedi\'i lenwi',
   savedDeletion: 'Dileu',

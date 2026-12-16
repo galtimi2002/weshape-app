@@ -201,7 +201,7 @@ const AppStrings kStringsEn = AppStrings(
   navSavedShort: 'Saved',
   assessContinue: 'Continue',
   savedTitle: 'Saved assessments',
-  savedHint: 'Your assessments are kept for 3 years from the day you answered the questions, even if you regenerate them in the meantime. Download your reports if you want to keep them. (We\'ll email you before they\'re deleted.)',
+  savedHint: 'Your assessments are kept for 3 years from the day you answered the questions, even if you regenerate them in the meantime.\nDownload your reports if you want to keep them. (We\'ll email you before they\'re deleted.)',
   savedValidity: 'Validity',
   savedAnswered: 'Answered',
   savedDeletion: 'Deleted on',

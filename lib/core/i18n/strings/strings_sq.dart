@@ -201,7 +201,7 @@ const AppStrings kStringsSq = AppStrings(
   navSavedShort: 'Të ruajtura',
   assessContinue: 'Vazhdo',
   savedTitle: 'Vlerësimet e ruajtura',
-  savedHint: 'Vlerësimet e tua ruhen për 3 vjet nga dita kur iu përgjigje pyetjeve, edhe nëse i krijon sërish ndërkohë. Shkarko raportet e tua nëse dëshiron t\'i ruash. (Para fshirjes do të të njoftojmë me email.)',
+  savedHint: 'Vlerësimet e tua ruhen për 3 vjet nga dita kur iu përgjigje pyetjeve, edhe nëse i krijon sërish ndërkohë.\nShkarko raportet e tua nëse dëshiron t\'i ruash. (Para fshirjes do të të njoftojmë me email.)',
   savedValidity: 'Vlefshmëria',
   savedAnswered: 'Plotësuar',
   savedDeletion: 'Fshirja',

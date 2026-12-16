@@ -201,7 +201,7 @@ const AppStrings kStringsHa = AppStrings(
   navSavedShort: 'An ajiye',
   assessContinue: 'Ci gaba',
   savedTitle: 'Kimantawar da aka ajiye',
-  savedHint: 'Ana ajiye kimantawarka na shekaru 3 daga ranar da ka amsa tambayoyin, ko da ka sake samar da su a tsakani. Ka sauke rahotanninka idan kana so ka ajiye su. (Za mu sanar da kai ta imel kafin a goge su.)',
+  savedHint: 'Ana ajiye kimantawarka na shekaru 3 daga ranar da ka amsa tambayoyin, ko da ka sake samar da su a tsakani.\nKa sauke rahotanninka idan kana so ka ajiye su. (Za mu sanar da kai ta imel kafin a goge su.)',
   savedValidity: 'Inganci',
   savedAnswered: 'An cika',
   savedDeletion: 'Gogewa',

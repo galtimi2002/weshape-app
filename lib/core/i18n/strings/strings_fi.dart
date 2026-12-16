@@ -201,7 +201,7 @@ const AppStrings kStringsFi = AppStrings(
   navSavedShort: 'Tallennetut',
   assessContinue: 'Jatka',
   savedTitle: 'Tallennetut arviot',
-  savedHint: 'Arviointisi säilytetään 3 vuotta siitä päivästä, jona vastasit kysymyksiin, vaikka loisit ne välillä uudelleen. Lataa raporttisi, jos haluat säilyttää ne. (Ilmoitamme sinulle sähköpostilla ennen poistamista.)',
+  savedHint: 'Arviointisi säilytetään 3 vuotta siitä päivästä, jona vastasit kysymyksiin, vaikka loisit ne välillä uudelleen.\nLataa raporttisi, jos haluat säilyttää ne. (Ilmoitamme sinulle sähköpostilla ennen poistamista.)',
   savedValidity: 'Voimassa',
   savedAnswered: 'Täytetty',
   savedDeletion: 'Poisto',

@@ -190,9 +190,11 @@ class _SavedAssessmentsPageState extends State<SavedAssessmentsPage> {
         ],
         // How long assessments are kept: under the reports, and under the page numbers when there are any
         // (Gál Timea, 2026-12-16; before, it was under the title).
+        // Two lines: how long they are kept, then "download them" (Gál Timea, 2026-12-16); wide enough that each
+        // fits on one line on a laptop.
         const SizedBox(height: 24),
         ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 520),
+          constraints: const BoxConstraints(maxWidth: 900),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

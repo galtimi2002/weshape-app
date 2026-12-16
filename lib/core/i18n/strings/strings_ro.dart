@@ -201,7 +201,7 @@ const AppStrings kStringsRo = AppStrings(
   navSavedShort: 'Salvate',
   assessContinue: 'Continuă',
   savedTitle: 'Evaluările mele salvate',
-  savedHint: 'Evaluările tale sunt păstrate 3 ani de la ziua în care ai răspuns la întrebări, chiar dacă le regenerezi între timp. Descarcă-ți rapoartele dacă vrei să le păstrezi. (Te anunțăm prin e-mail înainte de ștergere.)',
+  savedHint: 'Evaluările tale sunt păstrate 3 ani de la ziua în care ai răspuns la întrebări, chiar dacă le regenerezi între timp.\nDescarcă-ți rapoartele dacă vrei să le păstrezi. (Te anunțăm prin e-mail înainte de ștergere.)',
   savedValidity: 'Valabilitate',
   savedAnswered: 'Completat',
   savedDeletion: 'Ștergere',

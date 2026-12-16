@@ -201,7 +201,7 @@ const AppStrings kStringsDa = AppStrings(
   navSavedShort: 'Gemte',
   assessContinue: 'Fortsæt',
   savedTitle: 'Gemte vurderinger',
-  savedHint: 'Dine vurderinger gemmes i 3 år fra den dag, du besvarede spørgsmålene, også selv om du laver dem igen i mellemtiden. Download dine rapporter, hvis du vil beholde dem. (Vi sender dig en e-mail, før de slettes.)',
+  savedHint: 'Dine vurderinger gemmes i 3 år fra den dag, du besvarede spørgsmålene, også selv om du laver dem igen i mellemtiden.\nDownload dine rapporter, hvis du vil beholde dem. (Vi sender dig en e-mail, før de slettes.)',
   savedValidity: 'Gyldighed',
   savedAnswered: 'Udfyldt',
   savedDeletion: 'Sletning',

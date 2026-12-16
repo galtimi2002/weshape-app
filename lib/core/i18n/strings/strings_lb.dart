@@ -201,7 +201,7 @@ const AppStrings kStringsLb = AppStrings(
   navSavedShort: 'Gespäichert',
   assessContinue: 'Weidermaachen',
   savedTitle: 'Gespäichert Bewäertungen',
-  savedHint: 'Deng Bewäertunge ginn 3 Joer vum Dag un, wou s du d\'Froe beäntwert hues, gehalen, och wann s du se an der Tëschenzäit nei erstells. Lued deng Rapporten erof, wann s du se wëlls behalen. (Mir schécken dir eng E-Mail, ier se geläscht ginn.)',
+  savedHint: 'Deng Bewäertunge ginn 3 Joer vum Dag un, wou s du d\'Froe beäntwert hues, gehalen, och wann s du se an der Tëschenzäit nei erstells.\nLued deng Rapporten erof, wann s du se wëlls behalen. (Mir schécken dir eng E-Mail, ier se geläscht ginn.)',
   savedValidity: 'Gültegkeet',
   savedAnswered: 'Ausgefëllt',
   savedDeletion: 'Läschung',

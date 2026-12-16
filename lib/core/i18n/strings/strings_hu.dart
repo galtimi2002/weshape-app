@@ -201,7 +201,7 @@ const AppStrings kStringsHu = AppStrings(
   navSavedShort: 'Mentett',
   assessContinue: 'Tovább',
   savedTitle: 'Mentett felméréseim',
-  savedHint: 'A felméréseidet a kérdőív kitöltésétől számítva 3 évig őrizzük meg, akkor is, ha közben újragenerálod őket. Töltsd le a riportjaidat, ha meg szeretnéd tartani őket. (Törlés előtt e-mailben értesítünk.)',
+  savedHint: 'A felméréseidet a kérdőív kitöltésétől számítva 3 évig őrizzük meg, akkor is, ha közben újragenerálod őket.\nTöltsd le a riportjaidat, ha meg szeretnéd tartani őket. (Törlés előtt e-mailben értesítünk.)',
   savedValidity: 'Érvényesség',
   savedAnswered: 'Kitöltve',
   savedDeletion: 'Törlés',

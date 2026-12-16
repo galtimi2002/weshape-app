@@ -201,7 +201,7 @@ const AppStrings kStringsSw = AppStrings(
   navSavedShort: 'Zilizohifadhiwa',
   assessContinue: 'Endelea',
   savedTitle: 'Tathmini zilizohifadhiwa',
-  savedHint: 'Tathmini zako huhifadhiwa kwa miaka 3 tangu siku ulipojibu maswali, hata ukizitengeneza upya katikati. Pakua ripoti zako ukitaka kuzihifadhi. (Tutakujulisha kwa barua pepe kabla ya kuzifuta.)',
+  savedHint: 'Tathmini zako huhifadhiwa kwa miaka 3 tangu siku ulipojibu maswali, hata ukizitengeneza upya katikati.\nPakua ripoti zako ukitaka kuzihifadhi. (Tutakujulisha kwa barua pepe kabla ya kuzifuta.)',
   savedValidity: 'Uhalali',
   savedAnswered: 'Imejazwa',
   savedDeletion: 'Kufutwa',

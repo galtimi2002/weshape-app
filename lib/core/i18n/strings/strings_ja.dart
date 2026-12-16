@@ -201,7 +201,7 @@ const AppStrings kStringsJa = AppStrings(
   navSavedShort: '保存済み',
   assessContinue: '次へ',
   savedTitle: '保存した診断',
-  savedHint: '評価は質問に回答した日から3年間保存されます。その間に再作成した場合も同じです。残したい場合はレポートをダウンロードしてください。（削除の前にメールでお知らせします。）',
+  savedHint: '評価は質問に回答した日から3年間保存されます。その間に再作成した場合も同じです。\n残したい場合はレポートをダウンロードしてください。（削除の前にメールでお知らせします。）',
   savedValidity: '有効期間',
   savedAnswered: '回答日',
   savedDeletion: '削除日',

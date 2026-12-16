@@ -201,7 +201,7 @@ const AppStrings kStringsNb = AppStrings(
   navSavedShort: 'Lagret',
   assessContinue: 'Fortsett',
   savedTitle: 'Lagrede vurderinger',
-  savedHint: 'Vurderingene dine lagres i 3 år fra dagen du svarte på spørsmålene, også om du lager dem på nytt i mellomtiden. Last ned rapportene dine hvis du vil beholde dem. (Vi sender deg en e-post før de slettes.)',
+  savedHint: 'Vurderingene dine lagres i 3 år fra dagen du svarte på spørsmålene, også om du lager dem på nytt i mellomtiden.\nLast ned rapportene dine hvis du vil beholde dem. (Vi sender deg en e-post før de slettes.)',
   savedValidity: 'Gyldighet',
   savedAnswered: 'Fylt ut',
   savedDeletion: 'Sletting',

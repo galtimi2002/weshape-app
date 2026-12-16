@@ -201,7 +201,7 @@ const AppStrings kStringsPl = AppStrings(
   navSavedShort: 'Zapisane',
   assessContinue: 'Dalej',
   savedTitle: 'Zapisane oceny',
-  savedHint: 'Twoje oceny są przechowywane przez 3 lata od dnia wypełnienia ankiety, nawet jeśli w międzyczasie wygenerujesz je ponownie. Pobierz swoje raporty, jeśli chcesz je zachować. (Przed usunięciem powiadomimy cię e-mailem.)',
+  savedHint: 'Twoje oceny są przechowywane przez 3 lata od dnia wypełnienia ankiety, nawet jeśli w międzyczasie wygenerujesz je ponownie.\nPobierz swoje raporty, jeśli chcesz je zachować. (Przed usunięciem powiadomimy cię e-mailem.)',
   savedValidity: 'Ważność',
   savedAnswered: 'Wypełniono',
   savedDeletion: 'Usunięcie',

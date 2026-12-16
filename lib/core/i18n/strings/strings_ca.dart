@@ -201,7 +201,7 @@ const AppStrings kStringsCa = AppStrings(
   navSavedShort: 'Desades',
   assessContinue: 'Continua',
   savedTitle: 'Avaluacions desades',
-  savedHint: 'Les teves avaluacions es conserven 3 anys des del dia que vas respondre les preguntes, encara que mentrestant les tornis a generar. Descarrega els teus informes si els vols conservar. (T\'avisarem per correu electrònic abans d\'eliminar-les.)',
+  savedHint: 'Les teves avaluacions es conserven 3 anys des del dia que vas respondre les preguntes, encara que mentrestant les tornis a generar.\nDescarrega els teus informes si els vols conservar. (T\'avisarem per correu electrònic abans d\'eliminar-les.)',
   savedValidity: 'Validesa',
   savedAnswered: 'Emplenat',
   savedDeletion: 'Eliminació',

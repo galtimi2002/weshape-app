@@ -201,7 +201,7 @@ const AppStrings kStringsSl = AppStrings(
   navSavedShort: 'Shranjeno',
   assessContinue: 'Naprej',
   savedTitle: 'Shranjene ocene',
-  savedHint: 'Tvoje ocene hranimo 3 leta od dneva izpolnitve vprašalnika, tudi če jih vmes ustvariš znova. Če jih želiš obdržati, prenesi svoja poročila. (Pred izbrisom te bomo obvestili po e-pošti.)',
+  savedHint: 'Tvoje ocene hranimo 3 leta od dneva izpolnitve vprašalnika, tudi če jih vmes ustvariš znova.\nČe jih želiš obdržati, prenesi svoja poročila. (Pred izbrisom te bomo obvestili po e-pošti.)',
   savedValidity: 'Veljavnost',
   savedAnswered: 'Izpolnjeno',
   savedDeletion: 'Izbris',

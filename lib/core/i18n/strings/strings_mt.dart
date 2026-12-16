@@ -201,7 +201,7 @@ const AppStrings kStringsMt = AppStrings(
   navSavedShort: 'Issejvjati',
   assessContinue: 'Kompli',
   savedTitle: 'Valutazzjonijiet issejvjati',
-  savedHint: 'L-evalwazzjonijiet tiegħek jinżammu għal 3 snin mill-jum li fih wieġbt il-mistoqsijiet, anki jekk terġa\' toħloqhom sadanittant. Niżżel ir-rapporti tiegħek jekk trid iżżommhom. (Nibagħtulek email qabel ma jitħassru.)',
+  savedHint: 'L-evalwazzjonijiet tiegħek jinżammu għal 3 snin mill-jum li fih wieġbt il-mistoqsijiet, anki jekk terġa\' toħloqhom sadanittant.\nNiżżel ir-rapporti tiegħek jekk trid iżżommhom. (Nibagħtulek email qabel ma jitħassru.)',
   savedValidity: 'Validità',
   savedAnswered: 'Mimli',
   savedDeletion: 'Tħassir',

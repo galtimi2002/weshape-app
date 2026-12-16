@@ -201,7 +201,7 @@ const AppStrings kStringsId = AppStrings(
   navSavedShort: 'Tersimpan',
   assessContinue: 'Lanjut',
   savedTitle: 'Penilaian tersimpan',
-  savedHint: 'Penilaian Anda disimpan selama 3 tahun sejak hari Anda menjawab pertanyaan, meskipun Anda membuatnya ulang di antara waktu itu. Unduh laporan Anda jika ingin menyimpannya. (Kami akan memberi tahu Anda lewat email sebelum menghapusnya.)',
+  savedHint: 'Penilaian Anda disimpan selama 3 tahun sejak hari Anda menjawab pertanyaan, meskipun Anda membuatnya ulang di antara waktu itu.\nUnduh laporan Anda jika ingin menyimpannya. (Kami akan memberi tahu Anda lewat email sebelum menghapusnya.)',
   savedValidity: 'Berlaku',
   savedAnswered: 'Diisi',
   savedDeletion: 'Dihapus',

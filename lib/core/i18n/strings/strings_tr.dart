@@ -201,7 +201,7 @@ const AppStrings kStringsTr = AppStrings(
   navSavedShort: 'Kayıtlı',
   assessContinue: 'Devam',
   savedTitle: 'Kayıtlı değerlendirmeler',
-  savedHint: 'Değerlendirmeleriniz, bu sürede yeniden oluştursanız bile soruları yanıtladığınız günden itibaren 3 yıl saklanır. Saklamak istiyorsanız raporlarınızı indirin. (Silmeden önce size e-postayla haber vereceğiz.)',
+  savedHint: 'Değerlendirmeleriniz, bu sürede yeniden oluştursanız bile soruları yanıtladığınız günden itibaren 3 yıl saklanır.\nSaklamak istiyorsanız raporlarınızı indirin. (Silmeden önce size e-postayla haber vereceğiz.)',
   savedValidity: 'Geçerlilik',
   savedAnswered: 'Dolduruldu',
   savedDeletion: 'Silinme',

@@ -201,7 +201,7 @@ const AppStrings kStringsZh = AppStrings(
   navSavedShort: '已保存',
   assessContinue: '继续',
   savedTitle: '已保存的评估',
-  savedHint: '你的评估自回答问题之日起保留 3 年，即使你在此期间重新生成也是如此。如果想保留报告，请将其下载。（删除前我们会通过电子邮件通知你。）',
+  savedHint: '你的评估自回答问题之日起保留 3 年，即使你在此期间重新生成也是如此。\n如果想保留报告，请将其下载。（删除前我们会通过电子邮件通知你。）',
   savedValidity: '有效期',
   savedAnswered: '填写日期',
   savedDeletion: '删除日期',

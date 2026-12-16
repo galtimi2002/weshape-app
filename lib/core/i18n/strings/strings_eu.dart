@@ -201,7 +201,7 @@ const AppStrings kStringsEu = AppStrings(
   navSavedShort: 'Gordetakoak',
   assessContinue: 'Jarraitu',
   savedTitle: 'Gordetako ebaluazioak',
-  savedHint: 'Zure ebaluazioak 3 urtez gordetzen dira galderei erantzun zenien egunetik, bitartean berriro sortu arren. Deskargatu zure txostenak gorde nahi badituzu. (Ezabatu aurretik posta elektronikoz jakinaraziko dizugu.)',
+  savedHint: 'Zure ebaluazioak 3 urtez gordetzen dira galderei erantzun zenien egunetik, bitartean berriro sortu arren.\nDeskargatu zure txostenak gorde nahi badituzu. (Ezabatu aurretik posta elektronikoz jakinaraziko dizugu.)',
   savedValidity: 'Baliozkotasuna',
   savedAnswered: 'Betea',
   savedDeletion: 'Ezabatzea',

@@ -201,7 +201,7 @@ const AppStrings kStringsSv = AppStrings(
   navSavedShort: 'Sparade',
   assessContinue: 'Fortsätt',
   savedTitle: 'Sparade bedömningar',
-  savedHint: 'Dina bedömningar sparas i 3 år från dagen då du svarade på frågorna, även om du skapar dem på nytt under tiden. Ladda ner dina rapporter om du vill behålla dem. (Vi mejlar dig innan de raderas.)',
+  savedHint: 'Dina bedömningar sparas i 3 år från dagen då du svarade på frågorna, även om du skapar dem på nytt under tiden.\nLadda ner dina rapporter om du vill behålla dem. (Vi mejlar dig innan de raderas.)',
   savedValidity: 'Giltighet',
   savedAnswered: 'Ifylld',
   savedDeletion: 'Radering',

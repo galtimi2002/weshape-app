@@ -201,7 +201,7 @@ const AppStrings kStringsDe = AppStrings(
   navSavedShort: 'Gespeichert',
   assessContinue: 'Weiter',
   savedTitle: 'Gespeicherte Bewertungen',
-  savedHint: 'Deine Bewertungen werden 3 Jahre ab dem Tag aufbewahrt, an dem du die Fragen beantwortet hast, auch wenn du sie zwischendurch neu erstellst. Lade deine Berichte herunter, wenn du sie behalten möchtest. (Vor dem Löschen benachrichtigen wir dich per E-Mail.)',
+  savedHint: 'Deine Bewertungen werden 3 Jahre ab dem Tag aufbewahrt, an dem du die Fragen beantwortet hast, auch wenn du sie zwischendurch neu erstellst.\nLade deine Berichte herunter, wenn du sie behalten möchtest. (Vor dem Löschen benachrichtigen wir dich per E-Mail.)',
   savedValidity: 'Gültigkeit',
   savedAnswered: 'Ausgefüllt',
   savedDeletion: 'Löschung',

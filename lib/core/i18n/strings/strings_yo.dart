@@ -201,7 +201,7 @@ const AppStrings kStringsYo = AppStrings(
   navSavedShort: 'Tí a fipamọ́',
   assessContinue: 'Tẹ̀síwájú',
   savedTitle: 'Àwọn àyẹ̀wò tí a fipamọ́',
-  savedHint: 'A máa ń pa àwọn àyẹ̀wò rẹ mọ́ fún ọdún 3 láti ọjọ́ tí o dáhùn àwọn ìbéèrè, kódà tí o bá ṣe wọ́n lẹ́ẹ̀kan sí i láàárín àkókò náà. Gba àwọn ìròyìn rẹ sílẹ̀ tí o bá fẹ́ pa wọ́n mọ́. (A ó fi ímeèlì sọ fún ọ kí a tó pa wọ́n rẹ́.)',
+  savedHint: 'A máa ń pa àwọn àyẹ̀wò rẹ mọ́ fún ọdún 3 láti ọjọ́ tí o dáhùn àwọn ìbéèrè, kódà tí o bá ṣe wọ́n lẹ́ẹ̀kan sí i láàárín àkókò náà.\nGba àwọn ìròyìn rẹ sílẹ̀ tí o bá fẹ́ pa wọ́n mọ́. (A ó fi ímeèlì sọ fún ọ kí a tó pa wọ́n rẹ́.)',
   savedValidity: 'Ìwúlò',
   savedAnswered: 'Ọjọ́ tí a kún un',
   savedDeletion: 'Ìparẹ́',
