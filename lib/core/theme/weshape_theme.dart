@@ -32,8 +32,9 @@ abstract final class WeShapeTheme {
     final textTheme = useGoogleFonts ? GoogleFonts.plusJakartaSansTextTheme(base.textTheme) : base.textTheme;
     final radius = BorderRadius.circular(11);
 
+    // Input fields with square corners (Gál Timea, 2026-12-16: no rounding on the price, kWh and other fields).
     OutlineInputBorder border(Color color, [double width = 1]) =>
-        OutlineInputBorder(borderRadius: radius, borderSide: BorderSide(color: color, width: width));
+        OutlineInputBorder(borderRadius: BorderRadius.zero, borderSide: BorderSide(color: color, width: width));
 
     return base.copyWith(
       scaffoldBackgroundColor: p.background,

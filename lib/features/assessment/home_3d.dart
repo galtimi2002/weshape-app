@@ -48,6 +48,10 @@ enum Surface {
   balcony,
   flatMark,
 
+  /// The floor their flat is on, in light blue round the building, until the flat is placed (Gál Timea,
+  /// 2026-12-16): a tap on it puts the flat there.
+  floorBand,
+
   /// The parts of their flat inside the building (seen through the wall, faintly).
   flatGhost,
   flatWindow,
@@ -217,7 +221,12 @@ class HomeModel {
     this.yard = const [],
     this.windowRows = true,
     this.floors,
+    this.floorBand,
   }) : outline = _ccw(outline);
+
+  /// In a block, before the flat is placed: the floor it is on (ground floor 0), shown in light blue round the
+  /// building.
+  final int? floorBand;
 
   /// The building's levels as the person gave them (2: a ground floor and one above), so a tall
   /// level is one level, not two (Gál Timea, 2026-12-05). Null: counted from the height, 3 m each.
@@ -313,6 +322,8 @@ class HomeModel {
           RoofThing(t['kind'] as String, (t['x'] as num).toDouble(), (t['y'] as num).toDouble()),
       ],
       windowRows: !a.inBlock,
+      // The floor chosen on the slider, until the flat is placed.
+      floorBand: a.inBlock && a.flatSpotShown == null && a.homeTool == 'flat' ? (a.flatFloor ?? 0) : null,
       flat: () {
         final f = a.flatSpotShown;
         return f == null
@@ -601,6 +612,22 @@ class HomeScene {
         }
       }
       wallFaces.add(wall);
+    }
+    // The floor of their flat, in light blue on every side, until the flat is placed; a tap on it is a tap on
+    // that wall.
+    final band = m.floorBand;
+    if (band != null && m.flat == null) {
+      final lv = band.clamp(0, levels - 1);
+      final z0 = lv * h / levels, z1 = (lv + 1) * h / levels;
+      for (var i = 0; i < pts.length; i++) {
+        final a = pts[i], b = pts[(i + 1) % pts.length];
+        final d = b - a;
+        if (d.length < 0.3) continue;
+        final out = V3(d.y, -d.x).unit;
+        final a1 = a + out * 0.04, b1 = b + out * 0.04;
+        wallFaces.add(Face([a1.at(z0), b1.at(z0), b1.at(z1), a1.at(z1)], Surface.floorBand,
+            hit: 'wall:$i', normal: out, layer: 1));
+      }
     }
     final cap = Face([for (final p in pts) p.at(h)], Surface.flatRoof,
         hit: m.roof == RoofShape.flat ? 'roof:0' : null, up: true, layer: m.roof == RoofShape.flat ? 1 : -1);
@@ -1163,6 +1190,7 @@ class HomeColors {
       Surface.rail: Color(0xFFDDE2EA),
       Surface.balcony: Color(0xFF9A6B45),
       Surface.flatMark: Color(0xFF2F6FED),
+      Surface.floorBand: Color(0xFF2F6FED),
       Surface.flatGhost: Color(0xFF2F6FED),
       Surface.flatWindow: Color(0xFFFFC53D),
       Surface.trunk: Color(0xFF8A6A4E),
@@ -1200,6 +1228,7 @@ class HomeColors {
       Surface.rail: Color(0xFF959CA9),
       Surface.balcony: Color(0xFF7A5435),
       Surface.flatMark: Color(0xFF7FA6FF),
+      Surface.floorBand: Color(0xFF7FA6FF),
       Surface.flatGhost: Color(0xFF7FA6FF),
       Surface.flatWindow: Color(0xFFE0A82E),
       Surface.trunk: Color(0xFF5E4836),
@@ -1400,6 +1429,19 @@ class HomePainter extends CustomPainter {
         final path = _path(screen);
         var base = _lit(c.surfaces[f.surface]!, f.normal);
         if (f.surface == Surface.flatMark) base = base.withValues(alpha: 0.55);
+        if (f.surface == Surface.floorBand) {
+          // Light blue, the wall showing through, with a thin line round it.
+          canvas.drawPath(path, Paint()..color = c.surfaces[Surface.floorBand]!.withValues(alpha: c.dark ? 0.30 : 0.22));
+          canvas.drawPath(
+            path,
+            Paint()
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = 1.2
+              ..color = c.surfaces[Surface.floorBand]!.withValues(alpha: 0.6),
+          );
+          drawn.add(HomeDrawn(f, screen, path));
+          continue;
+        }
         if (f.surface == Surface.flatGhost) {
           // Only its outline and a breath of colour: it is behind the wall.
           final path = _path(screen);

@@ -213,6 +213,11 @@ class AppStrings {
     required this.tierPremium,
     required this.reportDownload,
     required this.installersSearch,
+    required this.flatLargestNote,
+    required this.flatFloorAreaQ,
+    required this.flatFloorAreaHelp,
+    required this.flatFloorAreaOver,
+    required this.needFlatArea,
     required this.savedNameHint,
     required this.savedNameEdit,
     required this.savedNameSave,
@@ -1193,6 +1198,13 @@ class AppStrings {
 
   /// The search over the installing companies: by name only (Gál Timea, 2026-12-15).
   final String installersSearch;
+
+  /// A flat in a block that is not a rectangle: its largest sizes, and its real floor area (Gál Timea, 2026-12-16).
+  final String flatLargestNote;
+  final String flatFloorAreaQ;
+  final String flatFloorAreaHelp;
+  final String flatFloorAreaOver;
+  final String needFlatArea;
   final String savedNameHint;
   final String savedNameEdit;
   final String savedNameSave;

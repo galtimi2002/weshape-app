@@ -372,4 +372,21 @@ void main() {
     a.setAroundGone('old', false);
     expect(a.around[1].containsKey('gone'), isFalse);
   });
+
+  test('the floor of the flat shows in light blue round the block until the flat is placed', () {
+    // A block of 10 levels, 30 m high; the flat is on the 3rd floor (the 4th level).
+    final scene = HomeScene.build(
+        HomeModel(outline: box, heightM: 30, roof: RoofShape.flat, pitchDeg: 0, floors: 10, floorBand: 3, windowRows: false));
+    final band = [for (final s in scene.solids) for (final f in s.faces) if (f.surface == Surface.floorBand) f];
+    expect(band, hasLength(4), reason: 'one on each side');
+    expect(band.map((f) => f.hit), ['wall:0', 'wall:1', 'wall:2', 'wall:3'], reason: 'a tap on it is a tap on that wall');
+    final heights = [for (final p in band.first.points) p.z];
+    expect(heights.reduce((a, b) => a < b ? a : b), closeTo(9, 1e-9));
+    expect(heights.reduce((a, b) => a > b ? a : b), closeTo(12, 1e-9));
+    // Placed: the band goes.
+    final placed = HomeScene.build(HomeModel(
+        outline: box, heightM: 30, roof: RoofShape.flat, pitchDeg: 0, floors: 10, floorBand: 3, windowRows: false,
+        flat: const FlatMark(0, 0.5, 4, 6, [])));
+    expect(placed.solids.any((s) => s.faces.any((f) => f.surface == Surface.floorBand)), isFalse);
+  });
 }

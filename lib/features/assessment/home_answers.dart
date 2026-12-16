@@ -743,6 +743,14 @@ class HomeAnswers extends ChangeNotifier {
   /// Which floor their flat is on, as they typed it (0: the ground floor).
   int? flatFloor;
 
+  /// Their flat's floor area, m², as in the sale or rental contract or the land register (Gál Timea,
+  /// 2026-12-16): the flat may not be a rectangle, so its largest length and width are drawn, and this is
+  /// its real area. Null until given.
+  double? flatFloorAreaM2;
+
+  /// "I don't know" the floor area: the largest length × width is used, and the report says it is estimated.
+  bool flatFloorAreaUnknown = false;
+
   /// How many floors the block has, as the map data or the person gives it.
   int? get blockFloors => (mainBuilding?['floors'] as num?)?.toInt();
 
@@ -936,6 +944,8 @@ class HomeAnswers extends ChangeNotifier {
     balconies = [];
     flatSpot = null;
     flatFloor = null;
+    flatFloorAreaM2 = null;
+    flatFloorAreaUnknown = false;
     yard = null;
     yardShare = null;
     nextWindowW = null;
@@ -966,6 +976,8 @@ class HomeAnswers extends ChangeNotifier {
         // windows and balconies).
         flatSpot = null;
         flatSizesWaiting = {};
+        flatFloorAreaM2 = null;
+        flatFloorAreaUnknown = false;
         balconies = [];
       case 2:
         if (f != null) f['windows'] = <Map<String, double>>[];
@@ -1123,11 +1135,29 @@ class HomeAnswers extends ChangeNotifier {
     ];
   }
 
-  /// The floor area of their flat, m², once both its length and depth are given.
+  /// The floor area of their flat, m²: the area they gave, else (not known, or not given yet) its largest
+  /// length × width once the flat is on the wall.
   double? get flatAreaM2 {
+    final given = flatFloorAreaM2;
+    if (!flatFloorAreaUnknown && given != null && given > 0) return given;
     final f = flatSpotShown;
     final w = f?['widthM'], d = f?['depthM'];
     return w is num && d is num ? w.toDouble() * d.toDouble() : null;
+  }
+
+  /// The largest length × width typed, m² (placed on the wall or not yet).
+  double? get flatBoxM2 {
+    final w = flatSize('widthM'), d = flatSize('depthM');
+    return w != null && d != null ? w * d : null;
+  }
+
+  /// The floor area is given, or "I don't know" is ticked.
+  bool get flatAreaAnswered => flatFloorAreaUnknown || (flatFloorAreaM2 ?? 0) > 0;
+
+  /// The area given is larger than the largest length × width: asked about, not refused.
+  bool get flatAreaOverBox {
+    final given = flatFloorAreaM2, box = flatBoxM2;
+    return !flatFloorAreaUnknown && given != null && box != null && given > box + 0.5;
   }
 
   /// Their yard or garden is round [x], [y] (m from the middle of the building).
@@ -3652,6 +3682,8 @@ class HomeAnswers extends ChangeNotifier {
         'homeFor': homeFor,
         'flatSpot': flatSpotShown,
         'flatFloor': noPlot ? flatFloor : null,
+        'flatFloorAreaM2': noPlot && !flatFloorAreaUnknown ? flatFloorAreaM2 : null,
+        'flatFloorAreaUnknown': noPlot && flatFloorAreaUnknown ? true : null,
         'yardShare': noPlot ? yardShare?.name : null,
         'yard': yardShown,
         'zones': [for (final z in zones) z.name],
@@ -3841,6 +3873,8 @@ class HomeAnswers extends ChangeNotifier {
     final y = j['yard'];
     yard = y is Map && y['x'] is num && y['y'] is num ? Map<String, dynamic>.from(y) : null;
     flatFloor = (j['flatFloor'] as num?)?.toInt();
+    flatFloorAreaM2 = (j['flatFloorAreaM2'] as num?)?.toDouble();
+    flatFloorAreaUnknown = j['flatFloorAreaUnknown'] == true;
     zones = _enumSet(Zone.values, j['zones']);
     missing = _enumSet(Zone.values, j['missing']);
     newThing = j['newThing'] as bool?;

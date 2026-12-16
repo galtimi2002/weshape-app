@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import '../../core/i18n/app_localizations.dart';
 import '../../core/theme/weshape_palette.dart';
 import '../../core/units/units.dart';
+import '../../core/widgets/search_dropdown.dart';
 import '../../core/widgets/shine.dart';
 
 /// Small grey label over a group of choices.
@@ -41,46 +42,117 @@ class ChoiceChips<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final p = context.palette;
     final stacked = _stacked(context, values.map(label));
+    // A round mark and the text, no box (Gál Timea, 2026-12-16, sketch 2).
     return Wrap(
-      spacing: 8,
-      runSpacing: 8,
+      spacing: 18,
+      runSpacing: 4,
       children: [
         for (final v in values)
           SizedBox(
             width: stacked ? double.infinity : null,
             child: Semantics(
-            inMutuallyExclusiveGroup: true,
-            checked: v == selected,
-            button: true,
-            child: InkWell(
-              borderRadius: BorderRadius.circular(9),
-              onTap: () => onSelect(v),
-              child: Shine(
+              inMutuallyExclusiveGroup: true,
+              checked: v == selected,
+              button: true,
+              child: _Tickable(
                 on: v == selected,
-                child: AnimatedContainer(
-                duration: const Duration(milliseconds: 180),
-                padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
-                decoration: BoxDecoration(
-                  color: v == selected ? p.selected : p.fieldFill,
-                  borderRadius: BorderRadius.circular(9),
-                  border: Border.all(color: v == selected ? p.primary : p.border, width: v == selected ? 1.5 : 1),
-                ),
+                round: true,
+                onTap: () => onSelect(v),
+                label: label(v),
+                sublabel: sublabel?.call(v),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// One answer: a mark (round for one choice, square for several) and its text, no box around it (Gál Timea,
+/// 2026-12-16, sketch 2). Chosen: the mark filled, the text in full colour. It shines only when chosen, not
+/// when the mouse is merely over it.
+class _Tickable extends StatefulWidget {
+  const _Tickable({
+    required this.on,
+    required this.round,
+    required this.onTap,
+    required this.label,
+    this.sublabel,
+    this.icon,
+    this.shine = true,
+  });
+
+  final bool on;
+  final bool round;
+  final VoidCallback onTap;
+  final String label;
+  final String? sublabel;
+  final IconData? icon;
+  final bool shine;
+
+  @override
+  State<_Tickable> createState() => _TickableState();
+}
+
+class _TickableState extends State<_Tickable> {
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final on = widget.on;
+    final mark = AnimatedContainer(
+      duration: const Duration(milliseconds: 180),
+      width: 17,
+      height: 17,
+      decoration: BoxDecoration(
+        shape: widget.round ? BoxShape.circle : BoxShape.rectangle,
+        color: !widget.round && on ? p.primary : Colors.transparent,
+        borderRadius: widget.round ? null : BorderRadius.circular(3),
+        border: Border.all(color: on ? p.primary : p.muted, width: 1.5),
+      ),
+      alignment: Alignment.center,
+      child: widget.round
+          ? AnimatedScale(
+              duration: const Duration(milliseconds: 180),
+              scale: on ? 1 : 0,
+              child: Container(width: 8, height: 8, decoration: BoxDecoration(color: p.primary, shape: BoxShape.circle)),
+            )
+          : (on ? Icon(Icons.check_rounded, size: 13, color: p.onPrimary) : null),
+    );
+    // It shines only when ticked; the mouse over it alone does nothing (Gál Timea, 2026-12-16).
+    return Shine(
+      on: widget.shine && on,
+      radius: 4,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(4),
+        onTap: widget.onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 7),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(padding: const EdgeInsets.only(top: 1), child: mark),
+              const SizedBox(width: 8),
+              if (widget.icon != null) ...[
+                Icon(widget.icon, size: 17, color: p.primary),
+                const SizedBox(width: 6),
+              ],
+              Flexible(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(label(v), style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w500, color: p.text)),
-                    if (sublabel?.call(v) case final String s) Text(s, style: TextStyle(fontSize: 11, color: p.muted)),
+                    Text(widget.label,
+                        style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w500, color: on ? p.text : p.muted)),
+                    if (widget.sublabel != null) Text(widget.sublabel!, style: TextStyle(fontSize: 11, color: p.muted)),
                   ],
                 ),
               ),
-              ),
-            ),
+            ],
           ),
-          ),
-      ],
+        ),
+      ),
     );
   }
 }
@@ -260,43 +332,27 @@ class MultiChips<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final p = context.palette;
     final stacked = _stacked(context, values.map(label));
+    // A square mark and the text, no box (Gál Timea, 2026-12-16, sketch 2).
     return Wrap(
-      spacing: 8,
-      runSpacing: 8,
+      spacing: 18,
+      runSpacing: 4,
       children: [
         for (final v in values)
           SizedBox(
             width: stacked ? double.infinity : null,
             child: Semantics(
-            checked: selected.contains(v),
-            button: true,
-            child: InkWell(
-              borderRadius: BorderRadius.circular(9),
-              onTap: () => onToggle(v),
-              child: Shine(
-                on: shine && selected.contains(v),
-                child: AnimatedContainer(
-                duration: const Duration(milliseconds: 180),
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-                decoration: BoxDecoration(
-                  color: selected.contains(v) ? p.selected : p.fieldFill,
-                  borderRadius: BorderRadius.circular(9),
-                  border: Border.all(color: selected.contains(v) ? p.primary : p.border, width: selected.contains(v) ? 1.5 : 1),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (icon?.call(v) case final IconData i) ...[Icon(i, size: 17, color: p.primary), const SizedBox(width: 7)],
-                    Flexible(child: Text(label(v), style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w500, color: p.text))),
-                    if (selected.contains(v)) ...[const SizedBox(width: 6), Icon(Icons.check_rounded, size: 15, color: p.primary)],
-                  ],
-                ),
-              ),
+              checked: selected.contains(v),
+              button: true,
+              child: _Tickable(
+                on: selected.contains(v),
+                round: false,
+                shine: shine,
+                icon: icon?.call(v),
+                onTap: () => onToggle(v),
+                label: label(v),
               ),
             ),
-          ),
           ),
       ],
     );
@@ -516,7 +572,7 @@ class _NumberFieldState extends State<NumberField> {
           contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
           enabledBorder: widget.missing
               ? OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(11),
+                  borderRadius: BorderRadius.zero,
                   borderSide: BorderSide(color: p.error, width: 1),
                 )
               : null,
@@ -568,35 +624,22 @@ class SmallDropdown<T> extends StatelessWidget {
   final List<T> values;
   final String Function(T) label;
   final ValueChanged<T> onChanged;
+
+  /// The field is at least this wide; wider when a choice needs it.
   final double width;
 
+  /// As on the installers page (Gál Timea, 2026-12-16): no box, a line under it, the field itself is the search,
+  /// the list as wide as the field; it shines when clicked and when a value is picked.
   @override
-  Widget build(BuildContext context) {
-    final p = context.palette;
-    // A value picked shines, as every option does (Gál Timea, 2026-12-04).
-    return Shine(
-      on: false,
-      value: value,
-      radius: 10,
-      child: Container(
-      width: width,
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      decoration: BoxDecoration(color: p.fieldFill, borderRadius: BorderRadius.circular(10), border: Border.all(color: p.fieldBorder)),
-      child: DropdownButtonHideUnderline(
-        child: DropdownButton<T>(
-          value: value,
-          isExpanded: true,
-          borderRadius: BorderRadius.circular(10),
-          style: TextStyle(fontSize: 14.5, color: p.text),
-          items: [for (final v in values) DropdownMenuItem(value: v, child: Text(label(v)))],
-          onChanged: (v) {
-            if (v != null) onChanged(v);
-          },
-        ),
-      ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => SearchDropdown<T>(
+        selected: value,
+        text: label(value),
+        minWidth: width,
+        items: [for (final v in values) DropdownChoice(v, label(v))],
+        onPicked: (v) {
+          if (v != null) onChanged(v);
+        },
+      );
 }
 
 /// Question with an optional helper line, used inside a step for second questions.

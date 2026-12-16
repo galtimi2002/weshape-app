@@ -112,22 +112,6 @@ class _SavedAssessmentsPageState extends State<SavedAssessmentsPage> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 PageTitle(t.savedTitle),
-                const SizedBox(height: 6),
-                // How long assessments are kept (Gál Timea, 2026-12-15).
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 520),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.only(top: 1),
-                        child: Icon(Icons.info_outline_rounded, size: 18, color: p.muted),
-                      ),
-                      const SizedBox(width: 8),
-                      Flexible(child: Text(t.savedHint, style: TextStyle(fontSize: 13.5, height: 1.45, color: p.muted))),
-                    ],
-                  ),
-                ),
               ],
             ),
             _NewButton(label: t.savedNew, onTap: widget.onNew),
@@ -204,6 +188,23 @@ class _SavedAssessmentsPageState extends State<SavedAssessmentsPage> {
           const SizedBox(height: 18),
           _Pages(page: _page, pages: _pages, onPage: _toPage),
         ],
+        // How long assessments are kept: under the reports, and under the page numbers when there are any
+        // (Gál Timea, 2026-12-16; before, it was under the title).
+        const SizedBox(height: 24),
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 520),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(top: 1),
+                child: Icon(Icons.info_outline_rounded, size: 18, color: p.muted),
+              ),
+              const SizedBox(width: 8),
+              Flexible(child: Text(t.savedHint, style: TextStyle(fontSize: 13.5, height: 1.45, color: p.muted))),
+            ],
+          ),
+        ),
       ],
     );
   }
@@ -362,9 +363,9 @@ class _ReportRowState extends State<_ReportRow> {
   }
 
   /// How wide the report number is as shown under the name.
-  static double _numberWidth(BuildContext context, String number) {
+  static double _numberWidth(BuildContext context, String number, {double fontSize = 12}) {
     final painter = TextPainter(
-      text: TextSpan(text: number, style: DefaultTextStyle.of(context).style.merge(const TextStyle(fontSize: 12))),
+      text: TextSpan(text: number, style: DefaultTextStyle.of(context).style.merge(TextStyle(fontSize: fontSize))),
       textDirection: Directionality.of(context),
       textScaler: MediaQuery.textScalerOf(context),
       maxLines: 1,
@@ -559,6 +560,10 @@ class _ReportRowState extends State<_ReportRow> {
                     ],
                   ],
                 );
+                // When it must wrap, it breaks right after the arrow, never inside a date (Gál Timea, 2026-12-16).
+                String keep(String v) => v.replaceAll(' ', '\u00A0');
+                final validity = '${keep('${t.savedValidity}: ${dates.formatShortDate(a.generatedOn ?? a.madeOn)} →')} '
+                    '${keep(dates.formatShortDate(a.validUntil))}';
                 final when = Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -566,8 +571,7 @@ class _ReportRowState extends State<_ReportRow> {
                     // day it is deleted, 3 years on, in gray (Gál Timea, 2026-12-15).
                     _DateLine(
                       icon: expired ? Icons.event_busy_rounded : Icons.event_available_rounded,
-                      text: '${t.savedValidity}: ${dates.formatShortDate(a.generatedOn ?? a.madeOn)} → '
-                          '${dates.formatShortDate(a.validUntil)}',
+                      text: validity,
                       // The green of "Energy" in the logo (Gál Timea, 2026-12-15).
                       color: expired ? const Color(0xFFC0432B) : energyGreen(context),
                     ),
@@ -591,6 +595,7 @@ class _ReportRowState extends State<_ReportRow> {
                     children: [who, const SizedBox(height: 6), when],
                   );
                 }
+                final whoWidth = (_numberWidth(context, a.reportNumber) + 6).clamp(240.0, box.maxWidth * 0.55);
                 return Row(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -598,10 +603,15 @@ class _ReportRowState extends State<_ReportRow> {
                     // The name column as wide as the report number in it, so the dates follow right after it
                     // (Gál Timea, 2026-12-15: little gap between the two). Report numbers are all about as long,
                     // so the dates still line up from row to row; a longer name or place wraps.
-                    SizedBox(width: (_numberWidth(context, a.reportNumber) + 6).clamp(240.0, box.maxWidth * 0.55), child: who),
+                    SizedBox(width: whoWidth, child: who),
                     const SizedBox(width: 20),
-                    // The dates a fixed width, so the buttons line up from row to row; a longer line wraps.
-                    SizedBox(width: math.min(340, box.maxWidth * 0.4), child: when),
+                    // The dates as wide as the validity line, so it stays on one line (Gál Timea, 2026-12-16: it
+                    // broke in two); only when there is no room for it does it wrap.
+                    SizedBox(
+                      width: math.min(_numberWidth(context, validity, fontSize: 12.5) + 15 + 5 + 4,
+                          math.max(160.0, box.maxWidth - whoWidth - 20)),
+                      child: when,
+                    ),
                   ],
                 );
               },

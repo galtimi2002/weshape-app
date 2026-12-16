@@ -20,6 +20,7 @@ import '../../core/units/units.dart';
 import '../../core/widgets/beckon.dart';
 import '../../core/widgets/error_line.dart';
 import '../../core/widgets/primary_button.dart';
+import '../../core/widgets/search_dropdown.dart';
 import '../../core/widgets/search_select.dart';
 import '../../core/widgets/stage_background.dart';
 import '../home/map/geocoder.dart';
@@ -759,12 +760,14 @@ class _TestTierDialogState extends State<_TestTierDialog> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          DropdownButton<String>(
-            value: _tier,
-            isExpanded: true,
-            hint: const Text('Choose one'),
-            items: [for (final e in _tiers.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],
-            onChanged: (v) => setState(() => _tier = v),
+          SearchDropdown<String>(
+            name: 'tier',
+            selected: _tier,
+            text: _tiers[_tier],
+            hint: 'Choose one',
+            minWidth: 260,
+            items: [for (final e in _tiers.entries) DropdownChoice(e.key, e.value)],
+            onPicked: (v) => setState(() => _tier = v),
           ),
           const SizedBox(height: 6),
           Text('Just for testing', style: TextStyle(fontSize: 12, color: p.muted)),
@@ -845,8 +848,10 @@ class _OptionRow extends StatelessWidget {
         child: Shine(
           on: selected,
           radius: 0,
+          // Lines between the answers, no frame: the filled round mark shows the one chosen (Gál Timea,
+          // 2026-12-16).
           child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 4),
+          padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 8),
           decoration: BoxDecoration(border: Border(bottom: BorderSide(color: p.border))),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -916,8 +921,10 @@ class _CheckOptions<T> extends StatelessWidget {
             child: Shine(
               on: selected.contains(v),
               radius: 0,
+              // Lines between the answers, no frame: the ticked square shows what is chosen (Gál Timea,
+              // 2026-12-16).
               child: Container(
-                padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
+                padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
                 decoration: BoxDecoration(
                   border: Border(
                     top: top ? BorderSide(color: p.border) : BorderSide.none,
@@ -979,6 +986,63 @@ class _CheckOptions<T> extends StatelessWidget {
           children: [for (final (i, v) in values.indexed) SizedBox(width: w, child: row(v, top: i < 2))],
         );
       },
+    );
+  }
+}
+
+/// The flat's floor, from the ground floor to the top one (Gál Timea, 2026-12-16). Dragged, it goes where it is
+/// let go; clicked without dragging, it goes one floor on: up to the top, then back down to the ground floor, then
+/// up again. So a click does something even on a block of two levels.
+class _FloorSlider extends StatefulWidget {
+  const _FloorSlider({required this.value, required this.top, required this.label, required this.onChanged});
+
+  final int value;
+  final int top;
+  final String Function(int) label;
+  final ValueChanged<int> onChanged;
+
+  @override
+  State<_FloorSlider> createState() => _FloorSliderState();
+}
+
+class _FloorSliderState extends State<_FloorSlider> {
+  /// Which way a click goes next: up (1) or down (-1).
+  int _way = 1;
+  int _before = 0;
+  Offset? _down;
+  bool _dragged = false;
+
+  int _next(int from) {
+    if (from >= widget.top) _way = -1;
+    if (from <= 0) _way = 1;
+    return (from + _way).clamp(0, widget.top);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final top = widget.top;
+    return Listener(
+      onPointerDown: (e) {
+        _down = e.position;
+        _dragged = false;
+        _before = widget.value;
+      },
+      onPointerMove: (e) {
+        if (_down != null && (e.position - _down!).distance > 6) _dragged = true;
+      },
+      onPointerUp: (_) {
+        // A click, not a drag: one floor on, whatever spot of the line was clicked.
+        if (_down != null && !_dragged && top > 0) widget.onChanged(_next(_before));
+        _down = null;
+      },
+      child: Slider(
+        value: widget.value.clamp(0, math.max(1, top)).toDouble(),
+        min: 0,
+        max: math.max(1, top).toDouble(),
+        divisions: math.max(1, top),
+        label: widget.label(widget.value),
+        onChanged: top == 0 ? null : (v) => widget.onChanged(v.round()),
+      ),
     );
   }
 }
@@ -1048,7 +1112,7 @@ class _HelpCheckState extends State<_HelpCheck> {
                   width: double.infinity,
                   margin: const EdgeInsets.only(top: 6),
                   padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(color: p.fieldFill, borderRadius: BorderRadius.circular(12), border: Border.all(color: p.border)),
+                  decoration: BoxDecoration(color: p.fieldFill, borderRadius: BorderRadius.zero, border: Border.all(color: p.border)),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -1152,19 +1216,19 @@ class _AudienceCard extends StatelessWidget {
       label: title,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.zero,
         mouseCursor: enabled ? SystemMouseCursors.click : SystemMouseCursors.basic,
+        // No box unless chosen: a line under it; the chosen one framed, square corners (Gál Timea, 2026-12-16).
         child: Shine(
           on: selected,
-          radius: 14,
+          radius: 0,
           child: AnimatedContainer(
           duration: const Duration(milliseconds: 200),
           constraints: const BoxConstraints(minHeight: 150),
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: selected ? p.selected : p.fieldFill,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: selected ? p.primary : p.border, width: selected ? 1.5 : 1),
+            color: selected ? p.selected : null,
+            border: selected ? Border.all(color: p.primary, width: 1.5) : Border(bottom: BorderSide(color: p.border)),
           ),
           child: Opacity(
             opacity: enabled ? 1 : 0.55,
@@ -1356,7 +1420,7 @@ class _PlaceStepState extends State<_PlaceStep> {
             child: Material(
               color: p.surface,
               clipBehavior: Clip.antiAlias,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10), side: BorderSide(color: p.border)),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.zero, side: BorderSide(color: p.border)),
               child: Column(
               children: [
                 for (final r in _results)
@@ -1388,9 +1452,15 @@ class _PlaceStepState extends State<_PlaceStep> {
             ),
           ),
         const SizedBox(height: 14),
+        // Only an icon and the text, as a link; no long framed button (Gál Timea, 2026-12-16).
         Align(
           alignment: AlignmentDirectional.centerStart,
-          child: OutlinedButton.icon(
+          child: TextButton.icon(
+            style: TextButton.styleFrom(
+              foregroundColor: p.primary,
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+              minimumSize: const Size(0, 32),
+            ),
             onPressed: widget.onPickOnMap,
             icon: const Icon(Icons.map_outlined, size: 18),
             label: Text(t.placePickOnMap),
@@ -1398,12 +1468,12 @@ class _PlaceStepState extends State<_PlaceStep> {
         ),
         if (place != null) ...[
           const SizedBox(height: 18),
+          // The place and its details, no "Chosen place" label; square corners (Gál Timea, 2026-12-16).
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: p.fieldFill,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: p.primary.withValues(alpha: 0.5)),
+              color: p.selected,
+              border: Border.all(color: p.primary, width: 1.5),
             ),
             child: Row(
               children: [
@@ -1413,7 +1483,6 @@ class _PlaceStepState extends State<_PlaceStep> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(t.placeChosen, style: TextStyle(fontSize: 11.5, color: p.muted)),
                       Text(place.title.isEmpty ? t.selectedPoint : place.title,
                           style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: p.text)),
                       if (place.detail.isNotEmpty) Text(place.detail, style: TextStyle(fontSize: 12.5, color: p.muted)),
@@ -1507,8 +1576,8 @@ class _PowersStep extends StatelessWidget {
   }
 }
 
-/// A card outlined as chosen when something in it is [ticked]; at each option ticked, a light sweeps
-/// across it once ([Shine]).
+/// A row framed as chosen (square corners) when something in it is [ticked], else only a line under it; at
+/// each option ticked, a light sweeps across it once ([Shine]).
 class _ChosenRow extends StatelessWidget {
   const _ChosenRow({required this.ticked, required this.child});
 
@@ -1520,22 +1589,19 @@ class _ChosenRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     final on = ticked > 0;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Shine(
-        on: on,
-        pulse: ticked,
-        radius: 10,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-          decoration: BoxDecoration(
-            color: on ? p.selected : p.fieldFill,
-            border: Border.all(color: on ? p.primary : p.fieldBorder, width: on ? 1.5 : 1),
-            borderRadius: BorderRadius.circular(10),
-          ),
-          child: child,
+    // No box: a line under each row; a row with something ticked framed, square corners (Gál Timea, 2026-12-16).
+    return Shine(
+      on: on,
+      pulse: ticked,
+      radius: 0,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        padding: const EdgeInsets.fromLTRB(10, 12, 10, 12),
+        decoration: BoxDecoration(
+          color: on ? p.selected : null,
+          border: on ? Border.all(color: p.primary, width: 1.5) : Border(bottom: BorderSide(color: p.border)),
         ),
+        child: child,
       ),
     );
   }
@@ -1693,7 +1759,8 @@ extension on _BuildingStep {
           width: double.infinity,
           margin: const EdgeInsets.only(top: 8),
           padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(border: Border.all(color: p.border), borderRadius: BorderRadius.circular(10)),
+          // A line above instead of a box (Gál Timea, 2026-12-16).
+          decoration: BoxDecoration(border: Border(top: BorderSide(color: p.border))),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: children),
         );
     final level = (a.flatSpotShown?['level'] as num?)?.toInt();
@@ -2325,7 +2392,7 @@ class _InsUnitSwitch extends StatelessWidget {
 
     return Container(
       clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(borderRadius: BorderRadius.circular(8), border: Border.all(color: p.border)),
+      decoration: BoxDecoration(borderRadius: BorderRadius.zero, border: Border.all(color: p.border)),
       child: Row(mainAxisSize: MainAxisSize.min, children: [seg('mm', false), seg(rLabel, true)]),
     );
   }
@@ -3327,7 +3394,8 @@ class _FuelCardView extends StatelessWidget {
       children: [
         Container(
           width: double.infinity,
-          decoration: BoxDecoration(border: Border.all(color: p.border), borderRadius: BorderRadius.circular(16)),
+          // No box: a line under each card (Gál Timea, 2026-12-16).
+          decoration: BoxDecoration(border: Border(bottom: BorderSide(color: p.border))),
           clipBehavior: Clip.antiAlias,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -3400,7 +3468,7 @@ class _Unsure extends StatelessWidget {
         decoration: BoxDecoration(
           color: const Color(0xFFF5B83D).withValues(alpha: 0.14),
           border: Border.all(color: const Color(0xFFF5B83D).withValues(alpha: 0.55)),
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.zero,
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -4922,6 +4990,10 @@ class _HomeStep extends StatelessWidget {
     }
     // The sizes come first, then the tap places the flat at its size (Gál Timea, 2026-12-05).
     if (tool == 'flat' && (!a.flatSizesGiven || a.flatTooTall)) return;
+    // The floor first, on the slider: a tap then puts the flat on that floor, wherever on the wall it is.
+    if (tool == 'flat' && a.flatFloor == null) {
+      a.update((x) => x.setFlatFloor(0));
+    }
     if (tool == 'flatBalconySide') {
       // One balcony on a corner flat: on the side tapped.
       final c = _cornerOf(m, a.flatSpotShown);
@@ -4982,9 +5054,8 @@ class _HomeStep extends StatelessWidget {
       final end = along * len < 1.5 ? 0 : (1 - along) * len < 1.5 ? 1 : null;
       a.update((x) {
         if (tool == 'flat') {
-          // The floors of the block were given on the map step: the floor is where they tap.
-          if (x.blockFloors != null) x.flatFloor = null;
-          x.setFlatSpot(i, along, level, end: end);
+          // The floor is the slider's (Gál Timea, 2026-12-16): the tap only says which wall and where on it.
+          x.setFlatSpot(i, along, (x.flatFloor ?? (level - 1)) + 1, end: end);
         } else {
           x.addBalcony(i, along, level);
         }
@@ -5123,6 +5194,35 @@ class _HomeStep extends StatelessWidget {
       final hasYard = a.yardShare == YardShare.own;
       final corner = _cornerOf(model, f);
       String floorName(int level) => level <= 1 ? t.groundFloor : t.floorFor('${level - 1}');
+      // How floors are counted where the building is, when not as here (ground floor 0, nothing left out):
+      // people give the real level (Gál Timea, 2026-11-30).
+      Widget? floorNote() {
+        if (numbering.isPlain || place?.country == null) return null;
+        final country = Countries.nameOf(place!.country!, context.read<SettingsController>().languageCode);
+        const example = 15;
+        final skipped = numbering.skippedUpTo(30);
+        return Padding(
+          padding: const EdgeInsets.only(top: 10),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(Icons.info_outline_rounded, size: 18, color: p.muted),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  [
+                    if (numbering.groundIsOne) t.floorRuleGroundOneFor(country) else t.floorRuleGroundZeroFor(country),
+                    if (skipped.isNotEmpty) t.floorRuleSkipsFor(skipped.join(', ')),
+                    t.floorRuleCountFor('$example', '${numbering.realOf(example)}'),
+                  ].join(' '),
+                  style: TextStyle(fontSize: 13, color: p.muted),
+                ),
+              ),
+            ],
+          ),
+        );
+      }
+
       void go(int to) => a.update((x) {
             x.homePage = to;
             x.homeNotice = null;
@@ -5165,13 +5265,65 @@ class _HomeStep extends StatelessWidget {
             ),
         ],
       );
+      // Which floor the flat is on: a vertical slider right beside the building (Gál Timea, 2026-12-16,
+      // sketch 5), its floor shown in light blue on the picture.
+      final floorTop = math.max(0, (model?.levels ?? a.blockFloors ?? 1) - 1);
+      final floorNow = (a.flatFloor ?? 0).clamp(0, floorTop);
+      void pickFloor(int v) => a.update((x) {
+            x.setFlatFloor(v);
+            // Placed already on another floor: it moves to the new one.
+            final spot = x.flatSpotShown;
+            if (spot != null) {
+              x.setFlatSpot((spot['wall'] as num).toInt(), (spot['along'] as num).toDouble(), v + 1,
+                  end: (spot['end'] as num?)?.toInt());
+            }
+          });
+      // The picture with the slider beside it, as tall as the picture (its width is 0.8 of its height).
+      Widget besideFloors(Widget view) => LayoutBuilder(builder: (context, box) {
+            const side = 76.0;
+            final maxH = shortWide ? (screen.height - 500).clamp(240.0, 448.0) : null;
+            final w = math.min(math.min(box.maxWidth - side, 560.0), maxH == null ? double.infinity : maxH / 0.8);
+            final h = w * 0.8;
+            final small = TextStyle(fontSize: 12, color: p.muted);
+            return Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(width: w, child: view),
+                SizedBox(
+                  width: side,
+                  height: h,
+                  child: Column(
+                    children: [
+                      Text(floorTop == 0 ? '' : t.floorFor('$floorTop'), style: small, textAlign: TextAlign.center),
+                      Expanded(
+                        child: LayoutBuilder(
+                          builder: (context, c) => RotatedBox(
+                            quarterTurns: 3,
+                            child: SizedBox(
+                              width: c.maxHeight,
+                              child: _FloorSlider(
+                                value: floorNow,
+                                top: floorTop,
+                                label: (v) => v == 0 ? t.groundFloor : '$v',
+                                onChanged: pickFloor,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      Text(t.groundFloor, style: small, textAlign: TextAlign.center),
+                    ],
+                  ),
+                ),
+              ],
+            );
+          });
       final flatNotes = <Widget>[
             // A flat on another side: the picture is turned first (Gál Timea, 2026-12-05).
             _NoteLine(t.flatTurnNote),
             const SizedBox(height: 6),
-            // Round blocks and odd-shaped flats: a rough rectangle is enough (Gál Timea, 2026-11-30).
-            _NoteLine(t.flatApproxNote),
-            const SizedBox(height: 8),
+
             // Coming later (Gál Timea, 2026-11-30): drawing flats that are not rectangles.
             Wrap(
               spacing: 8,
@@ -5205,37 +5357,15 @@ class _HomeStep extends StatelessWidget {
               width: 110,
               onChanged: (v) => a.update((x) => x.setFlatFloor(v == null || v < 0 ? null : v.round())),
             ),
-            if (!numbering.isPlain)
-              () {
-                final country = Countries.nameOf(place!.country!, context.read<SettingsController>().languageCode);
-                const example = 15;
-                final skipped = numbering.skippedUpTo(30);
-                return Padding(
-                  padding: const EdgeInsets.only(top: 10),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Icon(Icons.info_outline_rounded, size: 18, color: p.muted),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          [
-                            if (numbering.groundIsOne) t.floorRuleGroundOneFor(country) else t.floorRuleGroundZeroFor(country),
-                            if (skipped.isNotEmpty) t.floorRuleSkipsFor(skipped.join(', ')),
-                            t.floorRuleCountFor('$example', '${numbering.realOf(example)}'),
-                          ].join(' '),
-                          style: TextStyle(fontSize: 13, color: p.muted),
-                        ),
-                      ),
-                    ],
-                  ),
-                );
-              }(),
+            if (floorNote() case final note?) note,
           ],
         1 => <Widget>[
             // On a laptop the notes go under the picture, so all fits on one screen.
             if (!shortWide) ...flatNotes,
             const SizedBox(height: 12),
+            // Not a rectangle: its largest sizes; its real area is asked under them (Gál Timea, 2026-12-16).
+            _NoteLine(t.flatLargestNote),
+            const SizedBox(height: 10),
             // First its sizes, then where it is: the tap places it at its real size (Gál Timea,
             // 2026-12-05: placed first, the box grew oddly when the sizes came).
             Wrap(
@@ -5247,13 +5377,37 @@ class _HomeStep extends StatelessWidget {
                 sizeField(t.flatHeightC, a.flatSize('heightM'), a.setFlatHeight),
               ],
             ),
-            if (a.flatSize('widthM') case final w?)
-              if (a.flatSize('depthM') case final d?)
-                Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: Text(t.flatAreaFor(context.units.round(w * d, Measure.area)),
-                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: p.text)),
-                ),
+            // Its real floor area, from the contract or the land register (Gál Timea, 2026-12-16): the flat may not
+            // be a rectangle, so the area tells how big it really is. "I don't know": length × width, estimated.
+            const SizedBox(height: 16),
+            FieldLabel(t.flatFloorAreaQ),
+            Text(t.flatFloorAreaHelp, style: TextStyle(fontSize: 12.5, color: p.muted, height: 1.4)),
+            const SizedBox(height: 8),
+            if (a.flatFloorAreaUnknown) ...[
+              if (a.flatBoxM2 case final box?)
+                Text(t.flatAreaFor(context.units.round(box, Measure.area)),
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: p.text)),
+              LinkButton(label: t.knowExact, onTap: () => a.update((x) => x.flatFloorAreaUnknown = false)),
+            ] else ...[
+              MeasureField(
+                value: a.flatFloorAreaM2,
+                measure: Measure.area,
+                width: 140,
+                onChanged: (v) => a.update((x) => x.flatFloorAreaM2 = v),
+              ),
+              if (a.flatAreaOverBox) FieldWarning(t.flatFloorAreaOver),
+              LinkButton(label: t.dontKnow, onTap: () => a.update((x) => x.flatFloorAreaUnknown = true)),
+            ],
+            // Then which floor it is on, before the tap on the wall (Gál Timea, 2026-12-16): the floor shows in
+            // light blue on the building, and a tap anywhere on a wall puts the flat on that floor.
+            const SizedBox(height: 16),
+            FieldLabel(t.flatFloorQ),
+            // The slider is beside the building; here the floor chosen, in words.
+            Text(
+              floorNow == 0 ? t.groundFloor : t.floorFor('$floorNow'),
+              style: TextStyle(fontSize: 22, fontWeight: FontWeight.w300, color: p.text),
+            ),
+            if (floorNote() case final note?) note,
             // A very small flat is not refused, only asked about (Gál Timea, 2026-12-05).
             if (a.flatSmall) ...[
               const SizedBox(height: 8),
@@ -5428,6 +5582,7 @@ class _HomeStep extends StatelessWidget {
         0 when a.flatFloor! >= a.blockFloors! => t.flatFloorTooHigh,
         // Too tall first: it is said even before the flat is on the wall (Gál Timea, 2026-12-05).
         1 when a.flatTooTall => t.flatTooTallFor(context.units.round(a.blockLevelM!, Measure.length)),
+        1 when a.flatSizesGiven && !a.flatAreaAnswered => t.needFlatArea,
         1 when f == null || f['widthM'] == null || f['depthM'] == null || f['heightM'] == null => t.needFlat,
         1 when a.flatTooSmall => t.flatTooSmall,
         1 when a.flatSmallAsked => t.flatSmallAskFor(context.units.round(a.flatSizeM2!, Measure.area)),
@@ -5461,7 +5616,7 @@ class _HomeStep extends StatelessWidget {
           );
       final picture = <Widget>[
           if (model != null)
-            HomeView3D(
+            (page == 1 ? besideFloors : (Widget v) => v)(HomeView3D(
               model: model,
               // On a laptop it fits the screen's height with the questions beside it.
               maxHeight: shortWide ? (screen.height - 500).clamp(240.0, 448.0) : null,
@@ -5483,7 +5638,7 @@ class _HomeStep extends StatelessWidget {
               onDragYard: page == 3 && a.yardShown != null ? (q) => a.update((x) => x.setYardAt(q.x, q.y)) : null,
               northLabel: t.compassShort.split(',').first.trim(),
               turnLabel: t.homeTurn,
-            ),
+            )),
           const SizedBox(height: 12),
           dots,
           if (!shortWide) clearRow,
@@ -5651,24 +5806,15 @@ class _HomeStep extends StatelessWidget {
             return row(
               '${t.wallBalcony}${sideOf((b['wall'] as num).toInt())} · ${t.levelFor('${(b['level'] as num).toInt()}')}',
               () => a.update((z) => z.removeBalcony(i)),
-              // A length picked shines, as every option does.
-              extra: Shine(
-                on: false,
-                value: width,
-                radius: 8,
-                child: DropdownButton<double>(
-                value: lengths.contains(width) ? width : null,
-                hint: Text(context.units.round(width, Measure.length)),
-                underline: const SizedBox.shrink(),
-                menuMaxHeight: 320,
-                items: [
-                  for (final w in lengths)
-                    DropdownMenuItem(value: w, child: Text(context.units.round(w, Measure.length))),
-                ],
-                onChanged: (w) {
+              // As every dropdown (Gál Timea, 2026-12-16): no box, the field is the search, it shines on a pick.
+              extra: SearchDropdown<double>(
+                name: 'balcony-$i',
+                selected: lengths.contains(width) ? width : null,
+                text: context.units.round(width, Measure.length),
+                items: [for (final w in lengths) DropdownChoice(w, context.units.round(w, Measure.length))],
+                onPicked: (w) {
                   if (w != null) a.update((z) => z.setBalconyWidth(i, w));
                 },
-              ),
               ),
             );
           }(),
@@ -5726,7 +5872,7 @@ class _PlotStep extends StatelessWidget {
       ],
       const SizedBox(height: 10),
       InkWell(
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.zero,
         onTap: () => a.update((x) => x.noPlot = !x.noPlot),
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 4),
@@ -6377,7 +6523,7 @@ class _NewThingStepState extends State<_NewThingStep> {
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 decoration: BoxDecoration(
                   color: p.errorBackground,
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.zero,
                 ),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -6433,7 +6579,7 @@ class _NewThingStepState extends State<_NewThingStep> {
             decoration: BoxDecoration(
               color: p.fieldFill,
               border: Border.all(color: p.fieldBorder),
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.zero,
             ),
           ),
         ),
@@ -6491,14 +6637,15 @@ class _NewThingStepState extends State<_NewThingStep> {
                 x.aroundPicked = id;
               }
             }),
-            borderRadius: BorderRadius.circular(10),
+            // No boxes: a line under each; their own building and the one picked framed, square corners
+            // (Gál Timea, 2026-12-16).
             child: Container(
-              margin: const EdgeInsets.only(top: 6),
-              padding: const EdgeInsets.fromLTRB(12, 6, 8, 6),
+              padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
               decoration: BoxDecoration(
-                color: sel ? p.selected : p.fieldFill,
-                border: Border.all(color: sel ? p.primary : p.fieldBorder),
-                borderRadius: BorderRadius.circular(10),
+                color: sel || b['main'] == true ? p.selected : null,
+                border: sel || b['main'] == true
+                    ? Border.all(color: p.primary, width: sel ? 1.5 : 1)
+                    : Border(bottom: BorderSide(color: p.border)),
               ),
               child: Wrap(
                 crossAxisAlignment: WrapCrossAlignment.center,
@@ -6677,7 +6824,7 @@ class _NewThingStepState extends State<_NewThingStep> {
           decoration: BoxDecoration(
             color: p.selected,
             border: Border.all(color: p.primary),
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.zero,
           ),
           child: Row(
             children: [
@@ -6721,13 +6868,13 @@ class _NewThingStepState extends State<_NewThingStep> {
         const SizedBox(height: 6),
         InkWell(
           onTap: () => setState(() => _treesOpen = !treesOpen),
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.zero,
           child: Container(
             padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
             decoration: BoxDecoration(
               color: p.fieldFill,
               border: Border.all(color: treesOpen ? p.primary : p.fieldBorder),
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.zero,
             ),
             child: Row(
               children: [
@@ -6775,7 +6922,7 @@ class _NewThingStepState extends State<_NewThingStep> {
       decoration: BoxDecoration(
         color: current ? p.selected : p.fieldFill,
         border: Border.all(color: current ? p.primary : p.fieldBorder),
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.zero,
       ),
       child: Row(
         children: [
@@ -6878,7 +7025,7 @@ class _WallHeightNote extends StatelessWidget {
                   const SizedBox(height: 6),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-                    decoration: BoxDecoration(color: const Color(0x33F5B400), borderRadius: BorderRadius.circular(8)),
+                    decoration: const BoxDecoration(color: Color(0x33F5B400)),
                     child: Text(t.wallHeightMapNoteFor(u.round(m, Measure.length)), style: TextStyle(fontSize: 12.5, color: p.text)),
                   ),
                 ],
