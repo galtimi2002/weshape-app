@@ -403,6 +403,10 @@ class AppStrings {
     required this.generatorFuelQ,
     required this.generatorPriceLitreQ,
     required this.generatorPriceGallonQ,
+    required this.generatorFuelTypeQ,
+    required this.fuelDiesel,
+    required this.fuelPetrol,
+    required this.generatorFuelUnknownNote,
     required this.unitLitre,
     required this.unitGallon,
     required this.balconyNotDrawn,
@@ -1456,6 +1460,12 @@ class AppStrings {
   final String generatorFuelQ;
   final String generatorPriceLitreQ;
   final String generatorPriceGallonQ;
+
+  /// What the generator runs on: diesel, petrol or "I don't know" (KAN-216, Gál Timea, 2026-12-19).
+  final String generatorFuelTypeQ;
+  final String fuelDiesel;
+  final String fuelPetrol;
+  final String generatorFuelUnknownNote;
 
   /// The word for the unit, shown after its symbol: "l (litre)", "gal (gallon)" (Gál Timea, 2026-12-04).
   final String unitLitre;

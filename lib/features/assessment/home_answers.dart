@@ -648,6 +648,10 @@ class HomeAnswers extends ChangeNotifier {
   /// 'litre' or 'gallon', as the price was given.
   String? generatorFuelPriceUnit;
 
+  /// What the generator runs on: 'diesel', 'petrol' or 'unknown' (KAN-216, Gál Timea, 2026-12-19). The
+  /// backend counts 'unknown' (and older answers without it) as petrol and says so in the report.
+  String? generatorFuelType;
+
   /// One bottle's size in [bottleUnit]: as written on it (26 L, 11 kg).
   double? bottleSize;
   BottleUnit? bottleUnit;
@@ -3652,6 +3656,7 @@ class HomeAnswers extends ChangeNotifier {
         'generatorFuelPerMonth': generatorFuelPerMonth,
         'generatorFuelPrice': generatorFuelPrice,
         'generatorFuelPriceUnit': generatorFuelPriceUnit,
+        'generatorFuelType': generatorFuelType,
         'bottleSize': bottleSize,
         'bottleUnit': bottleUnit?.name,
         'bottleLitres': bottleLitres?.name,
@@ -3813,6 +3818,7 @@ class HomeAnswers extends ChangeNotifier {
     generatorFuelPerMonth = (j['generatorFuelPerMonth'] as num?)?.toDouble();
     generatorFuelPrice = (j['generatorFuelPrice'] as num?)?.toDouble();
     generatorFuelPriceUnit = j['generatorFuelPriceUnit'] as String?;
+    generatorFuelType = j['generatorFuelType'] as String?;
     bottleSize = (j['bottleSize'] as num?)?.toDouble();
     bottleUnit = _enum(BottleUnit.values, j['bottleUnit']);
     bottleLitres = _enum(BottleLitres.values, j['bottleLitres']);

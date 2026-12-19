@@ -3077,7 +3077,8 @@ class _FuelsStepState extends State<_FuelsStep> {
                 a.bottlePrice != null &&
                 a.bottleSize != null &&
                 (bottleUnit != BottleUnit.litre || a.bottleLitres != null))) &&
-        (!a.sources.contains(Source.generator) || (a.generatorFuelPerMonth != null && a.generatorFuelPrice != null));
+        (!a.sources.contains(Source.generator) ||
+            (a.generatorFuelType != null && a.generatorFuelPerMonth != null && a.generatorFuelPrice != null));
     // Once something is filled in, what is still needed to go on is outlined in red (Gál Timea,
     // 2026-12-04: it was not clear why "Continue" did not go).
     final started = [
@@ -3278,7 +3279,25 @@ class _FuelsStepState extends State<_FuelsStep> {
           row(t.bottlePriceQ, a.bottlePrice, currency, (v) => a.update((x) => x.bottlePrice = v), money: true),
         ])),
         // A generator: what its fuel costs a month (Gál Timea, 2026-12-04).
-        if (a.sources.contains(Source.generator)) _FuelCard('generator', t.srcGenerator, (a.generatorFuelPerMonth != null && a.generatorFuelPrice != null), Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        if (a.sources.contains(Source.generator)) _FuelCard('generator', t.srcGenerator, (a.generatorFuelType != null && a.generatorFuelPerMonth != null && a.generatorFuelPrice != null), Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          // What it runs on, first: diesel, petrol or "I don't know", which the backend counts as petrol
+          // and says so in the report (KAN-216, Gál Timea, 2026-12-19, sketch 5).
+          SubQuestion(t.generatorFuelTypeQ),
+          ChoiceChips<String>(
+            values: const ['diesel', 'petrol', 'unknown'],
+            label: (v) => switch (v) {
+              'diesel' => t.fuelDiesel,
+              'petrol' => t.fuelPetrol,
+              _ => t.dontKnow,
+            },
+            selected: a.generatorFuelType,
+            onSelect: (v) => a.update((x) => x.generatorFuelType = v),
+          ),
+          if (a.generatorFuelType == 'unknown') ...[
+            const SizedBox(height: 6),
+            Text(t.generatorFuelUnknownNote, style: TextStyle(fontSize: 13, color: context.palette.muted)),
+          ],
+          const SizedBox(height: 22),
           row(t.generatorFuelQ, a.generatorFuelPerMonth, currency, (v) => a.update((x) => x.generatorFuelPerMonth = v),
               money: true),
           // And what a litre (a gallon with US units) costs, so we know how much it burns (Gál Timea, 2026-12-04).
