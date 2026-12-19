@@ -3574,6 +3574,11 @@ class HomeAnswers extends ChangeNotifier {
         'area': area,
         // Within what the backend takes, like the area: a very small flat still counts as 10 m².
         'areaWanted': fromSurvey ? heatedWantM2.round().clamp(10, 4000) : null,
+        // The drawn home's parts, so the backend can weigh a heated basement (0.6) and attic (1.0) apart from the
+        // floors lived on (KAN-215, Gál Timea, 2026-12-19).
+        'livingM2': fromSurvey && !noPlot ? livingM2.round() : null,
+        'cellarM2': fromSurvey && !noPlot && cellar == true ? houseFootprintM2.round() : null,
+        'atticAreaM2': fromSurvey && hasAttic ? atticAreaM2.round() : null,
         'cellar': cellar,
         'carHave': carHave,
         'carKmYear': carKmYear,

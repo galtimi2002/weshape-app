@@ -50,9 +50,14 @@ void main() {
     expect(a.area, closeTo(240, 6));
     expect(a.heatedWantM2, closeTo(296, 8)); // and the attic
     expect(a.toJson()['areaWanted'], closeTo(296, 8));
+    // The parts go too, for the basement and attic in the heating (KAN-215).
+    expect(a.toJson()['livingM2'], closeTo(160, 4));
+    expect(a.toJson()['cellarM2'], closeTo(80, 2));
+    expect(a.toJson()['atticAreaM2'], closeTo(56, 2));
     a.setAtticHeat(ExtraHeat.no);
     a.setCellar(false);
     expect(a.heatedWantM2, closeTo(160, 4));
+    expect(a.toJson()['cellarM2'], isNull);
     a.dispose();
   });
 
