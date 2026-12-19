@@ -104,7 +104,11 @@ void main() {
       );
       final bytes = await api.reportPdf('WSE-2026-11-00417');
       expect(sent.method, 'GET');
-      expect(sent.url.toString(), 'http://api.test/api/v1/assessments/WSE-2026-11-00417/report.pdf');
+      expect(sent.url.path, '/api/v1/assessments/WSE-2026-11-00417/report.pdf');
+      // The person's own day goes with it, so the report is dated by it (KAN-345).
+      final now = DateTime.now();
+      String two(int v) => v.toString().padLeft(2, '0');
+      expect(sent.url.queryParameters['today'], '${now.year}-${two(now.month)}-${two(now.day)}');
       expect(sent.headers['Accept'], 'application/pdf');
       expect(bytes, pdf);
     });

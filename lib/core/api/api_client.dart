@@ -179,7 +179,7 @@ class ApiClient {
   /// (GET /api/v1/assessments/{number}/report.pdf). Making it can take a while, so it gets the
   /// cold-start budget.
   Future<Uint8List> reportPdf(String reportNumber) async {
-    final response = await _raw('GET', '/api/v1/assessments/${Uri.encodeComponent(reportNumber)}/report.pdf',
+    final response = await _raw('GET', '/api/v1/assessments/${Uri.encodeComponent(reportNumber)}/report.pdf?today=${_today()}',
         accept: 'application/pdf', timeout: AppConfig.coldStartTimeout);
     return response.bodyBytes;
   }
@@ -194,9 +194,17 @@ class ApiClient {
   /// Makes the report of an updated (PREMIUM2) assessment again with today's data; the new one replaces
   /// the stored one (POST /api/v1/assessments/{number}/report/regenerate).
   Future<Uint8List> regenerateReport(String reportNumber) async {
-    final response = await _raw('POST', '/api/v1/assessments/${Uri.encodeComponent(reportNumber)}/report/regenerate',
+    final response = await _raw('POST', '/api/v1/assessments/${Uri.encodeComponent(reportNumber)}/report/regenerate?today=${_today()}',
         accept: 'application/pdf', timeout: AppConfig.coldStartTimeout);
     return response.bodyBytes;
+  }
+
+  /// The person's own calendar day (yyyy-MM-dd): the backend dates a report by it, not by the UTC day, so a
+  /// report made just after local midnight is not dated the day before (KAN-345, Gál Timea, 2026-12-19).
+  static String _today([DateTime? now]) {
+    final d = now ?? DateTime.now();
+    String two(int v) => v.toString().padLeft(2, '0');
+    return '${d.year.toString().padLeft(4, '0')}-${two(d.month)}-${two(d.day)}';
   }
 
   Future<dynamic> _send(String method, String path, {Map<String, dynamic>? body}) async {
