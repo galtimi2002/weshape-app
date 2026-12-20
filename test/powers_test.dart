@@ -59,6 +59,12 @@ void main() {
     a.toggleUse(Use.car);
     a.toggleUse(Use.cooling);
     expect(a.newUseCards, [Use.car, Use.cooling]);
+    // Cooking today gets its card too: how often they cook (KAN-340).
+    a.togglePower(Use.cooking, Power.pipedGas);
+    a.toggleUse(Use.cooking);
+    expect(a.uses.contains(Use.cooking), isTrue);
+    expect(a.newUseCards, [Use.car, Use.cooling, Use.cooking]);
+    a.toggleUse(Use.cooking);
     expect(a.newUseDone(Use.car), isFalse);
     a.update((x) => x.carHave = false);
     expect(a.newUseDone(Use.car), isFalse); // only planned: coming soon, no going on

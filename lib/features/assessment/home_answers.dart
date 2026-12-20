@@ -3115,9 +3115,13 @@ class HomeAnswers extends ChangeNotifier {
   /// Ticked to power with green energy and not powered by anything today.
   bool isNewUse(Use u) => uses.contains(u) && (powers[u]?.isEmpty ?? true);
 
-  /// The new uses that have questions of their own (heating and hot water come from the building
-  /// and the people), in the order of their cards.
-  List<Use> get newUseCards => [Use.car, Use.cooling, Use.pool, Use.pumping, Use.cooking].where(isNewUse).toList();
+  /// The uses that have questions of their own (heating and hot water come from the building and the
+  /// people), in the order of their cards: the new ones, and cooking also when it is done today, as how
+  /// often they cook is asked of everyone who cooks (KAN-340, Gál Timea, 2026-12-20).
+  List<Use> get newUseCards => [
+        ...[Use.car, Use.cooling, Use.pool, Use.pumping].where(isNewUse),
+        if (uses.contains(Use.cooking)) Use.cooking,
+      ];
 
   bool get asksNewUses => newUseCards.isNotEmpty;
 
