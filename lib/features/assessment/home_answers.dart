@@ -3371,8 +3371,9 @@ class HomeAnswers extends ChangeNotifier {
 
   bool get heats => uses.contains(Use.heating) || uses.contains(Use.hotWater);
 
-  /// The number of people is what hot water is worked out from: asked only with hot water.
-  bool get asksPeople => uses.contains(Use.hotWater);
+  /// The number of people is what hot water and cooking are worked out from: asked with either (KAN-341,
+  /// Gál Timea, 2026-12-15).
+  bool get asksPeople => uses.contains(Use.hotWater) || uses.contains(Use.cooking);
 
   /// The animals question is answered: something picked, and the numbers each answer needs.
   bool get animalsComplete {

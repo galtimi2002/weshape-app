@@ -328,8 +328,8 @@ class _AssessmentFlowState extends State<AssessmentFlow> {
         // The doors, after the windows (Gál Timea, 2026-12-05).
         'doors',
       ],
-      // Hot water without heating: the building questions are not asked, but the number of people
-      // is what hot water is worked out from.
+      // Hot water or cooking without heating: the building questions are not asked, but the number of
+      // people is what hot water and cooking are worked out from (KAN-341).
       if (a.asksPeople && !a.uses.contains(Use.heating)) 'people',
       if (mains) ...['cuts', 'electricity', 'paid'],
       if (a.sources.contains(Source.pipedGas)) 'gas',
@@ -1716,11 +1716,11 @@ class _BuildingStep extends StatelessWidget {
           FieldLabel(t.floorsLabel),
           ChoiceChips<int>(values: const [1, 2, 3], label: (v) => v == 3 ? '3+' : '$v', selected: a.floors, onSelect: a.setFloors),
         ],
-        // The number of people is what hot water is worked out from: asked only with hot water.
+        // The number of people is what hot water and cooking are worked out from (KAN-341).
         if (a.asksPeople) ...[
           _gap,
           FieldLabel(t.peopleLabel),
-          _PeopleChips(answers: a),
+          _PeopleField(answers: a),
         ],
       ],
     );
@@ -1786,7 +1786,7 @@ extension on _BuildingStep {
         if (a.asksPeople) ...[
           _gap,
           FieldLabel(t.peopleShortQ),
-          _PeopleChips(answers: a),
+          _PeopleField(answers: a),
         ],
         if (!a.noPlot) ...[
           _gap,
@@ -1984,21 +1984,19 @@ class _NewUsesStepState extends State<_NewUsesStep> {
   }
 }
 
-class _PeopleChips extends StatelessWidget {
-  const _PeopleChips({required this.answers});
+class _PeopleField extends StatelessWidget {
+  const _PeopleField({required this.answers});
 
   final HomeAnswers answers;
 
   @override
-  Widget build(BuildContext context) => ChoiceChips<int>(
-        values: const [1, 2, 3, 4, 5],
-        label: (v) => v == 5 ? '5+' : '$v',
-        selected: answers.people,
-        onSelect: (v) => answers.update((x) => x.people = v),
+  Widget build(BuildContext context) => PeopleCount(
+        value: answers.people,
+        onChanged: (v) => answers.update((x) => x.people = v),
       );
 }
 
-/// Hot water without heating: only the number of people of the building questions.
+/// Hot water or cooking without heating: only the number of people of the building questions.
 class _PeopleStep extends StatelessWidget {
   const _PeopleStep({required this.answers, required this.nav});
 
@@ -2013,7 +2011,7 @@ class _PeopleStep extends StatelessWidget {
       title: t.peopleTitle,
       note: t.notePeople,
       canContinue: answers.people != null,
-      children: [_PeopleChips(answers: answers)],
+      children: [_PeopleField(answers: answers)],
     );
   }
 }
@@ -6705,12 +6703,17 @@ class _NewThingStepState extends State<_NewThingStep> {
                   ),
                     ],
                   ),
-                  // Levels (rows of windows) × 3 m, or the height itself; not for one gone.
+                  // Levels (rows of windows) × 3 m, or the height itself; not for one gone. Wraps onto a
+                  // second line where the labels are long or the screen is narrow (it overflowed by 5 px);
+                  // each label stays with its field.
                   if (!gone)
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
+                  Wrap(
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    runSpacing: 6,
                     children: [
-                  if (!tree) ...[
+                  if (!tree) Padding(
+                    padding: const EdgeInsetsDirectional.only(end: 12),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
                   Text(t.floorsLabel, style: TextStyle(fontSize: 12, color: p.muted)),
                   const SizedBox(width: 6),
                   NumberField(
@@ -6728,9 +6731,10 @@ class _NewThingStepState extends State<_NewThingStep> {
                       });
                     },
                   ),
-                  const SizedBox(width: 12),
-                  ],
+                    ]),
+                  ),
                   // Their own building: the walls' height, the roof apart (Gál Timea, 2026-12-05).
+                  Row(mainAxisSize: MainAxisSize.min, children: [
                   Text(b['main'] == true && !tree ? t.wallHeightLabel : t.heightLabel, style: TextStyle(fontSize: 12, color: p.muted)),
                   const SizedBox(width: 8),
                   Focus(
@@ -6767,6 +6771,7 @@ class _NewThingStepState extends State<_NewThingStep> {
                     },
                   ),
                   ),
+                  ]),
                     ],
                   ),
                   // Their own building: what the height is, with a picture (Gál Timea, 2026-12-05).

@@ -665,6 +665,128 @@ class SubQuestion extends StatelessWidget {
   }
 }
 
+/// How many people live there (KAN-341, Gál Timea, 2026-12-15; look: sketch 9, 2026-12-20): a white row,
+/// the label on the left, minus, a number that can be typed, and plus on the right. From 1 to [max]; a larger number typed
+/// becomes [max] (the backend's limit too). Above [warnAbove] a yellow note asks whether it is right, but
+/// the person can go on.
+class PeopleCount extends StatefulWidget {
+  const PeopleCount({super.key, required this.value, required this.onChanged});
+
+  static const int max = 30;
+  static const int warnAbove = 20;
+
+  final int? value;
+  final ValueChanged<int?> onChanged;
+
+  @override
+  State<PeopleCount> createState() => _PeopleCountState();
+}
+
+class _PeopleCountState extends State<PeopleCount> {
+  late final TextEditingController _controller = TextEditingController(text: widget.value?.toString() ?? '');
+
+  @override
+  void didUpdateWidget(PeopleCount oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final shown = int.tryParse(_controller.text);
+    if (widget.value != shown) _controller.text = widget.value?.toString() ?? '';
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _set(int? v) {
+    _controller.text = v?.toString() ?? '';
+    widget.onChanged(v);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final t = context.t;
+    final v = widget.value;
+    // Sketch 9 (Gál Timea, 2026-12-20): a white row, the label on the left, minus, number and plus on the right.
+    Widget button(IconData icon, String tip, VoidCallback? onPressed) => IconButton.outlined(
+          icon: Icon(icon, size: 18),
+          tooltip: tip,
+          onPressed: onPressed,
+          style: IconButton.styleFrom(
+            minimumSize: const Size(40, 40),
+            fixedSize: const Size(40, 40),
+            foregroundColor: p.primary,
+            side: BorderSide(color: p.border),
+          ),
+        );
+    final number = SizedBox(
+      width: 44,
+      child: TextField(
+        controller: _controller,
+        textAlign: TextAlign.center,
+        keyboardType: TextInputType.number,
+        inputFormatters: [
+          FilteringTextInputFormatter.digitsOnly,
+          LengthLimitingTextInputFormatter(3),
+          // More than the maximum becomes the maximum (Gál Timea, 2026-12-15).
+          TextInputFormatter.withFunction((old, value) {
+            final n = int.tryParse(value.text);
+            if (n == null || n <= PeopleCount.max) return value;
+            const text = '${PeopleCount.max}';
+            return const TextEditingValue(text: text, selection: TextSelection.collapsed(offset: text.length));
+          }),
+        ],
+        style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600, color: p.text),
+        decoration: const InputDecoration(
+          isDense: true,
+          hintText: '–',
+          filled: false,
+          border: InputBorder.none,
+          enabledBorder: InputBorder.none,
+          focusedBorder: InputBorder.none,
+          contentPadding: EdgeInsets.symmetric(vertical: 6),
+        ),
+        onChanged: (text) {
+          final n = int.tryParse(text);
+          widget.onChanged(n == null || n < 1 ? null : n);
+        },
+      ),
+    );
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 420),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            padding: const EdgeInsetsDirectional.fromSTEB(14, 8, 10, 8),
+            decoration: BoxDecoration(
+              color: p.surface,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: p.border),
+            ),
+            child: Row(
+              children: [
+                Icon(Icons.people_outline_rounded, size: 20, color: p.green),
+                const SizedBox(width: 10),
+                Expanded(child: Text(t.peopleRow, style: TextStyle(fontSize: 15, color: p.text))),
+                button(Icons.remove_rounded, t.peopleFewer, v != null && v > 1 ? () => _set(v - 1) : null),
+                const SizedBox(width: 6),
+                number,
+                const SizedBox(width: 6),
+                button(Icons.add_rounded, t.peopleMore,
+                    v == null || v < PeopleCount.max ? () => _set(v == null ? 1 : v + 1) : null),
+              ],
+            ),
+          ),
+          if (v != null && v > PeopleCount.warnAbove) FieldWarning(t.peopleManyWarn),
+        ],
+      ),
+    );
+  }
+}
+
 /// A warning under a field ("This is very high for a home").
 class FieldWarning extends StatelessWidget {
   const FieldWarning(this.text, {super.key, this.action, this.onAction});

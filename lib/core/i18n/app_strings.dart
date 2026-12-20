@@ -828,6 +828,10 @@ class AppStrings {
     required this.whyLabel,
     required this.peopleTitle,
     required this.notePeople,
+    required this.peopleManyWarn,
+    required this.peopleFewer,
+    required this.peopleMore,
+    required this.peopleRow,
     required this.matLabel,
     required this.matHint,
     required this.matBrick,
@@ -1967,6 +1971,16 @@ class AppStrings {
   final String whyLabel;
   final String peopleTitle;
   final String notePeople;
+
+  /// Above 20 people (KAN-341, Gál Timea, 2026-12-15).
+  final String peopleManyWarn;
+
+  /// The minus and plus buttons of the number of people, for screen readers.
+  final String peopleFewer;
+  final String peopleMore;
+
+  /// The short label on the left of the people row (sketch 9, Gál Timea, 2026-12-20).
+  final String peopleRow;
   final String matLabel;
   final String matHint;
   final String matBrick;

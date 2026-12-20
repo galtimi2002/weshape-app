@@ -51,6 +51,55 @@ void main() {
     SharedPreferences.setMockInitialValues(<String, Object>{});
   });
 
+  group('people (KAN-341)', () {
+    /// The field with its value kept, as the questionnaire keeps it.
+    Widget field(List<int?> saved, {int? start}) {
+      int? value = start;
+      return StatefulBuilder(
+        builder: (context, setState) => PeopleCount(
+          value: value,
+          onChanged: (v) => setState(() {
+            value = v;
+            saved.add(v);
+          }),
+        ),
+      );
+    }
+
+    testWidgets('more than 30 typed becomes 30', (tester) async {
+      final saved = <int?>[];
+      await _pump(tester, field(saved));
+      await tester.enterText(find.byType(TextField), '45');
+      await tester.pump();
+      expect(saved.last, 30);
+      expect(find.text('30'), findsOneWidget);
+    });
+
+    testWidgets('plus from empty gives 1, minus stops at 1, plus stops at 30', (tester) async {
+      final saved = <int?>[];
+      await _pump(tester, field(saved));
+      await tester.tap(find.byTooltip('One person more'));
+      await tester.pump();
+      expect(saved.last, 1);
+      await tester.tap(find.byTooltip('One person fewer'));
+      await tester.pump();
+      expect(saved, [1]);
+
+      final top = <int?>[];
+      await _pump(tester, field(top, start: 30));
+      await tester.tap(find.byTooltip('One person more'));
+      await tester.pump();
+      expect(top, isEmpty);
+    });
+
+    testWidgets('above 20 a note asks whether it is right; 20 has none', (tester) async {
+      await _pump(tester, PeopleCount(value: 21, onChanged: (_) {}));
+      expect(find.text('Are you sure this many people live here?'), findsOneWidget);
+      await _pump(tester, PeopleCount(value: 20, onChanged: (_) {}));
+      expect(find.text('Are you sure this many people live here?'), findsNothing);
+    });
+  });
+
   group('areas', () {
     testWidgets('sq ft typed in US units is saved as m²', (tester) async {
       double? saved;

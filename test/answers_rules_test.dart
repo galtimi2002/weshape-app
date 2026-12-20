@@ -113,11 +113,13 @@ void main() {
     });
   });
 
-  test('people are asked only with hot water', () {
+  test('people are asked with hot water or cooking (KAN-341)', () {
     final a = HomeAnswers();
     a.uses = {Use.heating};
     expect(a.asksPeople, isFalse);
     a.uses = {Use.hotWater};
+    expect(a.asksPeople, isTrue);
+    a.uses = {Use.cooking};
     expect(a.asksPeople, isTrue);
     a.dispose();
   });
