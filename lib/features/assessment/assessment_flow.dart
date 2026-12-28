@@ -4792,10 +4792,13 @@ class _KeepWhy extends StatelessWidget {
 /// narrow ones, with the buttons at the bottom), the map free to use wherever the panels leave
 /// room.
 class _OverMapPage extends StatefulWidget {
-  const _OverMapPage({super.key, required this.question, required this.buttons});
+  const _OverMapPage({super.key, required this.question, required this.buttons, this.notice});
 
   final List<Widget> question;
   final Widget buttons;
+
+  /// What to do on the map now, written on the map itself, where nobody misses it.
+  final String? notice;
 
   @override
   State<_OverMapPage> createState() => _OverMapPageState();
@@ -4913,6 +4916,8 @@ class _OverMapPageState extends State<_OverMapPage> {
                   const EdgeInsets.fromLTRB(40, 36, 32, 24)),
             ),
             Positioned(left: width, top: 0, bottom: 0, child: fade(Alignment.centerLeft, width: _fade)),
+            if (widget.notice case final String notice)
+              Positioned(left: width + _fade, right: 12, top: 20, child: Center(child: _MapNotice(notice))),
           ],
         );
       }
@@ -4936,6 +4941,9 @@ class _OverMapPageState extends State<_OverMapPage> {
                 children: [
                   Flexible(child: panel(_first, question, EdgeInsets.fromLTRB(side, phone ? 14 : 28, side, 6))),
                   fade(Alignment.topCenter, height: _fade),
+                  if (widget.notice case final String notice when !typing)
+                    // Right under the question, half over its soft edge: the map stays free below.
+                    Transform.translate(offset: const Offset(0, -_fade / 2), child: Center(child: _MapNotice(notice))),
                 ],
               ),
             ),
@@ -4959,6 +4967,57 @@ class _OverMapPageState extends State<_OverMapPage> {
         ],
       );
     });
+  }
+}
+
+/// What to do on the map, written on it, with the rings of "Assess this place" growing out of it so it
+/// catches the eye (KAN-347, Gál Timea, 2026-12-28). Taps go through it to the map.
+class _MapNotice extends StatelessWidget {
+  const _MapNotice(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final fill = dark ? const Color(0xFF9DB8E6) : const Color(0xFF1E3A6E);
+    final ink = dark ? const Color(0xFF0F141C) : Colors.white;
+    return IgnorePointer(
+      child: Semantics(
+        liveRegion: true,
+        // Pops up: a little smaller at first.
+        child: TweenAnimationBuilder<double>(
+          key: ValueKey(text),
+          tween: Tween(begin: 0.85, end: 1),
+          duration: const Duration(milliseconds: 350),
+          curve: Curves.easeOutBack,
+          builder: (context, v, child) => Transform.scale(scale: v, child: child),
+          child: Beckon(
+            colors: dark ? [fill, const Color(0xFF5F86C9), p.surface] : [fill, const Color(0xFF6F9BE0), const Color(0xFFC9D1DE)],
+            child: Container(
+              constraints: const BoxConstraints(maxWidth: 440),
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+              decoration: BoxDecoration(
+                color: fill,
+                borderRadius: BorderRadius.circular(40),
+                boxShadow: const [BoxShadow(color: Color(0x50102040), blurRadius: 24, offset: Offset(0, 8), spreadRadius: -6)],
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.touch_app_rounded, size: 24, color: ink),
+                  const SizedBox(width: 10),
+                  Flexible(
+                    child: Text(text, style: TextStyle(fontSize: 15.5, height: 1.3, fontWeight: FontWeight.w700, color: ink)),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }
 
@@ -5977,12 +6036,18 @@ class _NewThingStepState extends State<_NewThingStep> {
     );
   }
 
-  Widget _card(String name, {required List<Widget> question, required Widget buttons}) => AnimatedSwitcher(
+  /// Only how to draw goes on the map; the rest of the hint shows beside it once something is drawn.
+  static String _firstSentence(String text) {
+    final end = RegExp(r'[.।။።۔](\s|$)|。').firstMatch(text);
+    return end == null ? text : text.substring(0, end.start + 1);
+  }
+
+  Widget _card(String name, {required List<Widget> question, required Widget buttons, String? notice}) => AnimatedSwitcher(
         duration: _turn,
         switchInCurve: Curves.easeOutCubic,
         switchOutCurve: Curves.easeInCubic,
         layoutBuilder: (current, previous) => Stack(fit: StackFit.expand, children: [...previous, if (current != null) current]),
-        child: _OverMapPage(key: ValueKey(name), question: question, buttons: buttons),
+        child: _OverMapPage(key: ValueKey(name), question: question, buttons: buttons, notice: notice),
       );
 
   /// "The address is wrong" was pressed: the address is typed again here (KAN-347).
@@ -6035,6 +6100,13 @@ class _NewThingStepState extends State<_NewThingStep> {
     if (!a.pinDone) {
       return _card(
         'pin',
+        notice: a.aroundLoading
+            ? null
+            : a.aroundChoosing
+                ? t.pinMoveHint
+                : a.drawingHome && a.drawnHome == null
+                    ? _firstSentence(phone ? t.newDrawHintTouch : t.newDrawHint)
+                    : null,
         question: [
           _Progress(nav: nav),
           SizedBox(height: phone ? 12 : 18),
@@ -6234,7 +6306,6 @@ class _NewThingStepState extends State<_NewThingStep> {
   /// the neighbour's. "Everything is right" only with a building marked as theirs.
   List<Widget> _pinCheck(BuildContext context, HomeAnswers a) {
     final t = context.t;
-    final p = context.palette;
     final busy = a.aroundChoosing || _typingAddress || a.drawingHome;
     final answers = [
       if (a.mainBuilding != null && a.drawnHome == null)
@@ -6326,23 +6397,11 @@ class _NewThingStepState extends State<_NewThingStep> {
           );
         },
       ),
+      // What to tap is written on the map itself.
       if (a.aroundChoosing)
-        Padding(
-          padding: const EdgeInsets.only(top: 10),
-          child: Row(
-            children: [
-              Icon(Icons.touch_app_rounded, size: 20, color: p.primary),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(t.pinMoveHint,
-                    style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: p.text)),
-              ),
-              TextButton(
-                onPressed: () => a.update((x) => x.aroundChoosing = false),
-                child: Text(t.cancel),
-              ),
-            ],
-          ),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: TextButton(onPressed: () => a.update((x) => x.aroundChoosing = false), child: Text(t.cancel)),
         ),
       if (_typingAddress) ...[
         const SizedBox(height: 14),
@@ -6370,7 +6429,9 @@ class _NewThingStepState extends State<_NewThingStep> {
     return [
       const SizedBox(height: 14),
       if (a.drawingHome) ...[
-        Text(phone ? t.newDrawHintTouch : t.newDrawHint, style: TextStyle(fontSize: 13.5, color: p.text)),
+        // Before the first line the same is written on the map itself.
+        if (drawn != null)
+          Text(phone ? t.newDrawHintTouch : t.newDrawHint, style: TextStyle(fontSize: 13.5, color: p.text)),
         // A part drawn apart from the others is not taken: it must be one building.
         if (a.homePartApart) _Unsure(t.homePartApart),
       ],

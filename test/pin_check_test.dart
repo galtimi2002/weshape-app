@@ -152,7 +152,11 @@ void main() {
     final a = answers(building: true);
     await pump(tester, a, const Size(420, 900));
     await press(tester, t.pinWrong);
-    expect(find.text(t.pinMoveHint).hitTestable(), findsOneWidget);
+    // Written on the map, in sight without scrolling: under the question, over the buttons.
+    final notice = tester.getRect(find.text(t.pinMoveHint));
+    expect(notice.top, greaterThan(tester.getRect(find.text(t.pinWrongDo)).bottom));
+    expect(notice.bottom, lessThan(tester.getRect(find.text(next)).top));
+    expect(notice.left >= 0 && notice.right <= 420, isTrue);
     expect(find.text(t.pinGood), findsNothing);
     await press(tester, t.cancel);
     expect(a.aroundChoosing, isFalse);
