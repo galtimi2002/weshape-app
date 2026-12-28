@@ -621,7 +621,10 @@ class _ResourceMapState extends State<ResourceMap> {
       _moreAt = null;
       _moreFound = null;
       _moreTrees = null;
-      _reportPeek();
+      // After this frame: it tells the assessment, which must not change while it is being built.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && widget.peek != null && _moreAt == null) _reportPeek();
+      });
       return;
     }
     if (listEquals(at, _moreAt)) return;

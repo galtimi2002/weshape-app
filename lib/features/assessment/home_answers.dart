@@ -1832,8 +1832,64 @@ class HomeAnswers extends ChangeNotifier {
 
   void confirmPin() => _pinGoodFor = mainBuilding?['id'] as String?;
 
-  /// "I'll draw it" was pressed after "Everything is right": the last one pressed is their answer.
-  void unconfirmPin() => _pinGoodFor = null;
+  /// The map's building that was theirs before they drew one: theirs again when the drawing is put
+  /// away. Not saved.
+  Map<String, dynamic>? _mapHome;
+
+  /// The drawing put away when another answer was pressed ([putDrawingAway]). Not saved.
+  Map<String, dynamic>? _awayDrawing;
+
+  /// What had been taken off the map under that drawing.
+  Set<String> _awayGone = const {};
+
+  /// The map has a building at the pin, also while a drawn one stands in its place.
+  bool get mapHasHome => drawnHome == null ? mainBuilding != null : _mapHome != null;
+
+  /// Another answer than "I'll draw it" was pressed: the drawing goes off the map (Gál Timea,
+  /// 2026-12-28), what was taken off under it comes back, and the map's building is theirs again. It
+  /// is not lost: [bringDrawingBack], until the pin moves.
+  void putDrawingAway() {
+    endDrawingHome();
+    final drawn = drawnHome;
+    if (drawn == null) return;
+    // What stands under the drawing: found as if nothing had been taken off the map.
+    final goneAround = {for (final b in around) if (b['gone'] == true) b['id'] as String};
+    final goneTrees = {...smallTreesGone};
+    for (final b in around) {
+      b.remove('gone');
+    }
+    smallTreesGone.clear();
+    final under = {for (final (id, _, _) in drawnHomeCovers) id};
+    smallTreesGone.addAll(goneTrees.difference(under));
+    final home = _mapHome;
+    around = [
+      if (home != null && !around.any((b) => b['id'] == home['id'])) {...home, 'main': true},
+      for (final b in around)
+        if (b['id'] != drawnHomeId)
+          {
+            ...b,
+            if (b['kind'] != 'tree') 'main': b['id'] == home?['id'],
+            if (goneAround.contains(b['id']) && !under.contains(b['id']) && b['id'] != home?['id']) 'gone': true,
+          },
+    ];
+    aroundMine = home?['id'] as String?;
+    aroundPicked = null;
+    _awayDrawing = drawn;
+    _awayGone = under.intersection({...goneAround, ...goneTrees});
+  }
+
+  /// The drawing put away is theirs again ("I'll draw it" pressed once more, or "Cancel"). False when
+  /// there is none.
+  bool bringDrawingBack() {
+    final drawn = _awayDrawing;
+    if (drawn == null) return false;
+    final gone = _awayGone;
+    _placeDrawnHome(drawn);
+    for (final id in gone) {
+      setAroundGone(id, true);
+    }
+    return true;
+  }
 
   /// Their home is found: the building marked is confirmed, or theirs is drawn.
   bool get pinSettled => !drawingHome && !aroundChoosing && (pinGood || drawnHome != null);
@@ -1861,6 +1917,7 @@ class HomeAnswers extends ChangeNotifier {
 
   /// "My building isn't on the map": from now on a drag draws it.
   void startDrawingHome() {
+    _awayDrawing = null;
     drawingHome = true;
     aroundChoosing = false;
   }
@@ -1927,7 +1984,7 @@ class HomeAnswers extends ChangeNotifier {
 
   /// "Draw it again": the drawing goes, and a drag draws it anew (the map stays where it is).
   void redrawHome() {
-    _pinGoodFor = null;
+    _awayDrawing = null;
     around = [for (final b in around) if (b['id'] != drawnHomeId) b];
     if (aroundMine == drawnHomeId) aroundMine = null;
     drawingHome = true;
@@ -2115,6 +2172,12 @@ class HomeAnswers extends ChangeNotifier {
     final set = (entry['heightSetM'] as num?)?.toDouble();
     entry['heightM'] = set ?? (n != null && n > 0 ? n * levelM : levelM);
     entry['main'] = true;
+    if (drawnHome == null) {
+      final home = mainBuilding;
+      _mapHome = home == null ? null : ({...home}..remove('gone'));
+    }
+    _awayDrawing = null;
+    _pinGoodFor = null;
     around = [
       entry,
       for (final b in around)
@@ -2918,6 +2981,7 @@ class HomeAnswers extends ChangeNotifier {
     aroundMine = id;
     aroundPicked = null;
     _pinGoodFor = id == drawnHomeId ? null : id;
+    if (id != drawnHomeId) _awayDrawing = null;
     aroundChoosing = false;
   }
 
@@ -2932,6 +2996,8 @@ class HomeAnswers extends ChangeNotifier {
     aroundMine = null;
     aroundPicked = null;
     _pinGoodFor = null;
+    _awayDrawing = null;
+    _mapHome = null;
     aroundChoosing = false;
   }
 
@@ -3590,6 +3656,8 @@ class HomeAnswers extends ChangeNotifier {
   void reset() {
     _pinGoodFor = null;
     _pinDoneFor = null;
+    _awayDrawing = null;
+    _mapHome = null;
     final fresh = HomeAnswers();
     _fromJson(jsonDecode(jsonEncode(fresh.toJson())) as Map<String, dynamic>);
     fresh.dispose();

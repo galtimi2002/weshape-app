@@ -222,21 +222,75 @@ void main() {
     await press(tester, t.back);
     await tester.pump(const Duration(seconds: 1));
     expect(marked(tester), [t.pinRight]);
-    // Whichever way they go on with the drawn one, that answer, and only that, is marked when they come back.
-    for (final answer in [t.pinGood, t.pinRight, t.pinGood]) {
-      await press(tester, answer);
-      await tester.pump(const Duration(seconds: 1));
-      expect(a.pinDone, isTrue, reason: 'back on the first card, the drawn one can be kept');
-      await press(tester, t.back);
-      await tester.pump(const Duration(seconds: 1));
-      expect(marked(tester), [answer]);
-    }
-    await press(tester, t.pinGood);
+    expect(find.text(t.pinGood), findsNothing, reason: 'the map has no building here');
+    await press(tester, t.pinRight);
     await tester.pump(const Duration(seconds: 1));
+    expect(a.pinDone, isTrue, reason: 'the drawn one is kept');
 
     await press(tester, t.gardenDrawAgain);
     await tester.pump(const Duration(seconds: 1));
     expect(find.text(t.pinQ), findsOneWidget, reason: 'drawing again is on the first card');
+  });
+
+  testWidgets('another answer takes the drawing off the map; "I\'ll draw it" or Cancel brings it back', (tester) async {
+    final a = answers(building: true);
+    await pump(tester, a, const Size(980, 1600));
+    Future<void> comeBack() async {
+      await tester.pump(const Duration(seconds: 1));
+      await press(tester, t.back);
+      await tester.pump(const Duration(seconds: 1));
+    }
+
+    await press(tester, t.pinRight);
+    // Over the map's building, which is then taken off.
+    a.update((x) => x.setDrawnHome([
+          [lat, lon],
+          [lat, lon + 0.0002],
+          [lat + 0.0002, lon + 0.0002],
+          [lat + 0.0002, lon],
+        ]));
+    a.update((x) => x.setAroundGone('b0', true));
+    await tester.pump();
+    await press(tester, t.newDrawDone);
+    await comeBack();
+    expect(a.drawnHome, isNotNull);
+    expect(marked(tester), [t.pinRight]);
+
+    // Everything is right: the map's building is theirs, the drawing is gone, nothing is taken off.
+    await press(tester, t.pinGood);
+    expect(a.drawnHome, isNull);
+    expect(a.mainBuilding!['id'], 'b0');
+    expect(a.mainBuilding!['gone'], isNull);
+    await comeBack();
+    expect(a.drawnHome, isNull);
+    expect(marked(tester), [t.pinGood]);
+
+    // Drawing again: the same drawing is back.
+    await press(tester, t.pinRight);
+    expect(a.drawnHome, isNotNull);
+    await comeBack();
+    expect(marked(tester), [t.pinRight]);
+
+    // Moving the pin or typing the address: off the map, and Cancel brings it back.
+    for (final answer in [t.pinWrong, t.addressWrong]) {
+      await press(tester, answer);
+      expect(a.drawnHome, isNull, reason: answer);
+      expect(marked(tester), [answer]);
+      await press(tester, t.cancel);
+      expect(a.drawnHome, isNotNull, reason: answer);
+      expect(marked(tester), [t.pinRight]);
+      expect(a.drawnHomeCovers, isEmpty, reason: 'what was taken off under it stays off');
+    }
+
+    // Moved for good: the drawing does not come back.
+    await press(tester, t.pinWrong);
+    a.update((x) => x.makeMine('b0'));
+    await tester.pump();
+    expect(a.drawnHome, isNull);
+    expect(marked(tester), [t.pinGood]);
+    await press(tester, t.pinRight);
+    expect(a.drawingHome, isTrue, reason: 'a new drawing');
+    await tester.pump(const Duration(seconds: 1));
   });
 
   test('their building tapped on the map is confirmed; a spot without one asks again', () {

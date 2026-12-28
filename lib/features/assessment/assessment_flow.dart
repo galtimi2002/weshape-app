@@ -6316,8 +6316,7 @@ class _NewThingStepState extends State<_NewThingStep> {
     final phone = MediaQuery.sizeOf(context).width < 700;
     final busy = a.aroundChoosing || _typingAddress || a.drawingHome;
     final answers = [
-      // A drawn one too on a laptop: coming back to this card, it is the way on again.
-      if (a.mainBuilding != null && (a.drawnHome == null || (!phone && !a.drawingHome)))
+      if (a.mapHasHome)
         _PinAnswer(
           title: t.pinGood,
           detail: t.pinGoodDo,
@@ -6327,7 +6326,8 @@ class _NewThingStepState extends State<_NewThingStep> {
           onTap: () {
             setState(() => _typingAddress = false);
             a.update((x) {
-              x.endDrawingHome();
+              // Another answer than the drawing: the drawing goes off the map.
+              x.putDrawingAway();
               x.aroundChoosing = false;
               x.confirmPin();
             });
@@ -6342,7 +6342,7 @@ class _NewThingStepState extends State<_NewThingStep> {
         onTap: () {
           setState(() => _typingAddress = false);
           a.update((x) {
-            x.endDrawingHome();
+            x.putDrawingAway();
             x.aroundChoosing = true;
           });
         },
@@ -6351,17 +6351,13 @@ class _NewThingStepState extends State<_NewThingStep> {
         title: t.pinRight,
         detail: t.homeNotOnMap,
         icon: Icons.edit_outlined,
-        selected: a.drawingHome || (!busy && a.drawnHome != null && (phone || !a.pinGood)),
+        selected: a.drawingHome || (!busy && a.drawnHome != null),
         onTap: () {
           setState(() => _typingAddress = false);
           a.update((x) {
             x.aroundChoosing = false;
             // Drawn already: the buttons on the next card change it.
-            if (x.drawnHome == null) {
-              x.startDrawingHome();
-            } else {
-              x.unconfirmPin();
-            }
+            if (x.drawnHome == null && !x.bringDrawingBack()) x.startDrawingHome();
           });
           if (!phone && !a.drawingHome) goOn();
         },
@@ -6374,7 +6370,7 @@ class _NewThingStepState extends State<_NewThingStep> {
         onTap: () {
           setState(() => _typingAddress = true);
           a.update((x) {
-            x.endDrawingHome();
+            x.putDrawingAway();
             x.aroundChoosing = false;
           });
         },
@@ -6396,7 +6392,13 @@ class _NewThingStepState extends State<_NewThingStep> {
       if (a.aroundChoosing)
         Align(
           alignment: AlignmentDirectional.centerStart,
-          child: TextButton(onPressed: () => a.update((x) => x.aroundChoosing = false), child: Text(t.cancel)),
+          child: TextButton(
+            onPressed: () => a.update((x) {
+              x.aroundChoosing = false;
+              if (!x.pinGood) x.bringDrawingBack();
+            }),
+            child: Text(t.cancel),
+          ),
         ),
       if (_typingAddress) ...[
         const SizedBox(height: 14),
@@ -6410,7 +6412,15 @@ class _NewThingStepState extends State<_NewThingStep> {
         ),
         Align(
           alignment: AlignmentDirectional.centerStart,
-          child: TextButton(onPressed: () => setState(() => _typingAddress = false), child: Text(t.cancel)),
+          child: TextButton(
+            onPressed: () {
+              setState(() => _typingAddress = false);
+              a.update((x) {
+                if (!x.pinGood) x.bringDrawingBack();
+              });
+            },
+            child: Text(t.cancel),
+          ),
         ),
       ],
     ];
