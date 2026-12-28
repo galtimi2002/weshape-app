@@ -254,6 +254,8 @@ const AppStrings kStringsLb = AppStrings(
   aroundHouse: 'Däi Gebai',
   aroundMakeMine: 'Dat ass mäi Gebai',
   pinQ: 'Ass d\'Markéierung op der richteger Plaz?',
+  pinGood: 'Alles stëmmt',
+  pinGoodDo: 'Dat ass mäi Gebai',
   pinWrong: 'D\'Markéierung ass op der falscher Plaz',
   pinWrongDo: 'Ech réckelen se op der Kaart',
   pinRight: 'D\'Markéierung ass op der richteger Plaz',

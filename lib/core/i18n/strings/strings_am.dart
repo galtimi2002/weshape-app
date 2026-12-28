@@ -254,6 +254,8 @@ const AppStrings kStringsAm = AppStrings(
   aroundHouse: 'የእርስዎ ሕንፃ',
   aroundMakeMine: 'ይህ የእኔ ሕንፃ ነው',
   pinQ: 'ምልክቱ በትክክለኛው ቦታ ላይ ነው?',
+  pinGood: 'ሁሉም ትክክል ነው',
+  pinGoodDo: 'ይህ የእኔ ሕንፃ ነው',
   pinWrong: 'ምልክቱ በተሳሳተ ቦታ ላይ ነው',
   pinWrongDo: 'በካርታው ላይ አንቀሳቅሰዋለሁ',
   pinRight: 'ምልክቱ በትክክለኛው ቦታ ላይ ነው',

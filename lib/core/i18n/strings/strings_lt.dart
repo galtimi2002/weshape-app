@@ -254,6 +254,8 @@ const AppStrings kStringsLt = AppStrings(
   aroundHouse: 'Tavo pastatas',
   aroundMakeMine: 'Tai mano pastatas',
   pinQ: 'Ar žymeklis tinkamoje vietoje?',
+  pinGood: 'Viskas gerai',
+  pinGoodDo: 'Tai mano pastatas',
   pinWrong: 'Žymeklis netinkamoje vietoje',
   pinWrongDo: 'Perkelsiu jį žemėlapyje',
   pinRight: 'Žymeklis tinkamoje vietoje',

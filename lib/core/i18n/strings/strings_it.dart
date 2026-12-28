@@ -254,6 +254,8 @@ const AppStrings kStringsIt = AppStrings(
   aroundHouse: 'Il tuo edificio',
   aroundMakeMine: 'Questo è il mio edificio',
   pinQ: 'Il segnaposto è nel punto giusto?',
+  pinGood: 'È tutto giusto',
+  pinGoodDo: 'Questo è il mio edificio',
   pinWrong: 'Il segnaposto è nel punto sbagliato',
   pinWrongDo: 'Lo sposto sulla mappa',
   pinRight: 'Il segnaposto è nel punto giusto',

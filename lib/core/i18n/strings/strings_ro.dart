@@ -254,6 +254,8 @@ const AppStrings kStringsRo = AppStrings(
   aroundHouse: 'Clădirea ta',
   aroundMakeMine: 'Aceasta este clădirea mea',
   pinQ: 'Marcajul este la locul potrivit?',
+  pinGood: 'Totul e în regulă',
+  pinGoodDo: 'Aceasta este clădirea mea',
   pinWrong: 'Marcajul este în locul greșit',
   pinWrongDo: 'Îl mut pe hartă',
   pinRight: 'Marcajul este la locul potrivit',

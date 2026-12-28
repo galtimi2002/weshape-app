@@ -254,6 +254,8 @@ const AppStrings kStringsSw = AppStrings(
   aroundHouse: 'Jengo lako',
   aroundMakeMine: 'Hili ni jengo langu',
   pinQ: 'Je, alama iko mahali sahihi?',
+  pinGood: 'Kila kitu ni sawa',
+  pinGoodDo: 'Hili ni jengo langu',
   pinWrong: 'Alama iko mahali pasipo sahihi',
   pinWrongDo: 'Nitaihamisha kwenye ramani',
   pinRight: 'Alama iko mahali sahihi',

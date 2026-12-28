@@ -254,6 +254,8 @@ const AppStrings kStringsNe = AppStrings(
   aroundHouse: 'तपाईंको भवन',
   aroundMakeMine: 'यो मेरो भवन हो',
   pinQ: 'के पिन सही ठाउँमा छ?',
+  pinGood: 'सबै ठीक छ',
+  pinGoodDo: 'यो मेरो भवन हो',
   pinWrong: 'पिन गलत ठाउँमा छ',
   pinWrongDo: 'म यसलाई नक्सामा सार्छु',
   pinRight: 'पिन सही ठाउँमा छ',

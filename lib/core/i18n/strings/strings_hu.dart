@@ -254,6 +254,8 @@ const AppStrings kStringsHu = AppStrings(
   aroundHouse: 'A te épületed',
   aroundMakeMine: 'Ez az én épületem',
   pinQ: 'Jó helyen van a jelölés?',
+  pinGood: 'Minden jó',
+  pinGoodDo: 'Ez az én épületem',
   pinWrong: 'Rossz helyen a jelölés',
   pinWrongDo: 'Áthelyezem a térképen',
   pinRight: 'Jó helyen van a jelölés',

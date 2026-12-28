@@ -4792,7 +4792,7 @@ class _KeepWhy extends StatelessWidget {
 /// narrow ones, with the buttons at the bottom), the map free to use wherever the panels leave
 /// room.
 class _OverMapPage extends StatefulWidget {
-  const _OverMapPage({required this.question, required this.buttons});
+  const _OverMapPage({super.key, required this.question, required this.buttons});
 
   final List<Widget> question;
   final Widget buttons;
@@ -5949,6 +5949,42 @@ class _NewThingStep extends StatefulWidget {
 }
 
 class _NewThingStepState extends State<_NewThingStep> {
+  /// The two cards of this step fade into each other like the steps do; a second press during it
+  /// (a double click) does not count.
+  static const _turn = Duration(milliseconds: 380);
+  bool _turning = false;
+  Timer? _turnTimer;
+
+  _Nav _cardNav(_Nav nav, {VoidCallback? onBack, required VoidCallback? onNext}) {
+    VoidCallback? settled(VoidCallback? go) => go == null
+        ? null
+        : () {
+            if (_turning) return;
+            _turning = true;
+            _turnTimer?.cancel();
+            _turnTimer = Timer(_turn, () => _turning = false);
+            go();
+          };
+    return _Nav(
+      index: nav.index,
+      total: nav.total,
+      onBack: settled(onBack ?? nav.onBack),
+      onNext: settled(onNext),
+      onFirst: nav.onFirst,
+      onReset: nav.onReset,
+      onToMap: nav.onToMap,
+      onFinish: nav.onFinish,
+    );
+  }
+
+  Widget _card(String name, {required List<Widget> question, required Widget buttons}) => AnimatedSwitcher(
+        duration: _turn,
+        switchInCurve: Curves.easeOutCubic,
+        switchOutCurve: Curves.easeInCubic,
+        layoutBuilder: (current, previous) => Stack(fit: StackFit.expand, children: [...previous, if (current != null) current]),
+        child: _OverMapPage(key: ValueKey(name), question: question, buttons: buttons),
+      );
+
   /// "The address is wrong" was pressed: the address is typed again here (KAN-347).
   bool _typingAddress = false;
 
@@ -5961,6 +5997,7 @@ class _NewThingStepState extends State<_NewThingStep> {
   @override
   void dispose() {
     _noticeTimer?.cancel();
+    _turnTimer?.cancel();
     super.dispose();
   }
 
@@ -5994,20 +6031,22 @@ class _NewThingStepState extends State<_NewThingStep> {
         markLon != null &&
         HomeAnswers.metresBetween(place.lat, place.lon, markLat, markLon) <= HomeAnswers.markRangeM;
 
-    final question = <Widget>[
-      _Progress(nav: nav),
-      SizedBox(height: phone ? 12 : 18),
-      PageTitle(t.newTitle),
-      if (place != null) ...[
-        const SizedBox(height: 6),
-        Text(t.newMapNote, style: TextStyle(fontSize: 14, color: p.muted)),
-      ],
-      const SizedBox(height: 10),
-      _NoteLine(t.noteNew),
-      if (a.aroundLoading) ...[
-        SizedBox(height: phone ? 12 : 18),
-        ..._aroundLoadingRows(context),
-      ] else ...[
+    // The first card: where the home is (KAN-347). The map stays beside it all along.
+    if (!a.pinDone) {
+      return _card(
+        'pin',
+        question: [
+          _Progress(nav: nav),
+          SizedBox(height: phone ? 12 : 18),
+          PageTitle(t.pinQ),
+          if (place != null && !phone) ...[
+            const SizedBox(height: 6),
+            Text(t.newMapNote, style: TextStyle(fontSize: 14, color: p.muted)),
+          ],
+          SizedBox(height: phone ? 10 : 18),
+          if (a.aroundLoading)
+            ..._aroundLoadingRows(context)
+          else ...[
         if (a.aroundState == 'failed') ...[
           SizedBox(height: phone ? 12 : 18),
           _Unsure(t.aroundLoadFailed),
@@ -6022,16 +6061,11 @@ class _NewThingStepState extends State<_NewThingStep> {
             ),
           ),
         ],
-        if (a.around.isNotEmpty) ...[
-          SizedBox(height: phone ? 12 : 18),
-          ..._around(context, a),
-        ],
-        // Their building, drawn when the map does not have it (Gál Timea, 2026-12-04); with
-        // buildings around, it is offered under "This is not my building" instead.
-        if (a.around.isEmpty) ..._homeDraw(context, a, phone),
+            ..._pinCheck(context, a),
+            if (a.drawingHome) ..._homeDrawing(context, a, phone),
         // Why "Continue" waits, right under the drawing button, so a phone shows it without
         // scrolling (Gál Timea, 2026-12-04).
-        if (a.mainBuilding == null) ...[
+        if (a.mainBuilding == null && !a.drawingHome && !a.aroundChoosing && !_typingAddress) ...[
           const SizedBox(height: 10),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -6042,7 +6076,23 @@ class _NewThingStepState extends State<_NewThingStep> {
             ],
           ),
         ],
-      ],
+          ],
+        ],
+        buttons: _StepButtons(
+          nav: _cardNav(nav, onNext: () => a.update((x) => x.setPinDone(true))),
+          canContinue: !a.aroundLoading && !_typingAddress && a.pinSettled,
+        ),
+      );
+    }
+
+    final question = <Widget>[
+      _Progress(nav: nav),
+      SizedBox(height: phone ? 12 : 18),
+      PageTitle(t.newTitle),
+      const SizedBox(height: 10),
+      _NoteLine(t.noteNew),
+      SizedBox(height: phone ? 12 : 18),
+      if (a.aroundLoading) ..._aroundLoadingRows(context) else ..._around(context, a),
       SizedBox(height: phone ? 12 : 18),
       FieldLabel(t.newOtherQ),
       // Answered once the surroundings are in, so the heights are seen first.
@@ -6151,23 +6201,18 @@ class _NewThingStepState extends State<_NewThingStep> {
     // shade all start from it. Every assessment is of a home: when the map has none there, they
     // draw it (Gál Timea, 2026-12-04), so there is no going on without.
     final needsMine = !a.aroundLoading && a.mainBuilding == null;
-    final drawingNav = _Nav(
-      index: nav.index,
-      total: nav.total,
-      onBack: nav.onBack,
+    final detailsNav = _cardNav(
+      nav,
+      onBack: () => a.update((x) => x.setPinDone(false)),
       onNext: nav.onNext == null
           ? null
           : () {
               if (a.drawingNew) a.update((x) => x.endDrawing(keep: true));
               nav.onNext!();
             },
-      onFirst: nav.onFirst,
-      onReset: nav.onReset,
-      onToMap: nav.onToMap,
-      onFinish: nav.onFinish,
     );
     final buttons = _StepButtons(
-      nav: drawingNav,
+      nav: detailsNav,
       // Waits for the buildings and trees around (at most 20 s, then goes on without them).
       canContinue: !a.aroundLoading &&
           !needsMine &&
@@ -6181,26 +6226,39 @@ class _NewThingStepState extends State<_NewThingStep> {
           (a.newThing == false || (yes && a.thingsComplete)),
     );
 
-    return _OverMapPage(question: question, buttons: buttons);
+    return _card('details', question: question, buttons: buttons);
   }
 
-  /// "Is the pin in the right place?" with three answers side by side, one under the other on a phone
-  /// (KAN-347, Gál Timea, 2026-12-28, sketch 6). Always there, also with buildings around: the pin may
-  /// be on the neighbour's.
+  /// The answers to "Is the pin in the right place?" (KAN-347, Gál Timea, 2026-12-28, sketch 6), side by
+  /// side, one under the other on a phone. Always there, also with buildings around: the pin may be on
+  /// the neighbour's. "Everything is right" only with a building marked as theirs.
   List<Widget> _pinCheck(BuildContext context, HomeAnswers a) {
     final t = context.t;
     final p = context.palette;
+    final busy = a.aroundChoosing || _typingAddress || a.drawingHome;
     final answers = [
+      if (a.mainBuilding != null && a.drawnHome == null)
+        _PinAnswer(
+          title: t.pinGood,
+          detail: t.pinGoodDo,
+          icon: Icons.check_rounded,
+          selected: !busy && a.pinGood,
+          onTap: () {
+            setState(() => _typingAddress = false);
+            a.update((x) {
+              x.endDrawingHome();
+              x.aroundChoosing = false;
+              x.confirmPin();
+            });
+          },
+        ),
       _PinAnswer(
         title: t.pinWrong,
         detail: t.pinWrongDo,
         icon: Icons.open_with_rounded,
         selected: a.aroundChoosing,
         onTap: () {
-          setState(() {
-            _typingAddress = false;
-            _allAround = true;
-          });
+          setState(() => _typingAddress = false);
           a.update((x) {
             x.endDrawingHome();
             x.aroundChoosing = true;
@@ -6211,12 +6269,12 @@ class _NewThingStepState extends State<_NewThingStep> {
         title: t.pinRight,
         detail: t.homeNotOnMap,
         icon: Icons.edit_outlined,
-        selected: !a.aroundChoosing && !_typingAddress && (a.drawingHome || a.drawnHome != null),
+        selected: a.drawingHome || (!busy && a.drawnHome != null),
         onTap: () {
           setState(() => _typingAddress = false);
           a.update((x) {
             x.aroundChoosing = false;
-            // Drawn already: its own buttons below change it.
+            // Drawn already: the buttons on the next card change it.
             if (x.drawnHome == null) x.startDrawingHome();
           });
         },
@@ -6235,30 +6293,38 @@ class _NewThingStepState extends State<_NewThingStep> {
         },
       ),
     ];
+    Widget row(List<Widget> cells) => IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final (i, w) in cells.indexed) ...[
+                if (i > 0) const SizedBox(width: 10),
+                Expanded(child: w),
+              ],
+            ],
+          ),
+        );
     return [
-      FieldLabel(t.pinQ),
       LayoutBuilder(
-        builder: (context, box) => box.maxWidth >= 440
-            ? IntrinsicHeight(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    for (final (i, w) in answers.indexed) ...[
-                      if (i > 0) const SizedBox(width: 10),
-                      Expanded(child: w),
-                    ],
-                  ],
-                ),
-              )
-            : Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  for (final (i, w) in answers.indexed) ...[
-                    if (i > 0) const SizedBox(height: 8),
-                    w,
-                  ],
-                ],
-              ),
+        builder: (context, box) {
+          // On a phone little fits above the map: once an answer is under way, only it stays, with what
+          // to do under it ("Cancel" brings back the others).
+          final rows = box.maxWidth < 440
+              ? (busy ? answers.where((w) => w.selected).toList() : answers)
+              // Four answers: two and two, so each keeps room for its text.
+              : answers.length == 4
+                  ? [row(answers.sublist(0, 2)), row(answers.sublist(2))]
+                  : [row(answers)];
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final (i, w) in rows.indexed) ...[
+                if (i > 0) SizedBox(height: box.maxWidth < 440 ? 6 : 10),
+                w,
+              ],
+            ],
+          );
+        },
       ),
       if (a.aroundChoosing)
         Padding(
@@ -6293,13 +6359,60 @@ class _NewThingStepState extends State<_NewThingStep> {
           child: TextButton(onPressed: () => setState(() => _typingAddress = false), child: Text(t.cancel)),
         ),
       ],
-      const SizedBox(height: 12),
     ];
   }
 
-  /// Their building drawn on the map, when the map has none of theirs: a button to draw it, the
-  /// hint while drawing, then the floors and the turn of the drawing (Gál Timea, 2026-12-04).
-  List<Widget> _homeDraw(BuildContext context, HomeAnswers a, bool phone) {
+  /// Drawing their building on the map: how, its size so far, and "Done".
+  List<Widget> _homeDrawing(BuildContext context, HomeAnswers a, bool phone) {
+    final t = context.t;
+    final p = context.palette;
+    final drawn = a.drawnHome;
+    return [
+      const SizedBox(height: 14),
+      if (a.drawingHome) ...[
+        Text(phone ? t.newDrawHintTouch : t.newDrawHint, style: TextStyle(fontSize: 13.5, color: p.text)),
+        // A part drawn apart from the others is not taken: it must be one building.
+        if (a.homePartApart) _Unsure(t.homePartApart),
+      ],
+      if (drawn != null) ...[
+        const SizedBox(height: 12),
+        FieldLabel(t.homeDrawnTitle),
+        // Its sides and area, and how far it is from what is nearest, also written on the map, so
+        // they can see whether they drew it right (Gál Timea, 2026-12-04).
+        Text(
+            [
+              if (a.drawnHomeSides case (final w, final d))
+                '${context.units.round(w, Measure.length)} × ${context.units.round(d, Measure.length)}',
+              t.newDrawAreaFor(context.units.round((drawn['areaM2'] as num).toDouble(), Measure.area)),
+            ].join(' · '),
+            style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: p.text)),
+      ],
+      if (a.drawingHome) ...[
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 6,
+          children: [
+            FilledButton.icon(
+              onPressed: drawn != null ? () => a.update((x) => x.endDrawingHome()) : null,
+              icon: const Icon(Icons.check_rounded, size: 18),
+              label: Text(t.newDrawDone),
+            ),
+            if (drawn == null)
+              TextButton(
+                onPressed: () => a.update((x) => x.endDrawingHome()),
+                style: TextButton.styleFrom(foregroundColor: p.muted),
+                child: Text(t.cancel),
+              ),
+          ],
+        ),
+      ],
+    ];
+  }
+
+  /// Their building as they drew it, on the card with the details: its sides, what it covers, its
+  /// floors, height and turn (Gál Timea, 2026-12-04). Nothing when it is one of the map's.
+  List<Widget> _homeDrawn(BuildContext context, HomeAnswers a) {
     final t = context.t;
     final p = context.palette;
     // Read while building: callbacks (typing) must not look it up (provider's rule).
@@ -6308,15 +6421,8 @@ class _NewThingStepState extends State<_NewThingStep> {
     final floors = (drawn?['floors'] as num?)?.toInt();
     final rotation = (drawn?['rotation'] as num?)?.toDouble() ?? 0;
     return [
-      SizedBox(height: phone ? 12 : 18),
-      ..._pinCheck(context, a),
-      if (a.drawingHome) ...[
-        Text(phone ? t.newDrawHintTouch : t.newDrawHint, style: TextStyle(fontSize: 13.5, color: p.text)),
-        // A part drawn apart from the others is not taken: it must be one building.
-        if (a.homePartApart) _Unsure(t.homePartApart),
-      ],
       if (drawn != null) ...[
-        if (a.drawingHome) const SizedBox(height: 12),
+        const SizedBox(height: 12),
         FieldLabel(t.homeDrawnTitle),
         // Its sides and area, and how far it is from what is nearest, also written on the map, so
         // they can see whether they drew it right (Gál Timea, 2026-12-04).
@@ -6535,27 +6641,6 @@ class _NewThingStepState extends State<_NewThingStep> {
               icon: const Icon(Icons.edit_outlined, size: 18),
               label: Text(t.gardenDrawAgain),
             ),
-          ],
-        ),
-      ],
-      // "Done" last, under the sizes, the floors and the turn (Gál Timea, 2026-12-04).
-      if (a.drawingHome) ...[
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          runSpacing: 6,
-          children: [
-            FilledButton.icon(
-              onPressed: drawn != null ? () => a.update((x) => x.endDrawingHome()) : null,
-              icon: const Icon(Icons.check_rounded, size: 18),
-              label: Text(t.newDrawDone),
-            ),
-            if (drawn == null)
-              TextButton(
-                onPressed: () => a.update((x) => x.endDrawingHome()),
-                style: TextButton.styleFrom(foregroundColor: p.muted),
-                child: Text(t.cancel),
-              ),
           ],
         ),
       ],
@@ -6780,12 +6865,7 @@ class _NewThingStepState extends State<_NewThingStep> {
             opacity: gone ? 0.6 : 1,
             child: InkWell(
             onTap: () => a.update((x) {
-              if (x.aroundChoosing && !tree) {
-                x.setAroundGone(id, false);
-                x.makeMine(id);
-              } else {
-                x.aroundPicked = id;
-              }
+              x.aroundPicked = id;
             }),
             // No boxes: a line under each; their own building and the one picked framed, square corners
             // (Gál Timea, 2026-12-16).
@@ -6972,8 +7052,8 @@ class _NewThingStepState extends State<_NewThingStep> {
           ),
         ),
       const SizedBox(height: 6),
-      // Whether the pin is right, and their building drawn when the map does not have it.
-      ..._homeDraw(context, a, MediaQuery.sizeOf(context).width < 700),
+      // Their building as they drew it, when the map does not have it.
+      ..._homeDrawn(context, a),
       for (final i in shownBuildings) row(i),
       if (shownBuildings.length < buildingRows.length)
         Align(
@@ -7106,7 +7186,10 @@ class _PinAnswer extends StatelessWidget {
         onTap: onTap,
         child: Container(
           // The line is as wide as the padding gives: the text does not move when it is chosen.
-          padding: EdgeInsets.all(selected ? 11 : 12),
+          padding: EdgeInsets.symmetric(
+            horizontal: selected ? 11 : 12,
+            vertical: (MediaQuery.sizeOf(context).width < 700 ? 7 : 12) - (selected ? 1 : 0),
+          ),
           decoration: BoxDecoration(
             color: selected ? p.selected : null,
             border: Border.all(color: selected ? p.primary : p.border, width: selected ? 2 : 1),

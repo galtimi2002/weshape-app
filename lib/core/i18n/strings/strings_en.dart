@@ -254,6 +254,8 @@ const AppStrings kStringsEn = AppStrings(
   aroundHouse: 'Your building',
   aroundMakeMine: 'This is my building',
   pinQ: 'Is the pin in the right place?',
+  pinGood: 'Everything is right',
+  pinGoodDo: 'This is my building',
   pinWrong: 'The pin is in the wrong place',
   pinWrongDo: 'I\'ll move it on the map',
   pinRight: 'The pin is in the right place',

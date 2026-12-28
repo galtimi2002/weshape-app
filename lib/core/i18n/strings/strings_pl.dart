@@ -254,6 +254,8 @@ const AppStrings kStringsPl = AppStrings(
   aroundHouse: 'Twój budynek',
   aroundMakeMine: 'To mój budynek',
   pinQ: 'Czy znacznik jest we właściwym miejscu?',
+  pinGood: 'Wszystko się zgadza',
+  pinGoodDo: 'To mój budynek',
   pinWrong: 'Znacznik jest w złym miejscu',
   pinWrongDo: 'Przesunę go na mapie',
   pinRight: 'Znacznik jest we właściwym miejscu',

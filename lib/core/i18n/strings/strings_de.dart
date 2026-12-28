@@ -254,6 +254,8 @@ const AppStrings kStringsDe = AppStrings(
   aroundHouse: 'Dein Gebäude',
   aroundMakeMine: 'Das ist mein Gebäude',
   pinQ: 'Ist die Markierung an der richtigen Stelle?',
+  pinGood: 'Alles stimmt',
+  pinGoodDo: 'Das ist mein Gebäude',
   pinWrong: 'Die Markierung ist an der falschen Stelle',
   pinWrongDo: 'Ich verschiebe sie auf der Karte',
   pinRight: 'Die Markierung ist an der richtigen Stelle',

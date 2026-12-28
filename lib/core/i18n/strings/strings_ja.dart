@@ -254,6 +254,8 @@ const AppStrings kStringsJa = AppStrings(
   aroundHouse: 'あなたの建物',
   aroundMakeMine: 'これが私の建物です',
   pinQ: 'ピンの位置は正しいですか？',
+  pinGood: 'すべて正しいです',
+  pinGoodDo: 'これは私の建物です',
   pinWrong: 'ピンの位置が違います',
   pinWrongDo: '地図上で移動します',
   pinRight: 'ピンの位置は正しいです',

@@ -254,6 +254,8 @@ const AppStrings kStringsTh = AppStrings(
   aroundHouse: 'อาคารของคุณ',
   aroundMakeMine: 'นี่คืออาคารของฉัน',
   pinQ: 'หมุดอยู่ถูกที่หรือไม่?',
+  pinGood: 'ทุกอย่างถูกต้อง',
+  pinGoodDo: 'นี่คืออาคารของฉัน',
   pinWrong: 'หมุดอยู่ผิดที่',
   pinWrongDo: 'ย้ายหมุดบนแผนที่',
   pinRight: 'หมุดอยู่ถูกที่แล้ว',

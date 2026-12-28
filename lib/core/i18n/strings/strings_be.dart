@@ -254,6 +254,8 @@ const AppStrings kStringsBe = AppStrings(
   aroundHouse: 'Твой будынак',
   aroundMakeMine: 'Гэта мой будынак',
   pinQ: 'Пазнака стаіць у правільным месцы?',
+  pinGood: 'Усё правільна',
+  pinGoodDo: 'Гэта мой будынак',
   pinWrong: 'Пазнака стаіць не ў тым месцы',
   pinWrongDo: 'Перамяшчу яе на карце',
   pinRight: 'Пазнака стаіць у правільным месцы',

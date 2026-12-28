@@ -254,6 +254,8 @@ const AppStrings kStringsCy = AppStrings(
   aroundHouse: 'Dy adeilad',
   aroundMakeMine: 'Dyma fy adeilad i',
   pinQ: 'Ydy\'r marciwr yn y lle iawn?',
+  pinGood: 'Mae popeth yn iawn',
+  pinGoodDo: 'Dyma fy adeilad i',
   pinWrong: 'Mae\'r marciwr yn y lle anghywir',
   pinWrongDo: 'Fe\'i symudaf ar y map',
   pinRight: 'Mae\'r marciwr yn y lle iawn',

@@ -254,6 +254,8 @@ const AppStrings kStringsVi = AppStrings(
   aroundHouse: 'Công trình của bạn',
   aroundMakeMine: 'Đây là công trình của tôi',
   pinQ: 'Ghim có ở đúng chỗ không?',
+  pinGood: 'Mọi thứ đều đúng',
+  pinGoodDo: 'Đây là tòa nhà của tôi',
   pinWrong: 'Ghim ở sai chỗ',
   pinWrongDo: 'Tôi sẽ di chuyển nó trên bản đồ',
   pinRight: 'Ghim ở đúng chỗ',

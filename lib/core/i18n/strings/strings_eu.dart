@@ -254,6 +254,8 @@ const AppStrings kStringsEu = AppStrings(
   aroundHouse: 'Zure eraikina',
   aroundMakeMine: 'Hau da nire eraikina',
   pinQ: 'Marka leku egokian dago?',
+  pinGood: 'Dena ondo dago',
+  pinGoodDo: 'Hau da nire eraikina',
   pinWrong: 'Marka leku okerrean dago',
   pinWrongDo: 'Mapan mugituko dut',
   pinRight: 'Marka leku egokian dago',

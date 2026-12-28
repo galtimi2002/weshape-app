@@ -254,6 +254,8 @@ const AppStrings kStringsKo = AppStrings(
   aroundHouse: '내 건물',
   aroundMakeMine: '이것이 내 건물입니다',
   pinQ: '핀이 올바른 위치에 있나요?',
+  pinGood: '모두 맞습니다',
+  pinGoodDo: '이것이 내 건물입니다',
   pinWrong: '핀이 잘못된 위치에 있습니다',
   pinWrongDo: '지도에서 옮기겠습니다',
   pinRight: '핀이 올바른 위치에 있습니다',

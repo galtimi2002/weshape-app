@@ -254,6 +254,8 @@ const AppStrings kStringsTl = AppStrings(
   aroundHouse: 'Ang inyong gusali',
   aroundMakeMine: 'Ito ang aking gusali',
   pinQ: 'Nasa tamang lugar ba ang pin?',
+  pinGood: 'Tama ang lahat',
+  pinGoodDo: 'Ito ang aking gusali',
   pinWrong: 'Nasa maling lugar ang pin',
   pinWrongDo: 'Ililipat ko ito sa mapa',
   pinRight: 'Nasa tamang lugar ang pin',

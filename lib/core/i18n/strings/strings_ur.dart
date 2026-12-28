@@ -254,6 +254,8 @@ const AppStrings kStringsUr = AppStrings(
   aroundHouse: 'آپ کی عمارت',
   aroundMakeMine: 'یہ میری عمارت ہے',
   pinQ: 'کیا نشان صحیح جگہ پر ہے؟',
+  pinGood: 'سب ٹھیک ہے',
+  pinGoodDo: 'یہ میری عمارت ہے',
   pinWrong: 'نشان غلط جگہ پر ہے',
   pinWrongDo: 'اسے نقشے پر منتقل کریں',
   pinRight: 'نشان صحیح جگہ پر ہے',

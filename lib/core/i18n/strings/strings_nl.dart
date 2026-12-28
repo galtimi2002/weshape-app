@@ -254,6 +254,8 @@ const AppStrings kStringsNl = AppStrings(
   aroundHouse: 'Jouw gebouw',
   aroundMakeMine: 'Dit is mijn gebouw',
   pinQ: 'Staat de speld op de juiste plek?',
+  pinGood: 'Alles klopt',
+  pinGoodDo: 'Dit is mijn gebouw',
   pinWrong: 'De speld staat op de verkeerde plek',
   pinWrongDo: 'Ik verplaats hem op de kaart',
   pinRight: 'De speld staat op de juiste plek',

@@ -254,6 +254,8 @@ const AppStrings kStringsYo = AppStrings(
   aroundHouse: 'Ilé yín',
   aroundMakeMine: 'Ilé mi nìyí',
   pinQ: 'Ṣé àmì náà wà ní ibi tó tọ́?',
+  pinGood: 'Gbogbo rẹ̀ tọ̀nà',
+  pinGoodDo: 'Èyí ni ilé mi',
   pinWrong: 'Àmì náà wà ní ibi tí kò tọ́',
   pinWrongDo: 'Màá gbé e lọ sí ibòmíràn lórí máàpù',
   pinRight: 'Àmì náà wà ní ibi tó tọ́',

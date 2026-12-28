@@ -254,6 +254,8 @@ const AppStrings kStringsEl = AppStrings(
   aroundHouse: 'Το κτίριό σου',
   aroundMakeMine: 'Αυτό είναι το κτίριό μου',
   pinQ: 'Είναι το σημάδι στο σωστό σημείο;',
+  pinGood: 'Όλα είναι σωστά',
+  pinGoodDo: 'Αυτό είναι το κτίριό μου',
   pinWrong: 'Το σημάδι είναι σε λάθος σημείο',
   pinWrongDo: 'Θα το μετακινήσω στον χάρτη',
   pinRight: 'Το σημάδι είναι στο σωστό σημείο',

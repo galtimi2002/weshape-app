@@ -254,6 +254,8 @@ const AppStrings kStringsFi = AppStrings(
   aroundHouse: 'Rakennuksesi',
   aroundMakeMine: 'Tämä on minun rakennukseni',
   pinQ: 'Onko merkki oikeassa paikassa?',
+  pinGood: 'Kaikki on oikein',
+  pinGoodDo: 'Tämä on minun rakennukseni',
   pinWrong: 'Merkki on väärässä paikassa',
   pinWrongDo: 'Siirrän sen kartalla',
   pinRight: 'Merkki on oikeassa paikassa',

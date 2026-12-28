@@ -254,6 +254,8 @@ const AppStrings kStringsGa = AppStrings(
   aroundHouse: 'Do fhoirgneamh',
   aroundMakeMine: 'Seo é m\'fhoirgneamh',
   pinQ: 'An bhfuil an marcóir san áit cheart?',
+  pinGood: 'Tá gach rud i gceart',
+  pinGoodDo: 'Is é seo m\'fhoirgneamh',
   pinWrong: 'Tá an marcóir san áit mhícheart',
   pinWrongDo: 'Bogfaidh mé é ar an léarscáil',
   pinRight: 'Tá an marcóir san áit cheart',

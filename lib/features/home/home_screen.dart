@@ -240,7 +240,9 @@ class _HomeScreenState extends State<HomeScreen> {
                         // A double click marks where a thing is, once the answer is "yes": it moves
                         // the one being worked on, or starts the next one.
                         onPeekMark: (lat, lon) {
-                          if (_answers.screen != 'newThing' || _answers.newThing != true || _answers.drawingNew || _answers.drawingHome) {
+                          if (_answers.screen != 'newThing' ||
+                              !_answers.pinDone ||
+                              _answers.newThing != true || _answers.drawingNew || _answers.drawingHome) {
                             return;
                           }
                           _answers.update((x) => x.markAt(lat, lon));

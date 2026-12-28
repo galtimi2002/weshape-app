@@ -254,6 +254,8 @@ const AppStrings kStringsHa = AppStrings(
   aroundHouse: 'Ginin ku',
   aroundMakeMine: 'Wannan ginina ne',
   pinQ: 'Shin alamar tana wurin da ya dace?',
+  pinGood: 'Komai daidai ne',
+  pinGoodDo: 'Wannan ginina ne',
   pinWrong: 'Alamar tana wurin da bai dace ba',
   pinWrongDo: 'Zan matsar da ita a taswira',
   pinRight: 'Alamar tana wurin da ya dace',

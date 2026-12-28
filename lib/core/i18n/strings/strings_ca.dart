@@ -254,6 +254,8 @@ const AppStrings kStringsCa = AppStrings(
   aroundHouse: 'El teu edifici',
   aroundMakeMine: 'Aquest és el meu edifici',
   pinQ: 'La marca és al lloc correcte?',
+  pinGood: 'Tot és correcte',
+  pinGoodDo: 'Aquest és el meu edifici',
   pinWrong: 'La marca és al lloc equivocat',
   pinWrongDo: 'La moc al mapa',
   pinRight: 'La marca és al lloc correcte',

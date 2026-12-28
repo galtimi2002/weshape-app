@@ -254,6 +254,8 @@ const AppStrings kStringsDa = AppStrings(
   aroundHouse: 'Din bygning',
   aroundMakeMine: 'Det er min bygning',
   pinQ: 'Er markøren det rigtige sted?',
+  pinGood: 'Alt passer',
+  pinGoodDo: 'Det er min bygning',
   pinWrong: 'Markøren er det forkerte sted',
   pinWrongDo: 'Jeg flytter den på kortet',
   pinRight: 'Markøren er det rigtige sted',

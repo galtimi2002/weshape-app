@@ -254,6 +254,8 @@ const AppStrings kStringsFa = AppStrings(
   aroundHouse: 'ساختمان شما',
   aroundMakeMine: 'این ساختمان من است',
   pinQ: 'آیا نشانه در جای درست است؟',
+  pinGood: 'همه چیز درست است',
+  pinGoodDo: 'این ساختمان من است',
   pinWrong: 'نشانه در جای اشتباه است',
   pinWrongDo: 'آن را روی نقشه جابه‌جا می‌کنم',
   pinRight: 'نشانه در جای درست است',

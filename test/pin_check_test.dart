@@ -15,8 +15,9 @@ import 'package:weshape_app/core/theme/weshape_theme.dart';
 import 'package:weshape_app/features/assessment/assessment_flow.dart';
 import 'package:weshape_app/features/assessment/home_answers.dart';
 
-/// KAN-347 (Gál Timea, 2026-12-28, sketch 6): "Is the pin in the right place?" with three answers, always
-/// there in the step over the map: move the pin, draw the building, type the address again.
+/// KAN-347 (Gál Timea, 2026-12-28, sketch 6): "Is the pin in the right place?" on a card of its own
+/// in the step over the map: all is right, move the pin, draw the building, type the address again. The
+/// details (floors, heights) come on the next card of the same step.
 void main() {
   const lat = 46.77, lon = 23.6;
   final t = AppLocalizations.byLanguageCode['en']!;
@@ -119,22 +120,108 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
   }
 
-  for (final building in [true, false]) {
-    testWidgets('the three answers show ${building ? 'with a building at the pin' : 'with nothing around the pin'}', (tester) async {
-      await pump(tester, answers(building: building), const Size(1300, 900));
-      for (final text in [t.pinQ, t.pinWrong, t.pinRight, t.homeNotOnMap, t.addressWrong]) {
-        expect(find.text(text), findsOneWidget, reason: text);
-      }
-      final x = [for (final text in [t.pinWrong, t.pinRight, t.addressWrong]) tester.getTopLeft(find.text(text)).dx];
-      expect(x[0] < x[1] && x[1] < x[2], isTrue, reason: 'side by side on a laptop');
-    });
-  }
+  final next = t.assessContinue;
+
+  testWidgets('with a building at the pin: four answers, two and two; the details are not there yet', (tester) async {
+    await pump(tester, answers(building: true), const Size(1300, 900));
+    final at = [for (final x in [t.pinGood, t.pinWrong, t.pinRight, t.addressWrong]) tester.getTopLeft(find.text(x))];
+    expect(at[0].dy, at[1].dy);
+    expect(at[2].dy, at[3].dy);
+    expect(at[0].dx < at[1].dx && at[0].dy < at[2].dy, isTrue);
+    expect(find.text(t.floorsLabel), findsNothing);
+    expect(find.text(t.newOtherQ), findsNothing);
+  });
+
+  testWidgets('with nothing at the pin: the other three, side by side', (tester) async {
+    await pump(tester, answers(building: false), const Size(1300, 900));
+    expect(find.text(t.pinGood), findsNothing);
+    final x = [for (final text in [t.pinWrong, t.pinRight, t.addressWrong]) tester.getTopLeft(find.text(text)).dx];
+    expect(x[0] < x[1] && x[1] < x[2], isTrue);
+  });
 
   testWidgets('on a phone they go one under another', (tester) async {
-    await pump(tester, answers(building: false), const Size(420, 900));
-    final at = [for (final text in [t.pinWrong, t.pinRight, t.addressWrong]) tester.getTopLeft(find.text(text))];
-    expect(at[0].dy < at[1].dy && at[1].dy < at[2].dy, isTrue);
-    expect(at[0].dx, at[2].dx);
+    await pump(tester, answers(building: true), const Size(420, 900));
+    final at = [for (final x in [t.pinGood, t.pinWrong, t.pinRight, t.addressWrong]) tester.getTopLeft(find.text(x))];
+    for (var i = 1; i < at.length; i++) {
+      expect(at[i - 1].dy < at[i].dy, isTrue);
+      expect(at[i].dx, at[0].dx);
+    }
+  });
+
+  testWidgets('on a phone the answer under way stays alone, and Cancel brings back the others', (tester) async {
+    final a = answers(building: true);
+    await pump(tester, a, const Size(420, 900));
+    await press(tester, t.pinWrong);
+    expect(find.text(t.pinMoveHint).hitTestable(), findsOneWidget);
+    expect(find.text(t.pinGood), findsNothing);
+    await press(tester, t.cancel);
+    expect(a.aroundChoosing, isFalse);
+    expect(find.text(t.pinGood), findsOneWidget);
+    await press(tester, t.addressWrong);
+    expect(find.text(t.pinWrong), findsNothing);
+    expect(find.text(t.searchAddress), findsOneWidget);
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('all is right: the next card has the details, and Back returns to the question', (tester) async {
+    final a = answers(building: true);
+    await pump(tester, a, const Size(1300, 1400));
+    await press(tester, next);
+    expect(a.pinDone, isFalse, reason: 'an answer is needed first');
+    await tester.pump(const Duration(seconds: 1));
+
+    await press(tester, t.pinGood);
+    await press(tester, next);
+    await tester.pump(const Duration(seconds: 1));
+    expect(a.screen, 'newThing', reason: 'still the same step');
+    expect(find.text(t.pinQ), findsNothing);
+    expect(find.text(t.floorsLabel), findsOneWidget);
+    expect(find.text(t.newOtherQ), findsOneWidget);
+
+    await press(tester, t.back);
+    await tester.pump(const Duration(seconds: 1));
+    expect(a.screen, 'newThing');
+    expect(find.text(t.pinQ), findsOneWidget);
+    expect(find.text(t.floorsLabel), findsNothing);
+    expect(a.pinGood, isTrue, reason: 'the answer is kept');
+  });
+
+  testWidgets('a building drawn: the drawing on the first card, its floors on the next', (tester) async {
+    final a = answers(building: false);
+    await pump(tester, a, const Size(980, 1600));
+    await press(tester, t.pinRight);
+    expect(a.drawingHome, isTrue);
+    a.update((x) => x.setDrawnHome([
+          [lat, lon],
+          [lat, lon + 0.0002],
+          [lat + 0.0001, lon + 0.0002],
+          [lat + 0.0001, lon],
+        ]));
+    await tester.pump();
+    expect(find.byKey(const ValueKey('home-floors')), findsNothing);
+    await press(tester, t.newDrawDone);
+    await press(tester, next);
+    await tester.pump(const Duration(seconds: 1));
+    expect(a.pinDone, isTrue);
+    expect(find.byKey(const ValueKey('home-floors')), findsOneWidget);
+
+    await press(tester, t.gardenDrawAgain);
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text(t.pinQ), findsOneWidget, reason: 'drawing again is on the first card');
+  });
+
+  test('their building tapped on the map is confirmed; a spot without one asks again', () {
+    final a = answers(building: true);
+    a.update((x) {
+      x.aroundChoosing = true;
+      x.makeMine('b0');
+    });
+    expect(a.pinGood, isTrue);
+    a.update((x) => x.setPinDone(true));
+    expect(a.pinDone, isTrue);
+    a.update((x) => x.choosePlaceAt(lat + 0.001, lon));
+    expect(a.pinDone, isFalse);
+    expect(a.pinGood, isFalse);
   });
 
   testWidgets('each answer opens its own way on, and puts the others away', (tester) async {

@@ -254,6 +254,8 @@ const AppStrings kStringsEt = AppStrings(
   aroundHouse: 'Sinu hoone',
   aroundMakeMine: 'See on minu hoone',
   pinQ: 'Kas tähis on õiges kohas?',
+  pinGood: 'Kõik on õige',
+  pinGoodDo: 'See on minu hoone',
   pinWrong: 'Tähis on vales kohas',
   pinWrongDo: 'Liigutan selle kaardil õigesse kohta',
   pinRight: 'Tähis on õiges kohas',

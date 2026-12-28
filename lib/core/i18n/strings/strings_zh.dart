@@ -254,6 +254,8 @@ const AppStrings kStringsZh = AppStrings(
   aroundHouse: '您的建筑',
   aroundMakeMine: '这是我的建筑',
   pinQ: '标记的位置对吗？',
+  pinGood: '一切都对',
+  pinGoodDo: '这是我的建筑',
   pinWrong: '标记的位置不对',
   pinWrongDo: '我在地图上移动它',
   pinRight: '标记的位置是对的',

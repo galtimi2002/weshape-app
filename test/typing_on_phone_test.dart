@@ -135,6 +135,11 @@ void main() {
         await tester.pump(const Duration(seconds: 1));
       }
       expect(reads, 1);
+      a.update((x) {
+        x.confirmPin();
+        x.setPinDone(true);
+      });
+      await tester.pump(const Duration(seconds: 1));
 
       final field = find.byType(TextField).at(index);
       final next = find.text(AppLocalizations.byLanguageCode['en']!.assessContinue);

@@ -254,6 +254,8 @@ const AppStrings kStringsMt = AppStrings(
   aroundHouse: 'Il-bini tiegħek',
   aroundMakeMine: 'Dan il-bini tiegħi',
   pinQ: 'Il-marka qiegħda fil-post it-tajjeb?',
+  pinGood: 'Kollox sew',
+  pinGoodDo: 'Dan huwa l-bini tiegħi',
   pinWrong: 'Il-marka qiegħda fil-post il-ħażin',
   pinWrongDo: 'Se nċaqlaqha fuq il-mappa',
   pinRight: 'Il-marka qiegħda fil-post it-tajjeb',

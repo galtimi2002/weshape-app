@@ -254,6 +254,8 @@ const AppStrings kStringsTr = AppStrings(
   aroundHouse: 'Binanız',
   aroundMakeMine: 'Bu benim binam',
   pinQ: 'İşaret doğru yerde mi?',
+  pinGood: 'Her şey doğru',
+  pinGoodDo: 'Bu benim binam',
   pinWrong: 'İşaret yanlış yerde',
   pinWrongDo: 'Haritada taşıyacağım',
   pinRight: 'İşaret doğru yerde',

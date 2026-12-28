@@ -254,6 +254,8 @@ const AppStrings kStringsPa = AppStrings(
   aroundHouse: 'ਤੁਹਾਡੀ ਇਮਾਰਤ',
   aroundMakeMine: 'ਇਹ ਮੇਰੀ ਇਮਾਰਤ ਹੈ',
   pinQ: 'ਕੀ ਪਿੰਨ ਸਹੀ ਥਾਂ ਉੱਤੇ ਹੈ?',
+  pinGood: 'ਸਭ ਕੁਝ ਸਹੀ ਹੈ',
+  pinGoodDo: 'ਇਹ ਮੇਰੀ ਇਮਾਰਤ ਹੈ',
   pinWrong: 'ਪਿੰਨ ਗਲਤ ਥਾਂ ਉੱਤੇ ਹੈ',
   pinWrongDo: 'ਇਸ ਨੂੰ ਨਕਸ਼ੇ ਉੱਤੇ ਹਿਲਾਓ',
   pinRight: 'ਪਿੰਨ ਸਹੀ ਥਾਂ ਉੱਤੇ ਹੈ',

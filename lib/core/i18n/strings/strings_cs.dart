@@ -254,6 +254,8 @@ const AppStrings kStringsCs = AppStrings(
   aroundHouse: 'Tvoje budova',
   aroundMakeMine: 'Toto je moje budova',
   pinQ: 'Je značka na správném místě?',
+  pinGood: 'Všechno je správně',
+  pinGoodDo: 'Toto je moje budova',
   pinWrong: 'Značka je na špatném místě',
   pinWrongDo: 'Přesunu ji na mapě',
   pinRight: 'Značka je na správném místě',

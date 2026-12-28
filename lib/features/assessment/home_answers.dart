@@ -1823,6 +1823,27 @@ class HomeAnswers extends ChangeNotifier {
   /// spot moves the pin there. Not saved.
   bool aroundChoosing = false;
 
+  /// The building of the map the person said is theirs on the pin's card ("Everything is right", or
+  /// tapped as theirs), by id. Not saved.
+  String? _pinGoodFor;
+
+  /// The building marked on the map is confirmed as theirs.
+  bool get pinGood => _pinGoodFor != null && _pinGoodFor == mainBuilding?['id'];
+
+  void confirmPin() => _pinGoodFor = mainBuilding?['id'] as String?;
+
+  /// Their home is found: the building marked is confirmed, or theirs is drawn.
+  bool get pinSettled => !drawingHome && !aroundChoosing && (pinGood || drawnHome != null);
+
+  /// The step over the map has two cards (KAN-347, Gál Timea, 2026-12-28): where the home is, then the
+  /// details (floors, heights, what else is there). The place the first one was finished for; another
+  /// place, or drawing again, brings it back. Not saved.
+  String? _pinDoneFor;
+  String get _placeKey => '${place?.lat},${place?.lon}';
+  bool get pinDone => _pinDoneFor == _placeKey && pinSettled;
+
+  void setPinDone(bool done) => _pinDoneFor = done ? _placeKey : null;
+
   /// The id of the building the person drew because the map does not have it (a new house, a
   /// village the map has not reached): every assessment is of a home, so there is always one
   /// (Gál Timea, 2026-12-04). It stands in [around] like a building of the map, with `drawn`,
@@ -2892,6 +2913,7 @@ class HomeAnswers extends ChangeNotifier {
     }
     aroundMine = id;
     aroundPicked = null;
+    _pinGoodFor = id == drawnHomeId ? null : id;
     aroundChoosing = false;
   }
 
@@ -2905,6 +2927,7 @@ class HomeAnswers extends ChangeNotifier {
     around = [for (final x in around) if (x['id'] != drawnHomeId) x];
     aroundMine = null;
     aroundPicked = null;
+    _pinGoodFor = null;
     aroundChoosing = false;
   }
 
@@ -3561,6 +3584,8 @@ class HomeAnswers extends ChangeNotifier {
 
   /// "I made a mistake": every answer back to its starting value, and the first question.
   void reset() {
+    _pinGoodFor = null;
+    _pinDoneFor = null;
     final fresh = HomeAnswers();
     _fromJson(jsonDecode(jsonEncode(fresh.toJson())) as Map<String, dynamic>);
     fresh.dispose();

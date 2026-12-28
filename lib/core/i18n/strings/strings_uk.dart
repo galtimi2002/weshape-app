@@ -254,6 +254,8 @@ const AppStrings kStringsUk = AppStrings(
   aroundHouse: 'Твоя будівля',
   aroundMakeMine: 'Це моя будівля',
   pinQ: 'Позначка стоїть у правильному місці?',
+  pinGood: 'Усе правильно',
+  pinGoodDo: 'Це моя будівля',
   pinWrong: 'Позначка стоїть не в тому місці',
   pinWrongDo: 'Пересуну її на карті',
   pinRight: 'Позначка стоїть у правильному місці',

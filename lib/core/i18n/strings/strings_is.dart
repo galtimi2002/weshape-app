@@ -254,6 +254,8 @@ const AppStrings kStringsIs = AppStrings(
   aroundHouse: 'Byggingin þín',
   aroundMakeMine: 'Þetta er mín bygging',
   pinQ: 'Er merkið á réttum stað?',
+  pinGood: 'Allt er rétt',
+  pinGoodDo: 'Þetta er mín bygging',
   pinWrong: 'Merkið er á röngum stað',
   pinWrongDo: 'Ég færi það á kortinu',
   pinRight: 'Merkið er á réttum stað',

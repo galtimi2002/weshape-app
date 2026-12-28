@@ -254,6 +254,8 @@ const AppStrings kStringsSq = AppStrings(
   aroundHouse: 'Ndërtesa jote',
   aroundMakeMine: 'Kjo është ndërtesa ime',
   pinQ: 'A është shenja në vendin e duhur?',
+  pinGood: 'Gjithçka është në rregull',
+  pinGoodDo: 'Kjo është ndërtesa ime',
   pinWrong: 'Shenja është në vendin e gabuar',
   pinWrongDo: 'Do ta zhvendos në hartë',
   pinRight: 'Shenja është në vendin e duhur',

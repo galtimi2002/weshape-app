@@ -254,6 +254,8 @@ const AppStrings kStringsSr = AppStrings(
   aroundHouse: 'Твоја зграда',
   aroundMakeMine: 'Ово је моја зграда',
   pinQ: 'Да ли је ознака на правом месту?',
+  pinGood: 'Све је у реду',
+  pinGoodDo: 'Ово је моја зграда',
   pinWrong: 'Ознака је на погрешном месту',
   pinWrongDo: 'Преместићу је на мапи',
   pinRight: 'Ознака је на правом месту',

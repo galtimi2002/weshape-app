@@ -254,6 +254,8 @@ const AppStrings kStringsFr = AppStrings(
   aroundHouse: 'Ton bâtiment',
   aroundMakeMine: 'C\'est mon bâtiment',
   pinQ: 'Le repère est-il au bon endroit ?',
+  pinGood: 'Tout est bon',
+  pinGoodDo: 'C\'est mon bâtiment',
   pinWrong: 'Le repère est au mauvais endroit',
   pinWrongDo: 'Je le déplace sur la carte',
   pinRight: 'Le repère est au bon endroit',

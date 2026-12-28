@@ -256,6 +256,8 @@ class AppStrings {
     required this.aroundHouse,
     required this.aroundMakeMine,
     required this.pinQ,
+    required this.pinGood,
+    required this.pinGoodDo,
     required this.pinWrong,
     required this.pinWrongDo,
     required this.pinRight,
@@ -1286,9 +1288,11 @@ class AppStrings {
   /// Another building around is the person's own: it becomes the one at the place (Gál Timea, 2026-11-29).
   final String aroundMakeMine;
 
-  /// Whether the pin is where their home is, with three answers (KAN-347, Gál Timea, 2026-12-28): the
-  /// pin is moved on the map, their building is drawn ([homeNotOnMap]), or the address typed again.
+  /// Whether the pin is where their home is, on a card of its own (KAN-347, Gál Timea, 2026-12-28): all
+  /// is right, the pin is moved on the map, their building is drawn ([homeNotOnMap]), or the address typed again.
   final String pinQ;
+  final String pinGood;
+  final String pinGoodDo;
   final String pinWrong;
   final String pinWrongDo;
   final String pinRight;

@@ -254,6 +254,8 @@ const AppStrings kStringsId = AppStrings(
   aroundHouse: 'Bangunan Anda',
   aroundMakeMine: 'Ini bangunan saya',
   pinQ: 'Apakah pin berada di tempat yang benar?',
+  pinGood: 'Semuanya benar',
+  pinGoodDo: 'Ini bangunan saya',
   pinWrong: 'Pin berada di tempat yang salah',
   pinWrongDo: 'Saya akan memindahkannya di peta',
   pinRight: 'Pin berada di tempat yang benar',

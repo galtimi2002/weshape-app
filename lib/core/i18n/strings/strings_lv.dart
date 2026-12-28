@@ -254,6 +254,8 @@ const AppStrings kStringsLv = AppStrings(
   aroundHouse: 'Tava ēka',
   aroundMakeMine: 'Šī ir mana ēka',
   pinQ: 'Vai atzīme ir īstajā vietā?',
+  pinGood: 'Viss ir pareizi',
+  pinGoodDo: 'Šī ir mana ēka',
   pinWrong: 'Atzīme ir nepareizā vietā',
   pinWrongDo: 'Pārvietošu to kartē',
   pinRight: 'Atzīme ir īstajā vietā',
