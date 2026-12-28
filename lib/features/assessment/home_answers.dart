@@ -1832,6 +1832,9 @@ class HomeAnswers extends ChangeNotifier {
 
   void confirmPin() => _pinGoodFor = mainBuilding?['id'] as String?;
 
+  /// "I'll draw it" was pressed after "Everything is right": the last one pressed is their answer.
+  void unconfirmPin() => _pinGoodFor = null;
+
   /// Their home is found: the building marked is confirmed, or theirs is drawn.
   bool get pinSettled => !drawingHome && !aroundChoosing && (pinGood || drawnHome != null);
 
@@ -1924,6 +1927,7 @@ class HomeAnswers extends ChangeNotifier {
 
   /// "Draw it again": the drawing goes, and a drag draws it anew (the map stays where it is).
   void redrawHome() {
+    _pinGoodFor = null;
     around = [for (final b in around) if (b['id'] != drawnHomeId) b];
     if (aroundMine == drawnHomeId) aroundMine = null;
     drawingHome = true;

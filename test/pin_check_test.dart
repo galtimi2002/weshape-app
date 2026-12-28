@@ -221,14 +221,15 @@ void main() {
 
     await press(tester, t.back);
     await tester.pump(const Duration(seconds: 1));
-    // Whichever way they go on with the drawn one, only "I'll draw it" is marked when they come back.
-    for (final answer in [t.pinGood, t.pinRight]) {
+    expect(marked(tester), [t.pinRight]);
+    // Whichever way they go on with the drawn one, that answer, and only that, is marked when they come back.
+    for (final answer in [t.pinGood, t.pinRight, t.pinGood]) {
       await press(tester, answer);
       await tester.pump(const Duration(seconds: 1));
       expect(a.pinDone, isTrue, reason: 'back on the first card, the drawn one can be kept');
       await press(tester, t.back);
       await tester.pump(const Duration(seconds: 1));
-      expect(marked(tester), [t.pinRight]);
+      expect(marked(tester), [answer]);
     }
     await press(tester, t.pinGood);
     await tester.pump(const Duration(seconds: 1));

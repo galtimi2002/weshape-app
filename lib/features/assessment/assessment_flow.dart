@@ -6322,8 +6322,8 @@ class _NewThingStepState extends State<_NewThingStep> {
           title: t.pinGood,
           detail: t.pinGoodDo,
           icon: Icons.check_rounded,
-          // Only one answer is marked: with a building drawn it is the one below, not this.
-          selected: !busy && a.pinGood && a.drawnHome == null,
+          // Only one answer is marked: the one pressed last (Gál Timea, 2026-12-28).
+          selected: !busy && a.pinGood,
           onTap: () {
             setState(() => _typingAddress = false);
             a.update((x) {
@@ -6351,13 +6351,17 @@ class _NewThingStepState extends State<_NewThingStep> {
         title: t.pinRight,
         detail: t.homeNotOnMap,
         icon: Icons.edit_outlined,
-        selected: a.drawingHome || (!busy && a.drawnHome != null),
+        selected: a.drawingHome || (!busy && a.drawnHome != null && (phone || !a.pinGood)),
         onTap: () {
           setState(() => _typingAddress = false);
           a.update((x) {
             x.aroundChoosing = false;
             // Drawn already: the buttons on the next card change it.
-            if (x.drawnHome == null) x.startDrawingHome();
+            if (x.drawnHome == null) {
+              x.startDrawingHome();
+            } else {
+              x.unconfirmPin();
+            }
           });
           if (!phone && !a.drawingHome) goOn();
         },
