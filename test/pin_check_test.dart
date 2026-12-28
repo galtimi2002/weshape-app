@@ -122,6 +122,17 @@ void main() {
 
   final next = t.assessContinue;
 
+  /// The answers marked as chosen.
+  List<String> marked(WidgetTester tester) => [
+        for (final x in [t.pinGood, t.pinWrong, t.pinRight, t.addressWrong])
+          if (find.text(x).evaluate().isNotEmpty &&
+              tester
+                  .widgetList<Semantics>(find.ancestor(of: find.text(x), matching: find.byType(Semantics)))
+                  .any((w) => w.properties.button == true && w.properties.selected == true))
+            x,
+      ];
+
+
   for (final (building, size) in [(true, const Size(1300, 900)), (true, const Size(420, 900)), (false, const Size(1300, 900))]) {
     testWidgets('the answers go one under another at ${size.width.round()} wide, ${building ? 'four' : 'three without a building'}; no details yet',
         (tester) async {
@@ -186,7 +197,7 @@ void main() {
       expect(a.screen, 'newThing');
       expect(find.text(t.pinQ), findsOneWidget);
       expect(find.text(t.newOtherQ), findsNothing);
-      expect(a.pinGood, isTrue, reason: 'the answer is kept');
+      expect(marked(tester), [t.pinGood], reason: 'the answer is kept');
     });
   }
 
@@ -210,9 +221,17 @@ void main() {
 
     await press(tester, t.back);
     await tester.pump(const Duration(seconds: 1));
+    // Whichever way they go on with the drawn one, only "I'll draw it" is marked when they come back.
+    for (final answer in [t.pinGood, t.pinRight]) {
+      await press(tester, answer);
+      await tester.pump(const Duration(seconds: 1));
+      expect(a.pinDone, isTrue, reason: 'back on the first card, the drawn one can be kept');
+      await press(tester, t.back);
+      await tester.pump(const Duration(seconds: 1));
+      expect(marked(tester), [t.pinRight]);
+    }
     await press(tester, t.pinGood);
     await tester.pump(const Duration(seconds: 1));
-    expect(a.pinDone, isTrue, reason: 'back on the first card, the drawn one can be kept');
 
     await press(tester, t.gardenDrawAgain);
     await tester.pump(const Duration(seconds: 1));
@@ -239,15 +258,18 @@ void main() {
 
     await press(tester, t.pinWrong);
     expect(a.aroundChoosing, isTrue);
+    expect(marked(tester), [t.pinWrong]);
     expect(find.text(t.pinMoveHint), findsOneWidget);
 
     await press(tester, t.pinRight);
     expect(a.aroundChoosing, isFalse);
     expect(a.drawingHome, isTrue);
+    expect(marked(tester), [t.pinRight]);
     expect(find.text(t.pinMoveHint), findsNothing);
 
     await press(tester, t.addressWrong);
     expect(a.drawingHome, isFalse);
+    expect(marked(tester), [t.addressWrong]);
     expect(find.text(t.searchAddress), findsOneWidget);
 
     await press(tester, t.pinWrong);

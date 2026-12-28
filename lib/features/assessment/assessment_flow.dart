@@ -6322,7 +6322,8 @@ class _NewThingStepState extends State<_NewThingStep> {
           title: t.pinGood,
           detail: t.pinGoodDo,
           icon: Icons.check_rounded,
-          selected: !busy && a.pinGood,
+          // Only one answer is marked: with a building drawn it is the one below, not this.
+          selected: !busy && a.pinGood && a.drawnHome == null,
           onTap: () {
             setState(() => _typingAddress = false);
             a.update((x) {
@@ -6358,6 +6359,7 @@ class _NewThingStepState extends State<_NewThingStep> {
             // Drawn already: the buttons on the next card change it.
             if (x.drawnHome == null) x.startDrawingHome();
           });
+          if (!phone && !a.drawingHome) goOn();
         },
       ),
       _PinAnswer(
