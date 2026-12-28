@@ -22,7 +22,12 @@ void main() {
   const lat = 46.77, lon = 23.6;
   final t = AppLocalizations.byLanguageCode['en']!;
 
-  setUp(() => WeShapeTheme.useGoogleFonts = false);
+  setUp(() {
+    WeShapeTheme.useGoogleFonts = false;
+    // Drawing is "coming soon" for people; it still has to work for the day it is offered again.
+    AssessmentFlow.drawingSoon = false;
+  });
+  tearDown(() => AssessmentFlow.drawingSoon = true);
 
   HomeAnswers answers({required bool building}) {
     final a = HomeAnswers()
@@ -305,6 +310,37 @@ void main() {
     a.update((x) => x.choosePlaceAt(lat + 0.001, lon));
     expect(a.pinDone, isFalse);
     expect(a.pinGood, isFalse);
+  });
+
+  for (final size in [const Size(1300, 900), const Size(620, 900)]) {
+    testWidgets('drawing is "coming soon", ${size.width.round()} wide: shown, but it cannot be pressed', (tester) async {
+      AssessmentFlow.drawingSoon = true;
+      final a = answers(building: true);
+      await pump(tester, a, size);
+      expect(find.text(t.homeNotOnMap), findsOneWidget);
+      expect(find.text(t.comingSoon.toUpperCase()), findsOneWidget);
+      await press(tester, t.pinRight);
+      expect(a.drawingHome, isFalse);
+      expect(a.pinDone, isFalse);
+      expect(marked(tester), isEmpty);
+      await tester.pump(const Duration(seconds: 1));
+    });
+  }
+
+  testWidgets('a building drawn before drawing was "coming soon" stays theirs', (tester) async {
+    AssessmentFlow.drawingSoon = true;
+    final a = answers(building: false);
+    a.update((x) => x.setDrawnHome([
+          [lat, lon],
+          [lat, lon + 0.0002],
+          [lat + 0.0001, lon + 0.0002],
+          [lat + 0.0001, lon],
+        ]));
+    await pump(tester, a, const Size(980, 1600));
+    await press(tester, t.pinGood);
+    await tester.pump(const Duration(seconds: 1));
+    expect(a.pinDone, isTrue);
+    expect(a.drawnHome, isNotNull);
   });
 
   testWidgets('each answer opens its own way on, and puts the others away', (tester) async {

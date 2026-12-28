@@ -58,6 +58,10 @@ class AssessmentFlow extends StatefulWidget {
   /// "Back to the map" on the first question: the home page with the map.
   final VoidCallback onBackToMap;
 
+  /// Drawing their own building when the map does not have it is "coming soon" (Gál Timea, 2026-12-28).
+  /// It works; false offers it again.
+  static bool drawingSoon = true;
+
   @override
   State<AssessmentFlow> createState() => _AssessmentFlowState();
 }
@@ -6315,8 +6319,11 @@ class _NewThingStepState extends State<_NewThingStep> {
     final t = context.t;
     final phone = MediaQuery.sizeOf(context).width < 700;
     final busy = a.aroundChoosing || _typingAddress || a.drawingHome;
+    final soon = AssessmentFlow.drawingSoon;
+    // Drawn before drawing became "coming soon", and nothing of the map's to go back to: it stays theirs.
+    final keepDrawn = soon && a.drawnHome != null && !a.mapHasHome;
     final answers = [
-      if (a.mapHasHome)
+      if (a.mapHasHome || (keepDrawn && !a.drawingHome))
         _PinAnswer(
           title: t.pinGood,
           detail: t.pinGoodDo,
@@ -6327,7 +6334,7 @@ class _NewThingStepState extends State<_NewThingStep> {
             setState(() => _typingAddress = false);
             a.update((x) {
               // Another answer than the drawing: the drawing goes off the map.
-              x.putDrawingAway();
+              if (!keepDrawn) x.putDrawingAway();
               x.aroundChoosing = false;
               x.confirmPin();
             });
@@ -6351,7 +6358,8 @@ class _NewThingStepState extends State<_NewThingStep> {
         title: t.pinRight,
         detail: t.homeNotOnMap,
         icon: Icons.edit_outlined,
-        selected: a.drawingHome || (!busy && a.drawnHome != null),
+        soon: soon,
+        selected: a.drawingHome || (!soon && !busy && a.drawnHome != null),
         onTap: () {
           setState(() => _typingAddress = false);
           a.update((x) {
@@ -7241,7 +7249,14 @@ class _NewThingStepState extends State<_NewThingStep> {
 /// One answer to "Is the pin in the right place?": what is wrong, and what pressing it does. Framed on a
 /// phone; on a laptop a line, with an arrow, as pressing it leads on (Gál Timea, 2026-12-28).
 class _PinAnswer extends StatelessWidget {
-  const _PinAnswer({required this.title, required this.detail, required this.icon, required this.selected, required this.onTap});
+  const _PinAnswer({
+    required this.title,
+    required this.detail,
+    required this.icon,
+    required this.selected,
+    required this.onTap,
+    this.soon = false,
+  });
 
   final String title;
   final String detail;
@@ -7249,20 +7264,33 @@ class _PinAnswer extends StatelessWidget {
   final bool selected;
   final VoidCallback onTap;
 
+  /// Not offered yet: greyed out with "coming soon", and it cannot be pressed.
+  final bool soon;
+
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
     final phone = MediaQuery.sizeOf(context).width < 700;
+    final text = soon ? p.muted : p.text;
     final row = Row(
       crossAxisAlignment: phone ? CrossAxisAlignment.start : CrossAxisAlignment.center,
       children: [
-        Icon(icon, size: phone ? 18 : 25, color: p.primary),
+        Icon(icon, size: phone ? 18 : 25, color: soon ? p.muted : p.primary),
         SizedBox(width: phone ? 8 : 18),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(title, style: TextStyle(fontSize: phone ? 14 : 16.5, fontWeight: FontWeight.w600, color: p.text)),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(title,
+                        style: TextStyle(fontSize: phone ? 14 : 16.5, fontWeight: FontWeight.w600, color: text)),
+                  ),
+                  // On a phone next to the title only, so the line under it keeps its full width.
+                  if (soon && phone) SoonBadge(context.t.comingSoon),
+                ],
+              ),
               SizedBox(height: phone ? 2 : 3),
               Text(detail, style: TextStyle(fontSize: phone ? 13 : 13.5, color: p.muted)),
             ],
@@ -7270,15 +7298,16 @@ class _PinAnswer extends StatelessWidget {
         ),
         if (!phone) ...[
           const SizedBox(width: 12),
-          Icon(Icons.chevron_right_rounded, size: 24, color: p.primary),
+          if (soon) SoonBadge(context.t.comingSoon) else Icon(Icons.chevron_right_rounded, size: 24, color: p.primary),
         ],
       ],
     );
     return Semantics(
       button: true,
+      enabled: !soon,
       selected: selected,
       child: InkWell(
-        onTap: onTap,
+        onTap: soon ? null : onTap,
         child: phone
             ? Container(
                 // The line is as wide as the padding gives: the text does not move when it is chosen.
