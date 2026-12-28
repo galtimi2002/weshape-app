@@ -648,10 +648,13 @@ class _NoteLine extends StatelessWidget {
 /// Continue (or "See the result" on the last screen), then Back, Back to the first question
 /// and "I made a mistake".
 class _StepButtons extends StatelessWidget {
-  const _StepButtons({required this.nav, required this.canContinue});
+  const _StepButtons({required this.nav, required this.canContinue, this.answersGoOn = false});
 
   final _Nav nav;
   final bool canContinue;
+
+  /// The answers themselves go on: no "Continue" under them.
+  final bool answersGoOn;
 
   @override
   Widget build(BuildContext context) {
@@ -660,15 +663,16 @@ class _StepButtons extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Center(
-          child: SizedBox(
-            width: nav.last ? 230 : 200,
-            child: PrimaryButton(
-              label: nav.last ? t.seeResult : t.assessContinue,
-              onPressed: !canContinue ? null : (nav.last ? nav.onFinish : nav.onNext),
+        if (!answersGoOn)
+          Center(
+            child: SizedBox(
+              width: nav.last ? 230 : 200,
+              child: PrimaryButton(
+                label: nav.last ? t.seeResult : t.assessContinue,
+                onPressed: !canContinue ? null : (nav.last ? nav.onFinish : nav.onNext),
+              ),
             ),
           ),
-        ),
         // The result is worked out now: no "coming soon" under the last button (Gál Timea, 2026-12-05).
         if (nav.onBack != null) ...[
           const SizedBox(height: 14),
@@ -6098,6 +6102,7 @@ class _NewThingStepState extends State<_NewThingStep> {
 
     // The first card: where the home is (KAN-347). The map stays beside it all along.
     if (!a.pinDone) {
+      final pinNav = _cardNav(nav, onNext: () => a.update((x) => x.setPinDone(true)));
       return _card(
         'pin',
         notice: a.aroundLoading
@@ -6133,7 +6138,7 @@ class _NewThingStepState extends State<_NewThingStep> {
             ),
           ),
         ],
-            ..._pinCheck(context, a),
+            ..._pinCheck(context, a, goOn: pinNav.onNext!),
             if (a.drawingHome) ..._homeDrawing(context, a, phone),
         // Why "Continue" waits, right under the drawing button, so a phone shows it without
         // scrolling (Gál Timea, 2026-12-04).
@@ -6151,8 +6156,9 @@ class _NewThingStepState extends State<_NewThingStep> {
           ],
         ],
         buttons: _StepButtons(
-          nav: _cardNav(nav, onNext: () => a.update((x) => x.setPinDone(true))),
+          nav: pinNav,
           canContinue: !a.aroundLoading && !_typingAddress && a.pinSettled,
+          answersGoOn: !phone,
         ),
       );
     }
@@ -6301,14 +6307,17 @@ class _NewThingStepState extends State<_NewThingStep> {
     return _card('details', question: question, buttons: buttons);
   }
 
-  /// The answers to "Is the pin in the right place?" (KAN-347, Gál Timea, 2026-12-28, sketch 6), side by
-  /// side, one under the other on a phone. Always there, also with buildings around: the pin may be on
-  /// the neighbour's. "Everything is right" only with a building marked as theirs.
-  List<Widget> _pinCheck(BuildContext context, HomeAnswers a) {
+  /// The answers to "Is the pin in the right place?" (KAN-347, Gál Timea, 2026-12-28): on a phone framed,
+  /// one under the other, then "Continue"; on a laptop lines with an icon, where "Everything is right"
+  /// goes on at once (laptop sketch 2). Always there, also with buildings around: the pin may be on the
+  /// neighbour's. "Everything is right" only with a building marked as theirs.
+  List<Widget> _pinCheck(BuildContext context, HomeAnswers a, {required VoidCallback goOn}) {
     final t = context.t;
+    final phone = MediaQuery.sizeOf(context).width < 700;
     final busy = a.aroundChoosing || _typingAddress || a.drawingHome;
     final answers = [
-      if (a.mainBuilding != null && a.drawnHome == null)
+      // A drawn one too on a laptop: coming back to this card, it is the way on again.
+      if (a.mainBuilding != null && (a.drawnHome == null || (!phone && !a.drawingHome)))
         _PinAnswer(
           title: t.pinGood,
           detail: t.pinGoodDo,
@@ -6321,6 +6330,7 @@ class _NewThingStepState extends State<_NewThingStep> {
               x.aroundChoosing = false;
               x.confirmPin();
             });
+            if (!phone) goOn();
           },
         ),
       _PinAnswer(
@@ -6364,39 +6374,18 @@ class _NewThingStepState extends State<_NewThingStep> {
         },
       ),
     ];
-    Widget row(List<Widget> cells) => IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (final (i, w) in cells.indexed) ...[
-                if (i > 0) const SizedBox(width: 10),
-                Expanded(child: w),
-              ],
-            ],
-          ),
-        );
     return [
-      LayoutBuilder(
-        builder: (context, box) {
-          // On a phone little fits above the map: once an answer is under way, only it stays, with what
-          // to do under it ("Cancel" brings back the others).
-          final rows = box.maxWidth < 440
-              ? (busy ? answers.where((w) => w.selected).toList() : answers)
-              // Four answers: two and two, so each keeps room for its text.
-              : answers.length == 4
-                  ? [row(answers.sublist(0, 2)), row(answers.sublist(2))]
-                  : [row(answers)];
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (final (i, w) in rows.indexed) ...[
-                if (i > 0) SizedBox(height: box.maxWidth < 440 ? 6 : 10),
-                w,
-              ],
-            ],
-          );
-        },
-      ),
+      if (phone)
+        // Little fits above the map: once an answer is under way, only it stays, with what to do under
+        // it ("Cancel" brings back the others).
+        for (final (i, w) in (busy ? answers.where((w) => w.selected) : answers).indexed) ...[
+          if (i > 0) const SizedBox(height: 6),
+          w,
+        ]
+      else ...[
+        Container(height: 1, color: context.palette.border),
+        ...answers,
+      ],
       // What to tap is written on the map itself.
       if (a.aroundChoosing)
         Align(
@@ -6455,7 +6444,13 @@ class _NewThingStepState extends State<_NewThingStep> {
           runSpacing: 6,
           children: [
             FilledButton.icon(
-              onPressed: drawn != null ? () => a.update((x) => x.endDrawingHome()) : null,
+              onPressed: drawn == null
+                  ? null
+                  : () => a.update((x) {
+                        x.endDrawingHome();
+                        // On a laptop there is no "Continue" on this card: drawn, it goes on.
+                        if (!phone) x.setPinDone(true);
+                      }),
               icon: const Icon(Icons.check_rounded, size: 18),
               label: Text(t.newDrawDone),
             ),
@@ -7227,7 +7222,8 @@ class _NewThingStepState extends State<_NewThingStep> {
       };
 }
 
-/// One answer to "Is the pin in the right place?": what is wrong, and what pressing it does.
+/// One answer to "Is the pin in the right place?": what is wrong, and what pressing it does. Framed on a
+/// phone; on a laptop a line, with an arrow, as pressing it leads on (Gál Timea, 2026-12-28).
 class _PinAnswer extends StatelessWidget {
   const _PinAnswer({required this.title, required this.detail, required this.icon, required this.selected, required this.onTap});
 
@@ -7240,39 +7236,51 @@ class _PinAnswer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
+    final phone = MediaQuery.sizeOf(context).width < 700;
+    final row = Row(
+      crossAxisAlignment: phone ? CrossAxisAlignment.start : CrossAxisAlignment.center,
+      children: [
+        Icon(icon, size: phone ? 18 : 25, color: p.primary),
+        SizedBox(width: phone ? 8 : 18),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title, style: TextStyle(fontSize: phone ? 14 : 16.5, fontWeight: FontWeight.w600, color: p.text)),
+              SizedBox(height: phone ? 2 : 3),
+              Text(detail, style: TextStyle(fontSize: phone ? 13 : 13.5, color: p.muted)),
+            ],
+          ),
+        ),
+        if (!phone) ...[
+          const SizedBox(width: 12),
+          Icon(Icons.chevron_right_rounded, size: 24, color: p.primary),
+        ],
+      ],
+    );
     return Semantics(
       button: true,
       selected: selected,
       child: InkWell(
         onTap: onTap,
-        child: Container(
-          // The line is as wide as the padding gives: the text does not move when it is chosen.
-          padding: EdgeInsets.symmetric(
-            horizontal: selected ? 11 : 12,
-            vertical: (MediaQuery.sizeOf(context).width < 700 ? 7 : 12) - (selected ? 1 : 0),
-          ),
-          decoration: BoxDecoration(
-            color: selected ? p.selected : null,
-            border: Border.all(color: selected ? p.primary : p.border, width: selected ? 2 : 1),
-          ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(icon, size: 18, color: p.primary),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(title, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: p.text)),
-                    const SizedBox(height: 2),
-                    Text(detail, style: TextStyle(fontSize: 13, color: p.muted)),
-                  ],
+        child: phone
+            ? Container(
+                // The line is as wide as the padding gives: the text does not move when it is chosen.
+                padding: EdgeInsets.symmetric(horizontal: selected ? 11 : 12, vertical: selected ? 6 : 7),
+                decoration: BoxDecoration(
+                  color: selected ? p.selected : null,
+                  border: Border.all(color: selected ? p.primary : p.border, width: selected ? 2 : 1),
                 ),
+                child: row,
+              )
+            : Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 16),
+                decoration: BoxDecoration(
+                  color: selected ? p.selected : null,
+                  border: Border(bottom: BorderSide(color: p.border)),
+                ),
+                child: row,
               ),
-            ],
-          ),
-        ),
       ),
     );
   }

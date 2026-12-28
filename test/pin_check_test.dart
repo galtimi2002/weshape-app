@@ -122,31 +122,24 @@ void main() {
 
   final next = t.assessContinue;
 
-  testWidgets('with a building at the pin: four answers, two and two; the details are not there yet', (tester) async {
-    await pump(tester, answers(building: true), const Size(1300, 900));
-    final at = [for (final x in [t.pinGood, t.pinWrong, t.pinRight, t.addressWrong]) tester.getTopLeft(find.text(x))];
-    expect(at[0].dy, at[1].dy);
-    expect(at[2].dy, at[3].dy);
-    expect(at[0].dx < at[1].dx && at[0].dy < at[2].dy, isTrue);
-    expect(find.text(t.floorsLabel), findsNothing);
-    expect(find.text(t.newOtherQ), findsNothing);
-  });
-
-  testWidgets('with nothing at the pin: the other three, side by side', (tester) async {
-    await pump(tester, answers(building: false), const Size(1300, 900));
-    expect(find.text(t.pinGood), findsNothing);
-    final x = [for (final text in [t.pinWrong, t.pinRight, t.addressWrong]) tester.getTopLeft(find.text(text)).dx];
-    expect(x[0] < x[1] && x[1] < x[2], isTrue);
-  });
-
-  testWidgets('on a phone they go one under another', (tester) async {
-    await pump(tester, answers(building: true), const Size(420, 900));
-    final at = [for (final x in [t.pinGood, t.pinWrong, t.pinRight, t.addressWrong]) tester.getTopLeft(find.text(x))];
-    for (var i = 1; i < at.length; i++) {
-      expect(at[i - 1].dy < at[i].dy, isTrue);
-      expect(at[i].dx, at[0].dx);
-    }
-  });
+  for (final (building, size) in [(true, const Size(1300, 900)), (true, const Size(420, 900)), (false, const Size(1300, 900))]) {
+    testWidgets('the answers go one under another at ${size.width.round()} wide, ${building ? 'four' : 'three without a building'}; no details yet',
+        (tester) async {
+      await pump(tester, answers(building: building), size);
+      expect(find.text(t.pinGood), building ? findsOneWidget : findsNothing);
+      final at = [
+        for (final x in [if (building) t.pinGood, t.pinWrong, t.pinRight, t.addressWrong]) tester.getTopLeft(find.text(x)),
+      ];
+      for (var i = 1; i < at.length; i++) {
+        expect(at[i - 1].dy < at[i].dy, isTrue);
+        expect(at[i].dx, at[0].dx);
+      }
+      expect(find.text(t.floorsLabel), findsNothing);
+      expect(find.text(t.newOtherQ), findsNothing);
+      // A laptop goes on with the answer itself, a phone with "Continue".
+      expect(find.text(next), size.width < 700 ? findsOneWidget : findsNothing);
+    });
+  }
 
   testWidgets('on a phone the answer under way stays alone, and Cancel brings back the others', (tester) async {
     final a = answers(building: true);
@@ -167,28 +160,35 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
   });
 
-  testWidgets('all is right: the next card has the details, and Back returns to the question', (tester) async {
-    final a = answers(building: true);
-    await pump(tester, a, const Size(1300, 1400));
-    await press(tester, next);
-    expect(a.pinDone, isFalse, reason: 'an answer is needed first');
-    await tester.pump(const Duration(seconds: 1));
+  // Wide enough for the square letters of the test font; still a phone for the app (under 700).
+  for (final size in [const Size(1300, 1400), const Size(620, 900)]) {
+    testWidgets('all is right, ${size.width.round()} wide: the next card has the details, and Back returns', (tester) async {
+      final phone = size.width < 700;
+      final a = answers(building: true);
+      await pump(tester, a, size);
+      if (phone) {
+        await press(tester, next);
+        expect(a.pinDone, isFalse, reason: 'an answer is needed first');
+      }
+      await press(tester, t.pinGood);
+      if (phone) {
+        expect(a.pinDone, isFalse);
+        await press(tester, next);
+      }
+      await tester.pump(const Duration(seconds: 1));
+      expect(a.pinDone, isTrue);
+      expect(a.screen, 'newThing', reason: 'still the same step');
+      expect(find.text(t.pinQ), findsNothing);
+      expect(find.text(t.newOtherQ), findsOneWidget);
 
-    await press(tester, t.pinGood);
-    await press(tester, next);
-    await tester.pump(const Duration(seconds: 1));
-    expect(a.screen, 'newThing', reason: 'still the same step');
-    expect(find.text(t.pinQ), findsNothing);
-    expect(find.text(t.floorsLabel), findsOneWidget);
-    expect(find.text(t.newOtherQ), findsOneWidget);
-
-    await press(tester, t.back);
-    await tester.pump(const Duration(seconds: 1));
-    expect(a.screen, 'newThing');
-    expect(find.text(t.pinQ), findsOneWidget);
-    expect(find.text(t.floorsLabel), findsNothing);
-    expect(a.pinGood, isTrue, reason: 'the answer is kept');
-  });
+      await press(tester, t.back);
+      await tester.pump(const Duration(seconds: 1));
+      expect(a.screen, 'newThing');
+      expect(find.text(t.pinQ), findsOneWidget);
+      expect(find.text(t.newOtherQ), findsNothing);
+      expect(a.pinGood, isTrue, reason: 'the answer is kept');
+    });
+  }
 
   testWidgets('a building drawn: the drawing on the first card, its floors on the next', (tester) async {
     final a = answers(building: false);
@@ -204,10 +204,15 @@ void main() {
     await tester.pump();
     expect(find.byKey(const ValueKey('home-floors')), findsNothing);
     await press(tester, t.newDrawDone);
-    await press(tester, next);
     await tester.pump(const Duration(seconds: 1));
     expect(a.pinDone, isTrue);
     expect(find.byKey(const ValueKey('home-floors')), findsOneWidget);
+
+    await press(tester, t.back);
+    await tester.pump(const Duration(seconds: 1));
+    await press(tester, t.pinGood);
+    await tester.pump(const Duration(seconds: 1));
+    expect(a.pinDone, isTrue, reason: 'back on the first card, the drawn one can be kept');
 
     await press(tester, t.gardenDrawAgain);
     await tester.pump(const Duration(seconds: 1));
