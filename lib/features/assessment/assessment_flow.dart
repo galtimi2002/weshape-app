@@ -19,6 +19,7 @@ import '../../core/theme/weshape_theme.dart';
 import '../../core/units/units.dart';
 import '../../core/widgets/beckon.dart';
 import '../../core/widgets/error_line.dart';
+import '../../core/widgets/keyboard.dart';
 import '../../core/widgets/primary_button.dart';
 import '../../core/widgets/search_dropdown.dart';
 import '../../core/widgets/search_select.dart';
@@ -4780,18 +4781,12 @@ class _OverMapPageState extends State<_OverMapPage> {
   final _first = GlobalKey();
   final _second = GlobalKey();
 
-  /// Whether the on-screen keyboard is open, asked from the view itself: the page's [Scaffold]
-  /// makes room for the keyboard and takes it out of [MediaQuery], so there it always reads as
-  /// closed (KAN-356). The page is laid out again when the keyboard opens or closes, as its
-  /// height changes.
-  static bool _keyboardOpen(BuildContext context) => View.of(context).viewInsets.bottom > 0;
-
   /// Puts the place in the middle of the map left free by the panels, and tells the map
   /// where the panels are (their clicks are the page's).
   void _measure() {
     if (!mounted) return;
     // While typing on a phone the keyboard takes the bottom: the map stays where it was.
-    if (_keyboardOpen(context)) return;
+    if (keyboardOpen(context)) return;
     final page = context.findRenderObject();
     if (page is! RenderBox || !page.hasSize || page.size.isEmpty) return;
     final boxes = [
@@ -4895,7 +4890,7 @@ class _OverMapPageState extends State<_OverMapPage> {
       // Typing on a phone (Gál Timea, 2026-12-04: the field jumped away): the keyboard leaves
       // little room, so the question takes all of it and the buttons wait until it closes. The
       // same widgets stay in place, or the field being typed in would lose the keyboard.
-      final typing = _keyboardOpen(context);
+      final typing = keyboardOpen(context);
       // Phone and narrow windows: the question on top, the buttons at the bottom, the map
       // between them.
       return Stack(

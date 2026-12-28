@@ -13,6 +13,7 @@ import '../../../core/api/api_exception.dart';
 import '../../../core/i18n/app_localizations.dart';
 import '../../../core/i18n/app_strings.dart';
 import '../../../core/widgets/beckon.dart';
+import '../../../core/widgets/keyboard.dart';
 import '../../../core/i18n/countries.dart';
 import '../../../core/models/bio.dart';
 import '../../../core/models/building.dart';
@@ -1158,10 +1159,17 @@ class _ResourceMapState extends State<ResourceMap> {
 
       final peek = widget.peek;
       if (peek != null) {
-        // Only the map: the page above shows the question. A new size moves the place.
+        // Only the map: the page above shows the question. A new size only moves the place: what is
+        // around it stays as read. Reading it again put the loading rows where the page has its
+        // fields, so opening the keyboard on a phone took away the field being typed in (KAN-356).
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (!mounted || widget.peek != peek) return;
-          if (_peekSize != constraints.biggest) _startPeek(peek);
+          if (_peekSize == null) {
+            _startPeek(peek);
+          } else if (_peekSize != constraints.biggest && !keyboardOpen(context)) {
+            _peekSize = constraints.biggest;
+            _backToPeekPlace();
+          }
         });
         return Stack(key: _stackKey, fit: StackFit.expand, children: [
           Positioned.fill(child: _mapView!),

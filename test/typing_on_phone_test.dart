@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -7,21 +9,29 @@ import 'package:provider/provider.dart';
 import 'package:weshape_app/core/api/api_client.dart';
 import 'package:weshape_app/core/auth/demo_auth_service.dart';
 import 'package:weshape_app/core/i18n/app_localizations.dart';
-import 'package:weshape_app/core/models/building.dart';
 import 'package:weshape_app/core/settings/settings_controller.dart';
 import 'package:weshape_app/core/theme/weshape_theme.dart';
 import 'package:weshape_app/features/assessment/assessment_flow.dart';
 import 'package:weshape_app/features/assessment/home_answers.dart';
+import 'package:weshape_app/features/home/map/resource_map.dart';
 
 /// KAN-356: typing on a phone in the step over the map. The field jumped away when the keyboard
-/// opened. The page is inside a [Scaffold], as in the app: that is what hid the keyboard from it.
+/// opened: the page was squeezed into a strip (its [Scaffold] hid the keyboard from it), and the
+/// map under it, being smaller, read its surroundings again, which took the fields away meanwhile.
+/// So the page is inside a [Scaffold] and over the map here, as in the app.
 void main() {
   const lat = 46.77, lon = 23.6;
   const keyboard = 330.0;
   // Wide enough for the square letters of the test font; still a phone for the app (under 700).
   const screen = Size(620, 860);
 
-  setUp(() => WeShapeTheme.useGoogleFonts = false);
+  /// How many times the buildings around the place were read.
+  late int reads;
+
+  setUp(() {
+    WeShapeTheme.useGoogleFonts = false;
+    reads = 0;
+  });
 
   Map<String, dynamic> building(int i) {
     final west = lon + i * 0.0005;
@@ -37,18 +47,21 @@ void main() {
     };
   }
 
-  HomeAnswers answers() {
-    final a = HomeAnswers()..place = const AssessmentPlace(lat: lat, lon: lon, country: 'RO');
-    a.update((x) {
-      x.screen = 'newThing';
-      x.setAround(BuildingsAt.fromJson({
-        'building': building(0),
-        'nearby': [for (var i = 1; i < 5; i++) building(i)],
-        'attribution': '',
-      }));
-    });
-    a.aroundLoadDone(buildings: true, trees: true);
-    return a;
+  Future<http.Response> backend(http.Request request) async {
+    if (request.url.path.endsWith('/buildings/at')) {
+      reads++;
+      // Not at once, as from a real backend: the loading rows show meanwhile.
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      return http.Response(
+          jsonEncode({
+            'building': building(0),
+            'nearby': [for (var i = 1; i < 5; i++) building(i)],
+            'attribution': '',
+          }),
+          200);
+    }
+    if (request.url.path.endsWith('/trees/near')) return http.Response('{"trees": []}', 200);
+    return http.Response('{}', 404);
   }
 
   Widget app(HomeAnswers a) => MultiProvider(
@@ -57,7 +70,7 @@ void main() {
           Provider<ApiClient>(
             create: (_) => ApiClient(
               authService: DemoAuthService(),
-              httpClient: MockClient((_) async => http.Response('{}', 404)),
+              httpClient: MockClient(backend),
             ),
           ),
         ],
@@ -76,7 +89,30 @@ void main() {
               children: [
                 const SizedBox(height: 145), // the header and the tabs
                 Expanded(
-                  child: AssessmentFlow(answers: a, countryCode: 'RO', onPickOnMap: () {}, onBackToMap: () {}),
+                  child: Stack(
+                    children: [
+                      Positioned.fill(
+                        child: ListenableBuilder(
+                          listenable: a,
+                          builder: (context, _) => ResourceMap(
+                            countryCode: 'RO',
+                            active: false,
+                            peek: a.place,
+                            peekSelected: a.aroundPicked,
+                            onPeekBuildings: (found) => a.update((x) => x.setAround(found)),
+                            onPeekTrees: (trees) => a.update((x) => x.setAroundTrees(trees)),
+                            onPeekLoad: ({bool started = false, bool buildings = false, bool trees = false, bool failed = false}) =>
+                                started
+                                    ? a.aroundLoadStarted()
+                                    : a.aroundLoadDone(buildings: buildings, trees: trees, failed: failed),
+                          ),
+                        ),
+                      ),
+                      Positioned.fill(
+                        child: AssessmentFlow(answers: a, countryCode: 'RO', onPickOnMap: () {}, onBackToMap: () {}),
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),
@@ -90,10 +126,15 @@ void main() {
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = screen;
       addTearDown(tester.view.reset);
-      final a = answers();
+      final a = HomeAnswers()
+        ..place = const AssessmentPlace(lat: lat, lon: lon, country: 'RO')
+        ..screen = 'newThing';
       addTearDown(a.dispose);
       await tester.pumpWidget(app(a));
-      await tester.pump(const Duration(seconds: 1));
+      for (var i = 0; i < 4; i++) {
+        await tester.pump(const Duration(seconds: 1));
+      }
+      expect(reads, 1);
 
       final field = find.byType(TextField).at(index);
       final next = find.text(AppLocalizations.byLanguageCode['en']!.assessContinue);
@@ -110,7 +151,9 @@ void main() {
         await tester.pump(const Duration(milliseconds: 40));
       }
       await tester.pump(const Duration(seconds: 1));
+      expect(reads, 1, reason: 'the surroundings were read again');
       expect(tester.getRect(field).top, closeTo(before.top, 2), reason: 'the field jumped away');
+      expect(tester.widget<EditableText>(find.byType(EditableText).at(index)).focusNode.hasFocus, isTrue);
       expect(tester.getRect(field).bottom, lessThan(screen.height - keyboard));
       expect(next.hitTestable(), findsNothing, reason: 'the buttons wait until the keyboard closes');
 
@@ -122,9 +165,12 @@ void main() {
 
       tester.view.viewInsets = FakeViewPadding.zero;
       await tester.pump(const Duration(seconds: 1));
+      expect(reads, 1, reason: 'the surroundings were read again when the keyboard closed');
       expect(text.text, typed);
       expect(next.hitTestable(), findsOneWidget);
       expect(a.mainBuilding![index == 0 ? 'floors' : 'heightM'], num.parse(typed));
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 30));
     });
   }
 }
