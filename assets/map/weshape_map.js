@@ -578,8 +578,24 @@
     }));
   }
 
+  // Where the map is flying to, until it is there. A new movement stops the one under way, and so
+  // does a new size: without this the buildings coming in (the map tilts for them) or a page laid
+  // out again left the map far from the place, not zoomed in on it (KAN-347).
+  var goal = null;
+
+  function pitchWanted() { return buildingsIn3d() ? 50 : 0; }
+
+  function flyToGoal() {
+    map.flyTo({ center: goal.center, zoom: goal.zoom, offset: goal.offset, pitch: pitchWanted(), speed: 1.4, essential: true });
+  }
+
+  function atGoal() {
+    return Math.abs(map.getZoom() - goal.zoom) < 0.01 && Math.abs(map.getPitch() - pitchWanted()) < 0.5;
+  }
+
   function tiltFor3d() {
-    var want = buildingsIn3d() ? 50 : 0;
+    if (goal) return flyToGoal();
+    var want = pitchWanted();
     if (Math.abs(map.getPitch() - want) > 1) map.easeTo({ pitch: want, duration: 600 });
   }
 
@@ -1101,10 +1117,17 @@
           if (building) state.onClick(e.lngLat.lng, e.lngLat.lat, map.getZoom(), isDouble, building);
           else state.onClick(e.lngLat.lng, e.lngLat.lat, map.getZoom(), isDouble);
         });
+        map.on('moveend', function () { if (goal && atGoal()) goal = null; });
+        // The person moves or zooms the map: it is theirs from then on.
+        ['mousedown', 'touchstart', 'wheel'].forEach(function (name) { map.on(name, function () { goal = null; }); });
         map.getCanvas().style.cursor = 'crosshair';
         map.on('dragstart', function () { map.getCanvas().style.cursor = 'grabbing'; });
         map.on('dragend', function () { map.getCanvas().style.cursor = 'crosshair'; });
-        resizeObserver = new ResizeObserver(function () { if (map) map.resize(); });
+        resizeObserver = new ResizeObserver(function () {
+          if (!map) return;
+          map.resize();
+          if (goal) flyToGoal();
+        });
         resizeObserver.observe(el);
       }).catch(function (e) {
         console.warn('[WeShapeMap] mount failed', e);
@@ -1165,6 +1188,7 @@
 
     fitBounds: function (bounds, top, right, bottom, left, animate) {
       whenLoaded(function () {
+        goal = null;
         map.fitBounds([[bounds[0], bounds[1]], [bounds[2], bounds[3]]],
           { padding: { top: top, right: right, bottom: bottom, left: left }, animate: !!animate, duration: 900 });
       });
@@ -1172,7 +1196,8 @@
 
     flyTo: function (lon, lat, zoom, offsetX, offsetY) {
       whenLoaded(function () {
-        map.flyTo({ center: [lon, lat], zoom: zoom, offset: [offsetX, offsetY], speed: 1.4, essential: true });
+        goal = { center: [lon, lat], zoom: zoom, offset: [offsetX, offsetY] };
+        flyToGoal();
       });
     },
 
@@ -1235,6 +1260,7 @@
     setPeek: function (on) {
       state.peek = !!on;
       whenLoaded(function () {
+        if (!on) goal = null;
         if (on) map.doubleClickZoom.disable(); else map.doubleClickZoom.enable();
       });
     },
@@ -1242,7 +1268,9 @@
     /** Like flyTo, without the flight: the map is there at once. */
     jumpTo: function (lon, lat, zoom, offsetX, offsetY) {
       whenLoaded(function () {
-        map.easeTo({ center: [lon, lat], zoom: zoom, offset: [offsetX, offsetY], duration: 0 });
+        goal = null;
+        // The tilt too, or the one under way would stop here.
+        map.easeTo({ center: [lon, lat], zoom: zoom, offset: [offsetX, offsetY], pitch: pitchWanted(), duration: 0 });
       });
     },
 
@@ -1364,7 +1392,7 @@
       if (resizeObserver) resizeObserver.disconnect();
       if (map) map.remove();
       map = null; loaded = false; container = null; mapDiv = null; shield = null; original = null; labelFields = null; marker = null;
-      resizeObserver = null; pending = []; state.overlay = null; state.buildings = null; state.drawing = null; state.plot = null; state.overlayKey = null; state.overlayKind = null;
+      resizeObserver = null; pending = []; goal = null; state.overlay = null; state.buildings = null; state.drawing = null; state.plot = null; state.overlayKey = null; state.overlayKind = null;
       attributionControl = null;
     }
   };
