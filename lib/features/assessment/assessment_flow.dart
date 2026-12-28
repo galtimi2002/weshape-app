@@ -430,7 +430,7 @@ class _AssessmentFlowState extends State<AssessmentFlow> {
           'exclude' => _ExcludeStep(answers: a, nav: nav),
           'plot' => _PlotStep(answers: a, nav: nav),
           'home3d' => _HomeStep(answers: a, nav: nav),
-          _ => _NewThingStep(answers: a, nav: nav),
+          _ => _NewThingStep(answers: a, nav: nav, countryCode: widget.countryCode),
         };
         return AnimatedSwitcher(
           duration: _slide,
@@ -1278,16 +1278,6 @@ class _PlaceStep extends StatefulWidget {
 
 class _PlaceStepState extends State<_PlaceStep> {
   late final _geocoder = Geocoder(context.read<ApiClient>());
-  final _controller = TextEditingController();
-  Timer? _debounce;
-  List<Place> _results = const [];
-  int _request = 0;
-
-  /// The address search could not answer: say so, and point to the map.
-  bool _down = false;
-
-  /// The search answered, but nothing matches what was typed.
-  bool _none = false;
 
   @override
   void initState() {
@@ -1299,13 +1289,6 @@ class _PlaceStepState extends State<_PlaceStep> {
   void didUpdateWidget(_PlaceStep oldWidget) {
     super.didUpdateWidget(oldWidget);
     WidgetsBinding.instance.addPostFrameCallback((_) => _nameIfNeeded());
-  }
-
-  @override
-  void dispose() {
-    _debounce?.cancel();
-    _controller.dispose();
-    super.dispose();
   }
 
   /// A point clicked on the map arrives without a name: look it up, as the map card does.
@@ -1322,6 +1305,103 @@ class _PlaceStepState extends State<_PlaceStep> {
     } catch (_) {
       // No name: the card says "Selected point".
     }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.t;
+    final p = context.palette;
+    final place = widget.answers.place;
+
+    return _StepPage(
+      nav: widget.nav,
+      title: t.placeTitle,
+      note: t.notePlace,
+      hint: t.placeHint,
+      canContinue: place != null,
+      children: [
+        _AddressSearch(countryCode: widget.countryCode, onChosen: (found) => widget.answers.update((a) => a.place = found)),
+        const SizedBox(height: 14),
+        // Only an icon and the text, as a link; no long framed button (Gál Timea, 2026-12-16).
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: TextButton.icon(
+            style: TextButton.styleFrom(
+              foregroundColor: p.primary,
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+              minimumSize: const Size(0, 32),
+            ),
+            onPressed: widget.onPickOnMap,
+            icon: const Icon(Icons.map_outlined, size: 18),
+            label: Text(t.placePickOnMap),
+          ),
+        ),
+        if (place != null) ...[
+          const SizedBox(height: 18),
+          // The place and its details, no "Chosen place" label; square corners (Gál Timea, 2026-12-16).
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: p.selected,
+              border: Border.all(color: p.primary, width: 1.5),
+            ),
+            child: Row(
+              children: [
+                Icon(Icons.place_rounded, color: p.primary),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(place.title.isEmpty ? t.selectedPoint : place.title,
+                          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: p.text)),
+                      if (place.detail.isNotEmpty) Text(place.detail, style: TextStyle(fontSize: 12.5, color: p.muted)),
+                      Text(
+                        '${place.lat.abs().toStringAsFixed(2)}° ${place.lat >= 0 ? 'N' : 'S'} · ${place.lon.abs().toStringAsFixed(2)}° ${place.lon >= 0 ? 'E' : 'W'}',
+                        style: _mono(context, 10.5),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// The address search: a field, and the places found under it to pick from.
+class _AddressSearch extends StatefulWidget {
+  const _AddressSearch({required this.countryCode, required this.onChosen, this.autofocus = false});
+
+  final String? countryCode;
+  final ValueChanged<AssessmentPlace> onChosen;
+  final bool autofocus;
+
+  @override
+  State<_AddressSearch> createState() => _AddressSearchState();
+}
+
+class _AddressSearchState extends State<_AddressSearch> {
+  late final _geocoder = Geocoder(context.read<ApiClient>());
+  final _controller = TextEditingController();
+  Timer? _debounce;
+  List<Place> _results = const [];
+  int _request = 0;
+
+  /// The address search could not answer: say so, and point to the map.
+  bool _down = false;
+
+  /// The search answered, but nothing matches what was typed.
+  bool _none = false;
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    _controller.dispose();
+    super.dispose();
   }
 
   void _onChanged(String text) {
@@ -1354,12 +1434,12 @@ class _PlaceStepState extends State<_PlaceStep> {
   }
 
   void _choose(Place place) {
-    widget.answers.update((a) => a.place =
-        AssessmentPlace(lat: place.lat, lon: place.lon, title: place.title, detail: place.detail, country: place.countryCode));
     setState(() {
       _results = const [];
       _controller.clear();
     });
+    widget.onChosen(
+        AssessmentPlace(lat: place.lat, lon: place.lon, title: place.title, detail: place.detail, country: place.countryCode));
   }
 
   @override
@@ -1367,15 +1447,9 @@ class _PlaceStepState extends State<_PlaceStep> {
     final t = context.t;
     final p = context.palette;
     final phone = MediaQuery.sizeOf(context).width < 700;
-    final place = widget.answers.place;
     final underline = p.text.withValues(alpha: 0.18);
-
-    return _StepPage(
-      nav: widget.nav,
-      title: t.placeTitle,
-      note: t.notePlace,
-      hint: t.placeHint,
-      canContinue: place != null,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Row(
           children: [
@@ -1384,6 +1458,7 @@ class _PlaceStepState extends State<_PlaceStep> {
             Expanded(
               child: TextField(
                 controller: _controller,
+                autofocus: widget.autofocus,
                 onChanged: _onChanged,
                 onSubmitted: _search,
                 textInputAction: TextInputAction.search,
@@ -1452,52 +1527,6 @@ class _PlaceStepState extends State<_PlaceStep> {
               ],
             ),
           ),
-        const SizedBox(height: 14),
-        // Only an icon and the text, as a link; no long framed button (Gál Timea, 2026-12-16).
-        Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: TextButton.icon(
-            style: TextButton.styleFrom(
-              foregroundColor: p.primary,
-              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-              minimumSize: const Size(0, 32),
-            ),
-            onPressed: widget.onPickOnMap,
-            icon: const Icon(Icons.map_outlined, size: 18),
-            label: Text(t.placePickOnMap),
-          ),
-        ),
-        if (place != null) ...[
-          const SizedBox(height: 18),
-          // The place and its details, no "Chosen place" label; square corners (Gál Timea, 2026-12-16).
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: p.selected,
-              border: Border.all(color: p.primary, width: 1.5),
-            ),
-            child: Row(
-              children: [
-                Icon(Icons.place_rounded, color: p.primary),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(place.title.isEmpty ? t.selectedPoint : place.title,
-                          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: p.text)),
-                      if (place.detail.isNotEmpty) Text(place.detail, style: TextStyle(fontSize: 12.5, color: p.muted)),
-                      Text(
-                        '${place.lat.abs().toStringAsFixed(2)}° ${place.lat >= 0 ? 'N' : 'S'} · ${place.lon.abs().toStringAsFixed(2)}° ${place.lon >= 0 ? 'E' : 'W'}',
-                        style: _mono(context, 10.5),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
       ],
     );
   }
@@ -5909,18 +5938,19 @@ class _PlotStep extends StatelessWidget {
 }
 
 class _NewThingStep extends StatefulWidget {
-  const _NewThingStep({required this.answers, required this.nav});
+  const _NewThingStep({required this.answers, required this.nav, required this.countryCode});
 
   final HomeAnswers answers;
   final _Nav nav;
+  final String? countryCode;
 
   @override
   State<_NewThingStep> createState() => _NewThingStepState();
 }
 
 class _NewThingStepState extends State<_NewThingStep> {
-  /// A mark further than this from the place belongs to an earlier place: asked again.
-  static const _markRangeM = 600.0;
+  /// "The address is wrong" was pressed: the address is typed again here (KAN-347).
+  bool _typingAddress = false;
 
   /// "The road cannot be part of the area": shown for the change that moved the outline off
   /// a road, until the next change or for 4 seconds.
@@ -5962,7 +5992,7 @@ class _NewThingStepState extends State<_NewThingStep> {
     final marked = place != null &&
         markLat != null &&
         markLon != null &&
-        _metres(place.lat, place.lon, markLat, markLon) <= _markRangeM;
+        HomeAnswers.metresBetween(place.lat, place.lon, markLat, markLon) <= HomeAnswers.markRangeM;
 
     final question = <Widget>[
       _Progress(nav: nav),
@@ -6154,6 +6184,119 @@ class _NewThingStepState extends State<_NewThingStep> {
     return _OverMapPage(question: question, buttons: buttons);
   }
 
+  /// "Is the pin in the right place?" with three answers side by side, one under the other on a phone
+  /// (KAN-347, Gál Timea, 2026-12-28, sketch 6). Always there, also with buildings around: the pin may
+  /// be on the neighbour's.
+  List<Widget> _pinCheck(BuildContext context, HomeAnswers a) {
+    final t = context.t;
+    final p = context.palette;
+    final answers = [
+      _PinAnswer(
+        title: t.pinWrong,
+        detail: t.pinWrongDo,
+        icon: Icons.open_with_rounded,
+        selected: a.aroundChoosing,
+        onTap: () {
+          setState(() {
+            _typingAddress = false;
+            _allAround = true;
+          });
+          a.update((x) {
+            x.endDrawingHome();
+            x.aroundChoosing = true;
+          });
+        },
+      ),
+      _PinAnswer(
+        title: t.pinRight,
+        detail: t.homeNotOnMap,
+        icon: Icons.edit_outlined,
+        selected: !a.aroundChoosing && !_typingAddress && (a.drawingHome || a.drawnHome != null),
+        onTap: () {
+          setState(() => _typingAddress = false);
+          a.update((x) {
+            x.aroundChoosing = false;
+            // Drawn already: its own buttons below change it.
+            if (x.drawnHome == null) x.startDrawingHome();
+          });
+        },
+      ),
+      _PinAnswer(
+        title: t.addressWrong,
+        detail: t.addressWrongDo,
+        icon: Icons.search_rounded,
+        selected: _typingAddress,
+        onTap: () {
+          setState(() => _typingAddress = true);
+          a.update((x) {
+            x.endDrawingHome();
+            x.aroundChoosing = false;
+          });
+        },
+      ),
+    ];
+    return [
+      FieldLabel(t.pinQ),
+      LayoutBuilder(
+        builder: (context, box) => box.maxWidth >= 440
+            ? IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (final (i, w) in answers.indexed) ...[
+                      if (i > 0) const SizedBox(width: 10),
+                      Expanded(child: w),
+                    ],
+                  ],
+                ),
+              )
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final (i, w) in answers.indexed) ...[
+                    if (i > 0) const SizedBox(height: 8),
+                    w,
+                  ],
+                ],
+              ),
+      ),
+      if (a.aroundChoosing)
+        Padding(
+          padding: const EdgeInsets.only(top: 10),
+          child: Row(
+            children: [
+              Icon(Icons.touch_app_rounded, size: 20, color: p.primary),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(t.pinMoveHint,
+                    style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: p.text)),
+              ),
+              TextButton(
+                onPressed: () => a.update((x) => x.aroundChoosing = false),
+                child: Text(t.cancel),
+              ),
+            ],
+          ),
+        ),
+      if (_typingAddress) ...[
+        const SizedBox(height: 14),
+        _AddressSearch(
+          countryCode: widget.countryCode,
+          autofocus: true,
+          onChosen: (found) {
+            setState(() => _typingAddress = false);
+            a.update((x) => x.setNewAddress(found));
+          },
+        ),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: TextButton(onPressed: () => setState(() => _typingAddress = false), child: Text(t.cancel)),
+        ),
+      ],
+      const SizedBox(height: 12),
+    ];
+  }
+
   /// Their building drawn on the map, when the map has none of theirs: a button to draw it, the
   /// hint while drawing, then the floors and the turn of the drawing (Gál Timea, 2026-12-04).
   List<Widget> _homeDraw(BuildContext context, HomeAnswers a, bool phone) {
@@ -6162,22 +6305,11 @@ class _NewThingStepState extends State<_NewThingStep> {
     // Read while building: callbacks (typing) must not look it up (provider's rule).
     final units = context.units;
     final drawn = a.drawnHome;
-    // Always offered, also when we took a building close to the place as theirs: it may be the
-    // neighbour's, and theirs is not on the map (Gál Timea, 2026-12-04).
     final floors = (drawn?['floors'] as num?)?.toInt();
     final rotation = (drawn?['rotation'] as num?)?.toDouble() ?? 0;
     return [
       SizedBox(height: phone ? 12 : 18),
-      if (drawn == null && !a.drawingHome)
-        Align(
-          alignment: Alignment.centerLeft,
-          child: OutlinedButton.icon(
-            style: OutlinedButton.styleFrom(minimumSize: const Size(0, 40)),
-            onPressed: () => a.update((x) => x.startDrawingHome()),
-            icon: const Icon(Icons.edit_outlined, size: 18),
-            label: Text(t.homeNotOnMap),
-          ),
-        ),
+      ..._pinCheck(context, a),
       if (a.drawingHome) ...[
         Text(phone ? t.newDrawHintTouch : t.newDrawHint, style: TextStyle(fontSize: 13.5, color: p.text)),
         // A part drawn apart from the others is not taken: it must be one building.
@@ -6840,45 +6972,7 @@ class _NewThingStepState extends State<_NewThingStep> {
           ),
         ),
       const SizedBox(height: 6),
-      // Their own building, as guessed from the place: one button to choose another (then a tap).
-      const SizedBox(height: 4),
-      if (a.aroundChoosing)
-        Container(
-          margin: const EdgeInsets.only(top: 6),
-          padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),
-          decoration: BoxDecoration(
-            color: p.selected,
-            border: Border.all(color: p.primary),
-            borderRadius: BorderRadius.zero,
-          ),
-          child: Row(
-            children: [
-              Icon(Icons.touch_app_rounded, size: 20, color: p.primary),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(t.aroundChooseHint,
-                    style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: p.text)),
-              ),
-              TextButton(
-                onPressed: () => a.update((x) => x.aroundChoosing = false),
-                child: Text(t.cancel),
-              ),
-            ],
-          ),
-        )
-      else if (buildingRows.isNotEmpty && !a.drawingHome)
-        Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton.icon(
-            onPressed: () => a.update((x) {
-              x.aroundChoosing = true;
-              _allAround = true;
-            }),
-            icon: const Icon(Icons.home_work_outlined, size: 18),
-            label: Text(a.around.any((b) => b['main'] == true) ? t.aroundNotMine : t.aroundPickMine),
-          ),
-        ),
-      // Or theirs is not on the map: drawn (Gál Timea, 2026-12-04).
+      // Whether the pin is right, and their building drawn when the map does not have it.
       ..._homeDraw(context, a, MediaQuery.sizeOf(context).width < 700),
       for (final i in shownBuildings) row(i),
       if (shownBuildings.length < buildingRows.length)
@@ -6990,13 +7084,53 @@ class _NewThingStepState extends State<_NewThingStep> {
         NewThingKind.treeRow => t.newTreeRow,
         NewThingKind.other => t.newOther,
       };
+}
 
-  /// Rough distance between two points, m (fine for a few hundred metres).
-  static double _metres(double lat1, double lon1, double lat2, double lon2) {
-    const r = 6371000.0;
-    final x = (lon2 - lon1) * math.pi / 180 * math.cos((lat1 + lat2) / 2 * math.pi / 180);
-    final y = (lat2 - lat1) * math.pi / 180;
-    return r * math.sqrt(x * x + y * y);
+/// One answer to "Is the pin in the right place?": what is wrong, and what pressing it does.
+class _PinAnswer extends StatelessWidget {
+  const _PinAnswer({required this.title, required this.detail, required this.icon, required this.selected, required this.onTap});
+
+  final String title;
+  final String detail;
+  final IconData icon;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: InkWell(
+        onTap: onTap,
+        child: Container(
+          // The line is as wide as the padding gives: the text does not move when it is chosen.
+          padding: EdgeInsets.all(selected ? 11 : 12),
+          decoration: BoxDecoration(
+            color: selected ? p.selected : null,
+            border: Border.all(color: selected ? p.primary : p.border, width: selected ? 2 : 1),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(icon, size: 18, color: p.primary),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: p.text)),
+                    const SizedBox(height: 2),
+                    Text(detail, style: TextStyle(fontSize: 13, color: p.muted)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }
 

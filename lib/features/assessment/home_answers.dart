@@ -1819,7 +1819,8 @@ class HomeAnswers extends ChangeNotifier {
           if (p is List && p.length >= 2) [(p[0] as num).toDouble(), (p[1] as num).toDouble()],
       ];
 
-  /// "This is not my building" was pressed: the next building tapped becomes theirs. Not saved.
+  /// "The pin is in the wrong place" was pressed: the next building tapped becomes theirs, any other
+  /// spot moves the pin there. Not saved.
   bool aroundChoosing = false;
 
   /// The id of the building the person drew because the map does not have it (a new house, a
@@ -2905,6 +2906,31 @@ class HomeAnswers extends ChangeNotifier {
     aroundMine = null;
     aroundPicked = null;
     aroundChoosing = false;
+  }
+
+  /// Things marked further than this from the place belong to an earlier place, m.
+  static const markRangeM = 600.0;
+
+  /// The address was wrong and was typed again (KAN-347, Gál Timea, 2026-12-28): the place moves there
+  /// and the map reads what is around it; the other answers stay. What was drawn or marked around the
+  /// old address goes, as it is not around the new one.
+  void setNewAddress(AssessmentPlace to) {
+    if (place == null) return;
+    endDrawingHome();
+    choosePlaceAt(to.lat, to.lon);
+    place = to;
+    for (var i = things.length - 1; i >= 0; i--) {
+      final lat = (things[i]['newLat'] as num?)?.toDouble(), lon = (things[i]['newLon'] as num?)?.toDouble();
+      if (lat != null && lon != null && metresBetween(to.lat, to.lon, lat, lon) > markRangeM) removeThing(i);
+    }
+  }
+
+  /// Rough distance between two points, m (fine for a few hundred metres).
+  static double metresBetween(double lat1, double lon1, double lat2, double lon2) {
+    const metresPerDegree = 111195.0;
+    final dy = (lat2 - lat1) * metresPerDegree;
+    final dx = (lon2 - lon1) * metresPerDegree * math.cos((lat1 + lat2) / 2 * math.pi / 180);
+    return math.sqrt(dx * dx + dy * dy);
   }
 
   /// The building under a point, if any.

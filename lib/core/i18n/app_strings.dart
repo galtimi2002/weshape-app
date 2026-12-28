@@ -255,11 +255,15 @@ class AppStrings {
     required this.aroundLoadFailed,
     required this.aroundHouse,
     required this.aroundMakeMine,
-    required this.aroundNotMine,
-    required this.aroundPickMine,
+    required this.pinQ,
+    required this.pinWrong,
+    required this.pinWrongDo,
+    required this.pinRight,
+    required this.addressWrong,
+    required this.addressWrongDo,
+    required this.pinMoveHint,
     required this.aroundGoneBuilding,
     required this.aroundGoneTree,
-    required this.aroundChooseHint,
     required this.aroundBuilding,
     required this.aroundTree,
     required this.aroundTrees,
@@ -1282,14 +1286,22 @@ class AppStrings {
   /// Another building around is the person's own: it becomes the one at the place (Gál Timea, 2026-11-29).
   final String aroundMakeMine;
 
-  /// Choosing another building as theirs: one button, then a tap on the building (Gál Timea, 2026-11-29).
-  final String aroundNotMine;
-  final String aroundPickMine;
+  /// Whether the pin is where their home is, with three answers (KAN-347, Gál Timea, 2026-12-28): the
+  /// pin is moved on the map, their building is drawn ([homeNotOnMap]), or the address typed again.
+  final String pinQ;
+  final String pinWrong;
+  final String pinWrongDo;
+  final String pinRight;
+  final String addressWrong;
+  final String addressWrongDo;
+
+  /// While the pin is moved: what to tap.
+  final String pinMoveHint;
 
   /// A building pulled down / a tree cut since the map was made: it shades nothing any more.
   final String aroundGoneBuilding;
   final String aroundGoneTree;
-  final String aroundChooseHint;
+
   /// {n}: its number in the list.
   final String aroundBuilding;
   String aroundBuildingFor(int n) => aroundBuilding.replaceAll('{n}', '$n');
